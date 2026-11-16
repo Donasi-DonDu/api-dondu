@@ -1,0 +1,157 @@
+name: Laravel SOP Check
+
+on:
+  # Otomatis jalan saat ada Pull Request (dari branch mana saja) menuju development atau main
+  pull_request:
+    branches:
+      - development
+      - main
+
+  # Otomatis jalan setiap ada git push ke branch mana saja (termasuk branch yang baru dibuat)
+  push:
+    branches:
+      - '**'
+
+jobs:
+  laravel_sop_check:
+    name: Laravel SOP Check
+    runs-on: ubuntu-latest
+    container:
+      image: php:8.3-cli
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Run Laravel SOP Script
+        shell: bash
+        run: |
+          echo "=== LARAVEL SOP CHECK - ${{ github.repository }} ==="
+          echo "Checking Laravel Coding SOP and database-service migration policy..."
+
+          ERROR_FILE="sop_errors.log"
+          WARNING_FILE="sop_warnings.log"
+
+          rm -f "$ERROR_FILE" "$WARNING_FILE"
+          touch "$ERROR_FILE" "$WARNING_FILE"
+
+          echo "=== 1. Laravel base structure check ==="
+
+          test -f composer.json || echo "ERROR: composer.json tidak ditemukan." | tee -a "$ERROR_FILE"
+          test -f artisan || echo "ERROR: artisan tidak ditemukan." | tee -a "$ERROR_FILE"
+          test -d app/Http/Controllers || echo "ERROR: app/Http/Controllers tidak ditemukan." | tee -a "$ERROR_FILE"
+          test -d app/Http/Requests || echo "ERROR: app/Http/Requests tidak ditemukan. Validasi wajib menggunakan FormRequest." | tee -a "$ERROR_FILE"
+          test -d app/Http/Resources || echo "ERROR: app/Http/Resources tidak ditemukan. Response API wajib menggunakan Resource." | tee -a "$ERROR_FILE"
+          test -d app/Repositories || echo "ERROR: app/Repositories tidak ditemukan. Query Eloquent wajib berada di Repository." | tee -a "$ERROR_FILE"
+
+          if [ ! -d app/Services ] && [ ! -d app/Handlers ] && [ ! -d app/Http/Handlers ]; then
+            echo "ERROR: app/Services atau app/Handlers tidak ditemukan. Business logic wajib berada di Service/Handler." | tee -a "$ERROR_FILE"
+          fi
+
+          echo ""
+          echo "=== 2. Database migration policy check ==="
+
+          if [ -d database/migrations ]; then
+            for FILE in $(find database/migrations -type f -name "*.php" ! -name "0001_01_01_*" ! -name "*create_users_table*" ! -name "*create_cache_table*" ! -name "*create_jobs_table*" ! -name "*personal_access_tokens*" ! -name "*create_permission_tables*" ! -name "*telescope*" ! -name "*notifications*"); do
+              # Larangan cascade berlaku untuk semua file migrasi (baik create maupun table)
+              if grep -qE "onUpdate.*cascade|onDelete.*cascade|cascadeOnDelete|cascadeOnUpdate" "$FILE"; then
+                echo "ERROR: $FILE menggunakan cascade update/delete." | tee -a "$ERROR_FILE"
+              fi
+
+              # Aturan strict SOP (hasTable, softDeletes) hanya untuk pembuatan tabel baru
+              if grep -q "Schema::create" "$FILE"; then
+                if ! grep -q "Schema::hasTable" "$FILE"; then
+                  echo "ERROR: $FILE belum menggunakan Schema::hasTable." | tee -a "$ERROR_FILE"
+                fi
+                if ! grep -q "softDeletes" "$FILE"; then
+                  echo "ERROR: $FILE belum menggunakan softDeletes." | tee -a "$ERROR_FILE"
+                fi
+              fi
+            done
+          fi
+
+          echo ""
+          echo "=== 3. Controller SOP check ==="
+
+          if [ -d app/Http/Controllers ]; then
+            grep -R --include="*.php" -nE "use App\\\\Models\\\\|App\\\\Models\\\\" app/Http/Controllers \
+              | tee -a "$ERROR_FILE" || true
+
+            grep -R --include="*.php" -nE "use App\\\\Repositories\\\\|App\\\\Repositories\\\\" app/Http/Controllers \
+              | tee -a "$ERROR_FILE" || true
+
+            grep -R --include="*.php" -nE "DB::|::where\(|::query\(|::create\(|::update\(|::delete\(|::find\(|::findOrFail\(|::all\(|::with\(|::withTrashed\(|onlyTrashed\(|->where\(|->join\(|->select\(" app/Http/Controllers \
+              | tee -a "$ERROR_FILE" || true
+
+            grep -R --include="*.php" -nE "Validator::|->validate\(|request\(\)->validate" app/Http/Controllers \
+              | tee -a "$ERROR_FILE" || true
+
+            grep -R --include="*.php" -nE "return response\(\)->json\(\[|return \[" app/Http/Controllers \
+              | tee -a "$ERROR_FILE" || true
+
+            grep -R --include="*.php" -nE "use Illuminate\\\\Http\\\\Request;" app/Http/Controllers \
+              | tee -a "$WARNING_FILE" || true
+
+            for FILE in $(find app/Http/Controllers -type f -name "*.php" ! -name "Controller.php"); do
+              if ! grep -qE "Service|Handler" "$FILE"; then
+                echo "ERROR: $FILE belum memanggil Service atau Handler." | tee -a "$ERROR_FILE"
+              fi
+
+              if ! grep -qE "Resource|Collection" "$FILE"; then
+                echo "ERROR: $FILE belum menggunakan API Resource untuk response." | tee -a "$ERROR_FILE"
+              fi
+            done
+          fi
+
+          echo ""
+          echo "=== 4. Model/Eloquent outside Repository check ==="
+
+          if [ -d app ]; then
+            find app -type f -name "*.php" \
+              ! -path "app/Repositories/*" \
+              ! -path "app/Models/*" \
+              ! -path "app/Providers/*" \
+              -print0 | xargs -0 -r grep -nE "use App\\\\Models\\\\" \
+              | tee -a "$ERROR_FILE" || true
+
+            find app -type f -name "*.php" \
+              ! -path "app/Repositories/*" \
+              ! -path "app/Models/*" \
+              ! -path "app/Providers/*" \
+              -print0 | xargs -0 -r grep -nE "::where\(|::query\(|::create\(|::update\(|::delete\(|::find\(|::findOrFail\(|::all\(|::with\(|::withTrashed\(|onlyTrashed\(" \
+              | tee -a "$ERROR_FILE" || true
+          fi
+
+          echo ""
+          echo "=== 5. FormRequest check ==="
+
+          if [ -d app/Http/Requests ]; then
+            for FILE in $(find app/Http/Requests -type f -name "*.php"); do
+              if ! grep -q "function rules" "$FILE"; then
+                echo "ERROR: $FILE tidak memiliki method rules()." | tee -a "$ERROR_FILE"
+              fi
+
+              if ! grep -q "function messages" "$FILE"; then
+                echo "WARNING: $FILE belum memiliki method messages()." | tee -a "$WARNING_FILE"
+              fi
+            done
+          fi
+
+          echo ""
+          echo "=== WARNINGS ==="
+          if [ -s "$WARNING_FILE" ]; then
+            cat "$WARNING_FILE"
+          else
+            echo "No warnings."
+          fi
+
+          echo ""
+          echo "=== ERRORS ==="
+          if [ -s "$ERROR_FILE" ]; then
+            cat "$ERROR_FILE"
+            echo ""
+            echo "Laravel SOP check failed."
+            exit 1
+          fi
+
+          echo "Laravel SOP check passed."
