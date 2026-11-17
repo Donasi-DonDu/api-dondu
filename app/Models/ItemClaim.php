@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class ItemClaim extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'item_donation_id',
+        'user_id',
+        'location_id',
+        'quantity_claimed',
+        'claim_date',
+        'status',
+        'notes',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'quantity_claimed' => 'integer',
+            'claim_date' => 'datetime',
+        ];
+    }
+
+    public function itemDonation(): BelongsTo
+    {
+        return $this->belongsTo(ItemDonation::class);
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function location(): BelongsTo
+    {
+        return $this->belongsTo(Location::class);
+    }
+}

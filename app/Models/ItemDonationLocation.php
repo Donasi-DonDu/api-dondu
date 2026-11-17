@@ -1,0 +1,40 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class ItemDonationLocation extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'item_donation_id',
+        'location_id',
+        'allocated_quantity',
+        'dropoff_schedule',
+        'status',
+        'received_at',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'allocated_quantity' => 'integer',
+            'dropoff_schedule' => 'datetime',
+            'received_at' => 'datetime',
+        ];
+    }
+
+    public function itemDonation(): BelongsTo
+    {
+        return $this->belongsTo(ItemDonation::class);
+    }
+
+    public function location(): BelongsTo
+    {
+        return $this->belongsTo(Location::class);
+    }
+}

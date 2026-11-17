@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class ItemDonation extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'user_id',
+        'campaign_id',
+        'item_category_id',
+        'item_name',
+        'total_quantity',
+        'unit',
+        'condition',
+        'expired_at',
+        'description',
+        'status',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'total_quantity' => 'integer',
+            'expired_at' => 'datetime',
+        ];
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function campaign(): BelongsTo
+    {
+        return $this->belongsTo(Campaign::class);
+    }
+
+    public function itemCategory(): BelongsTo
+    {
+        return $this->belongsTo(ItemCategory::class);
+    }
+
+    public function donationLocations(): HasMany
+    {
+        return $this->hasMany(ItemDonationLocation::class);
+    }
+
+    public function itemDonationLocations(): HasMany
+    {
+        return $this->hasMany(ItemDonationLocation::class);
+    }
+
+    public function images(): HasMany
+    {
+        return $this->hasMany(ItemImage::class);
+    }
+
+    public function itemImages(): HasMany
+    {
+        return $this->hasMany(ItemImage::class);
+    }
+
+    public function itemClaims(): HasMany
+    {
+        return $this->hasMany(ItemClaim::class);
+    }
+}
