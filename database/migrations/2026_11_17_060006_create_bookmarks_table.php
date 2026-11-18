@@ -11,13 +11,16 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('bookmarks', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
-            $table->foreignId('campaign_id')->constrained('campaigns')->cascadeOnDelete();
-            $table->unique(['user_id', 'campaign_id']);
-            $table->timestamps();
-        });
+        if (! Schema::hasTable('bookmarks')) {
+            Schema::create('bookmarks', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('user_id')->constrained('users')->restrictOnDelete();
+                $table->foreignId('campaign_id')->constrained('campaigns')->restrictOnDelete();
+                $table->unique(['user_id', 'campaign_id']);
+                $table->softDeletes();
+                $table->timestamps();
+            });
+        }
     }
 
     /**
@@ -28,4 +31,3 @@ return new class extends Migration
         Schema::dropIfExists('bookmarks');
     }
 };
-

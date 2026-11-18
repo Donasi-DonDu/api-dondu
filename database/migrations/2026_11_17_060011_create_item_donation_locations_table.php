@@ -11,16 +11,19 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('item_donation_locations', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('item_donation_id')->constrained('item_donations')->cascadeOnDelete();
-            $table->foreignId('location_id')->constrained('locations')->cascadeOnDelete();
-            $table->unsignedInteger('allocated_quantity');
-            $table->dateTime('dropoff_schedule')->nullable();
-            $table->enum('status', ['pending', 'received', 'cancelled'])->default('pending');
-            $table->timestamp('received_at')->nullable();
-            $table->timestamps();
-        });
+        if (! Schema::hasTable('item_donation_locations')) {
+            Schema::create('item_donation_locations', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('item_donation_id')->constrained('item_donations')->restrictOnDelete();
+                $table->foreignId('location_id')->constrained('locations')->restrictOnDelete();
+                $table->unsignedInteger('allocated_quantity');
+                $table->dateTime('dropoff_schedule')->nullable();
+                $table->enum('status', ['pending', 'received', 'cancelled'])->default('pending');
+                $table->timestamp('received_at')->nullable();
+                $table->softDeletes();
+                $table->timestamps();
+            });
+        }
     }
 
     /**
@@ -31,4 +34,3 @@ return new class extends Migration
         Schema::dropIfExists('item_donation_locations');
     }
 };
-

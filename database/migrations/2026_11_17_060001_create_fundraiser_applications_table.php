@@ -11,20 +11,23 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('fundraiser_applications', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
-            $table->string('ktp_number', 20);
-            $table->string('ktp_image_url', 255);
-            $table->string('bank_name', 100);
-            $table->string('bank_account_number', 50);
-            $table->string('bank_account_name', 150);
-            $table->boolean('agreed_terms')->default(true);
-            $table->enum('status', ['menunggu_verifikasi', 'approved', 'ditolak'])->default('menunggu_verifikasi');
-            $table->text('admin_notes')->nullable();
-            $table->timestamp('reviewed_at')->nullable();
-            $table->timestamps();
-        });
+        if (! Schema::hasTable('fundraiser_applications')) {
+            Schema::create('fundraiser_applications', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('user_id')->constrained('users')->restrictOnDelete();
+                $table->string('ktp_number', 20);
+                $table->string('ktp_image_url', 255);
+                $table->string('bank_name', 100);
+                $table->string('bank_account_number', 50);
+                $table->string('bank_account_name', 150);
+                $table->boolean('agreed_terms')->default(true);
+                $table->enum('status', ['menunggu_verifikasi', 'approved', 'ditolak'])->default('menunggu_verifikasi');
+                $table->text('admin_notes')->nullable();
+                $table->timestamp('reviewed_at')->nullable();
+                $table->softDeletes();
+                $table->timestamps();
+            });
+        }
     }
 
     /**
@@ -35,4 +38,3 @@ return new class extends Migration
         Schema::dropIfExists('fundraiser_applications');
     }
 };
-

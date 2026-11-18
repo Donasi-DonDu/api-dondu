@@ -11,16 +11,19 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('usage_reports', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('campaign_id')->constrained('campaigns')->cascadeOnDelete();
-            $table->string('title', 200);
-            $table->text('description');
-            $table->decimal('amount_used', 15, 2);
-            $table->string('receipt_image_url', 255);
-            $table->timestamp('reported_at')->nullable();
-            $table->timestamps();
-        });
+        if (! Schema::hasTable('usage_reports')) {
+            Schema::create('usage_reports', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('campaign_id')->constrained('campaigns')->restrictOnDelete();
+                $table->string('title', 200);
+                $table->text('description');
+                $table->decimal('amount_used', 15, 2);
+                $table->string('receipt_image_url', 255);
+                $table->timestamp('reported_at')->nullable();
+                $table->softDeletes();
+                $table->timestamps();
+            });
+        }
     }
 
     /**
@@ -31,4 +34,3 @@ return new class extends Migration
         Schema::dropIfExists('usage_reports');
     }
 };
-

@@ -11,16 +11,19 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('payment_logs', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('money_donation_id')->constrained('money_donations')->cascadeOnDelete();
-            $table->string('external_reference', 150);
-            $table->string('payment_channel', 50);
-            $table->json('raw_payload');
-            $table->string('webhook_status', 50);
-            $table->timestamp('received_at')->nullable();
-            $table->timestamps();
-        });
+        if (! Schema::hasTable('payment_logs')) {
+            Schema::create('payment_logs', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('money_donation_id')->constrained('money_donations')->restrictOnDelete();
+                $table->string('external_reference', 150);
+                $table->string('payment_channel', 50);
+                $table->json('raw_payload');
+                $table->string('webhook_status', 50);
+                $table->timestamp('received_at')->nullable();
+                $table->softDeletes();
+                $table->timestamps();
+            });
+        }
     }
 
     /**
@@ -31,4 +34,3 @@ return new class extends Migration
         Schema::dropIfExists('payment_logs');
     }
 };
-
