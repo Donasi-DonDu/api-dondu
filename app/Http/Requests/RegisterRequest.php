@@ -21,7 +21,7 @@ class RegisterRequest extends FormRequest
             'username' => ['required', 'string', 'max:150'],
             'name' => ['required', 'string', 'max:150'],
             'email' => ['required', 'email:rfc', 'max:150'],
-            'phone' => ['required', 'string', 'max:20', 'regex:/^[0-9+()\-\s]+$/'],
+            'phone' => ['string', 'max:20', 'regex:/^[0-9+()\-\s]+$/'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'terms' => ['accepted'],
         ];
