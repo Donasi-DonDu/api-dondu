@@ -21,6 +21,7 @@ class User extends Authenticatable
         'phone',
         'role',
         'fundraiser_status',
+        'account_status',
         'address',
         'avatar',
     ];
@@ -36,6 +37,16 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    public function isActive(): bool
+    {
+        return $this->account_status === 'aktif';
+    }
+
+    public function isFundraiser(): bool
+    {
+        return $this->fundraiser_status === 'approved';
     }
 
     public function fundraiserApplications(): HasMany

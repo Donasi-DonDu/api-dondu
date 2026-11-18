@@ -34,6 +34,36 @@ class UserFactory extends Factory
     }
 
     /**
+     * Indicate that the user is an admin.
+     */
+    public function admin(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => 'admin',
+        ]);
+    }
+
+    /**
+     * Indicate that the user is an approved fundraiser.
+     */
+    public function fundraiser(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'fundraiser_status' => 'approved',
+        ]);
+    }
+
+    /**
+     * Indicate that the user's account is deactivated.
+     */
+    public function inactive(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'account_status' => 'tidak_aktif',
+        ]);
+    }
+
+    /**
      * Indicate that the model's email address should be unverified.
      */
     public function unverified(): static
