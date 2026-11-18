@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Helpers\RegisterMessage;
 use App\Models\User;
 use App\Repositories\Contracts\UserInterface;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 class RegisterService
@@ -20,6 +21,8 @@ class RegisterService
                 'email' => RegisterMessage::EMAIL_ALREADY_USED,
             ]);
         }
+
+        $data['password'] = Hash::make($data['password']);
 
         return $this->userRepo->create([
             ...$data,

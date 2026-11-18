@@ -19,6 +19,7 @@ class User extends Authenticatable
         'email',
         'password',
         'phone',
+        'username',
         'role',
         'fundraiser_status',
         'account_status',

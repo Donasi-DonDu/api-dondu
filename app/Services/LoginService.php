@@ -22,7 +22,7 @@ class LoginService
      */
     public function login(array $credentials): array
     {
-        $user = $this->userRepo->getByEmail($credentials['email']);
+        $user = $this->userRepo->findByEmail($credentials['email']);
 
         if (! $user || ! Hash::check($credentials['password'], $user->password)) {
             throw new AuthenticationException(LoginMessage::INVALID_CREDENTIALS);

@@ -5,4 +5,4 @@ use App\Http\Controllers\Auth\RegisterController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/register', RegisterController::class);
-Route::post('/login', LoginController::class)->middleware('throttle:5,1');
+Route::post('/login', LoginController::class);

@@ -14,6 +14,7 @@ class RegisterMessage
     public static function validation(): array
     {
         return [
+            'username.required' => 'Username wajib diisi.',
             'name.required' => 'Nama wajib diisi.',
             'email.required' => 'Email wajib diisi.',
             'email.email' => 'Format email tidak valid.',

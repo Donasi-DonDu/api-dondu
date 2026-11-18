@@ -7,12 +7,7 @@ use App\Repositories\Contracts\UserInterface;
 
 class UserEloquent implements UserInterface
 {
-    public function findByEmail(string $email): bool
-    {
-        return User::where('email', $email)->exists();
-    }
-
-    public function getByEmail(string $email): ?User
+    public function findByEmail(string $email): ?User
     {
         return User::where('email', $email)->first();
     }
