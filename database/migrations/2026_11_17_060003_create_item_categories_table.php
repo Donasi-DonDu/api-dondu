@@ -11,13 +11,16 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('item_categories', function (Blueprint $table) {
-            $table->id();
-            $table->string('name', 100);
-            $table->enum('type', ['makanan', 'barang']);
-            $table->string('icon', 255)->nullable();
-            $table->timestamps();
-        });
+        if (! Schema::hasTable('item_categories')) {
+            Schema::create('item_categories', function (Blueprint $table) {
+                $table->id();
+                $table->string('name', 100);
+                $table->enum('type', ['makanan', 'barang']);
+                $table->string('icon', 255)->nullable();
+                $table->softDeletes();
+                $table->timestamps();
+            });
+        }
     }
 
     /**
@@ -28,4 +31,3 @@ return new class extends Migration
         Schema::dropIfExists('item_categories');
     }
 };
-

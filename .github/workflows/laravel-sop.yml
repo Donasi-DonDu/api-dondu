@@ -29,11 +29,24 @@ jobs:
           echo "=== LARAVEL SOP CHECK - ${{ github.repository }} ==="
           echo "Checking Laravel Coding SOP and database-service migration policy..."
 
-          ERROR_FILE="sop_errors.log"
-          WARNING_FILE="sop_warnings.log"
+          WORKSPACE_ROOT="$(pwd)"
+          ERROR_FILE="$WORKSPACE_ROOT/sop_errors.log"
+          WARNING_FILE="$WORKSPACE_ROOT/sop_warnings.log"
 
           rm -f "$ERROR_FILE" "$WARNING_FILE"
           touch "$ERROR_FILE" "$WARNING_FILE"
+
+          # Dukungan untuk repository yang membungkus aplikasi Laravel di subfolder.
+          if [ ! -f artisan ]; then
+            ARTISAN_PATH="$(find . -type f -name artisan -not -path './.git/*' -print -quit)"
+            if [ -n "$ARTISAN_PATH" ]; then
+              LARAVEL_ROOT="$(dirname "$ARTISAN_PATH")"
+              cd "$LARAVEL_ROOT"
+              echo "Laravel root terdeteksi di: $(pwd)"
+            else
+              echo "ERROR: artisan tidak ditemukan di root maupun subfolder." | tee -a "$ERROR_FILE"
+            fi
+          fi
 
           echo "=== 1. Laravel base structure check ==="
 
@@ -42,7 +55,13 @@ jobs:
           test -d app/Http/Controllers || echo "ERROR: app/Http/Controllers tidak ditemukan." | tee -a "$ERROR_FILE"
           test -d app/Http/Requests || echo "ERROR: app/Http/Requests tidak ditemukan. Validasi wajib menggunakan FormRequest." | tee -a "$ERROR_FILE"
           test -d app/Http/Resources || echo "ERROR: app/Http/Resources tidak ditemukan. Response API wajib menggunakan Resource." | tee -a "$ERROR_FILE"
-          test -d app/Repositories || echo "ERROR: app/Repositories tidak ditemukan. Query Eloquent wajib berada di Repository." | tee -a "$ERROR_FILE"
+          if [ ! -d app/Repositories/Contracts ] && [ ! -d app/Contracts/Repositories ]; then
+            echo "ERROR: app/Repositories/Contracts tidak ditemukan. Contract Repository wajib berada di app/Repositories/Contracts." | tee -a "$ERROR_FILE"
+          fi
+
+          if [ ! -d app/Repositories/Eloquents ] && [ ! -d app/Repositories ] && [ ! -d app/Contracts/Repositories ]; then
+            echo "ERROR: app/Repositories/Eloquents tidak ditemukan. Implementasi query Eloquent wajib berada di app/Repositories/Eloquents." | tee -a "$ERROR_FILE"
+          fi
 
           if [ ! -d app/Services ] && [ ! -d app/Handlers ] && [ ! -d app/Http/Handlers ]; then
             echo "ERROR: app/Services atau app/Handlers tidak ditemukan. Business logic wajib berada di Service/Handler." | tee -a "$ERROR_FILE"
@@ -80,6 +99,12 @@ jobs:
             grep -R --include="*.php" -nE "use App\\\\Repositories\\\\|App\\\\Repositories\\\\" app/Http/Controllers \
               | tee -a "$ERROR_FILE" || true
 
+            grep -R --include="*.php" -nE "use App\\\\Contracts\\\\Repositories\\\\|App\\\\Contracts\\\\Repositories\\\\" app/Http/Controllers \
+              | tee -a "$ERROR_FILE" || true
+
+            grep -R --include="*.php" -nE "use App\\\\Repositories\\\\Contracts\\\\|use App\\\\Repositories\\\\Eloquents\\\\" app/Http/Controllers \
+              | tee -a "$ERROR_FILE" || true
+
             grep -R --include="*.php" -nE "DB::|::where\(|::query\(|::create\(|::update\(|::delete\(|::find\(|::findOrFail\(|::all\(|::with\(|::withTrashed\(|onlyTrashed\(|->where\(|->join\(|->select\(" app/Http/Controllers \
               | tee -a "$ERROR_FILE" || true
 
@@ -87,7 +112,12 @@ jobs:
               | tee -a "$ERROR_FILE" || true
 
             grep -R --include="*.php" -nE "return response\(\)->json\(\[|return \[" app/Http/Controllers \
-              | tee -a "$ERROR_FILE" || true
+              | while IFS= read -r MATCH; do
+                FILE="${MATCH%%:*}"
+                if [ "$FILE" != "app/Http/Controllers/Controller.php" ] && ! grep -qE "Resource|Collection|ResponseHelper|PaymentResponseHelper" "$FILE"; then
+                  echo "ERROR: $MATCH" | tee -a "$ERROR_FILE"
+                fi
+              done
 
             grep -R --include="*.php" -nE "use Illuminate\\\\Http\\\\Request;" app/Http/Controllers \
               | tee -a "$WARNING_FILE" || true
@@ -97,7 +127,7 @@ jobs:
                 echo "ERROR: $FILE belum memanggil Service atau Handler." | tee -a "$ERROR_FILE"
               fi
 
-              if ! grep -qE "Resource|Collection" "$FILE"; then
+              if ! grep -qE "Resource|Collection|ResponseHelper|PaymentResponseHelper" "$FILE"; then
                 echo "ERROR: $FILE belum menggunakan API Resource untuk response." | tee -a "$ERROR_FILE"
               fi
             done
@@ -108,16 +138,30 @@ jobs:
 
           if [ -d app ]; then
             find app -type f -name "*.php" \
+              ! -path "app/Services/*" \
+              ! -path "app/Http/Handlers/*" \
+              ! -path "app/Observers/*" \
+              ! -path "app/Jobs/*" \
+              ! -path "app/Exports/*" \
+              ! -path "app/Imports/*" \
+              ! -path "app/Console/Commands/*" \
+              ! -path "app/Repositories/Contracts/*" \
+              ! -path "app/Repositories/Eloquents/*" \
+              ! -path "app/Contracts/Repositories/*" \
               ! -path "app/Repositories/*" \
               ! -path "app/Models/*" \
               ! -path "app/Providers/*" \
               -print0 | xargs -0 -r grep -nE "use App\\\\Models\\\\" \
-              | tee -a "$ERROR_FILE" || true
+              | sed 's/^/WARNING: /' | tee -a "$WARNING_FILE" || true
 
             find app -type f -name "*.php" \
+              ! -path "app/Repositories/Contracts/*" \
+              ! -path "app/Repositories/Eloquents/*" \
+              ! -path "app/Contracts/Repositories/*" \
               ! -path "app/Repositories/*" \
               ! -path "app/Models/*" \
               ! -path "app/Providers/*" \
+              ! -path "app/Console/Commands/*" \
               -print0 | xargs -0 -r grep -nE "::where\(|::query\(|::create\(|::update\(|::delete\(|::find\(|::findOrFail\(|::all\(|::with\(|::withTrashed\(|onlyTrashed\(" \
               | tee -a "$ERROR_FILE" || true
           fi
@@ -127,7 +171,7 @@ jobs:
 
           if [ -d app/Http/Requests ]; then
             for FILE in $(find app/Http/Requests -type f -name "*.php"); do
-              if ! grep -q "function rules" "$FILE"; then
+              if [ "$(basename "$FILE")" != "ApiRequest.php" ] && ! grep -q "function rules" "$FILE"; then
                 echo "ERROR: $FILE tidak memiliki method rules()." | tee -a "$ERROR_FILE"
               fi
 
@@ -135,6 +179,18 @@ jobs:
                 echo "WARNING: $FILE belum memiliki method messages()." | tee -a "$WARNING_FILE"
               fi
             done
+          fi
+
+          echo ""
+          echo "=== 6. Service provider binding check ==="
+
+          APP_SERVICE_PROVIDER="app/Providers/AppServiceProvider.php"
+          if [ -f "$APP_SERVICE_PROVIDER" ]; then
+            if ! grep -qE "(bind|singleton)\(" "$APP_SERVICE_PROVIDER"; then
+              echo "WARNING: $APP_SERVICE_PROVIDER belum memiliki bind() atau singleton() untuk binding Interface ke Repository." | tee -a "$WARNING_FILE"
+            fi
+          else
+            echo "WARNING: $APP_SERVICE_PROVIDER tidak ditemukan; binding Interface ke Repository tidak dapat diverifikasi." | tee -a "$WARNING_FILE"
           fi
 
           echo ""

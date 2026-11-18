@@ -11,13 +11,16 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('item_images', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('item_donation_id')->constrained('item_donations')->cascadeOnDelete();
-            $table->string('image_url', 255);
-            $table->boolean('is_primary')->default(false);
-            $table->timestamps();
-        });
+        if (! Schema::hasTable('item_images')) {
+            Schema::create('item_images', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('item_donation_id')->constrained('item_donations')->restrictOnDelete();
+                $table->string('image_url', 255);
+                $table->boolean('is_primary')->default(false);
+                $table->softDeletes();
+                $table->timestamps();
+            });
+        }
     }
 
     /**
@@ -28,4 +31,3 @@ return new class extends Migration
         Schema::dropIfExists('item_images');
     }
 };
-

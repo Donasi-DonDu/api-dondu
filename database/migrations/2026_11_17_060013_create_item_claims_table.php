@@ -11,17 +11,20 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('item_claims', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('item_donation_id')->constrained('item_donations')->cascadeOnDelete();
-            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
-            $table->foreignId('location_id')->constrained('locations')->cascadeOnDelete();
-            $table->unsignedInteger('quantity_claimed');
-            $table->dateTime('claim_date');
-            $table->enum('status', ['pending', 'approved', 'picked_up', 'rejected'])->default('pending');
-            $table->text('notes')->nullable();
-            $table->timestamps();
-        });
+        if (! Schema::hasTable('item_claims')) {
+            Schema::create('item_claims', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('item_donation_id')->constrained('item_donations')->restrictOnDelete();
+                $table->foreignId('user_id')->constrained('users')->restrictOnDelete();
+                $table->foreignId('location_id')->constrained('locations')->restrictOnDelete();
+                $table->unsignedInteger('quantity_claimed');
+                $table->dateTime('claim_date');
+                $table->enum('status', ['pending', 'approved', 'picked_up', 'rejected'])->default('pending');
+                $table->text('notes')->nullable();
+                $table->softDeletes();
+                $table->timestamps();
+            });
+        }
     }
 
     /**
@@ -32,4 +35,3 @@ return new class extends Migration
         Schema::dropIfExists('item_claims');
     }
 };
-

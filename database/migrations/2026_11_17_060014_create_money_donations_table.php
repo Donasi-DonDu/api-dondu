@@ -11,18 +11,21 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('money_donations', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
-            $table->foreignId('campaign_id')->constrained('campaigns')->cascadeOnDelete();
-            $table->string('transaction_code', 100)->unique();
-            $table->decimal('amount', 15, 2);
-            $table->string('donor_name', 150);
-            $table->boolean('is_anonymous')->default(false);
-            $table->text('message')->nullable();
-            $table->enum('payment_status', ['pending', 'paid', 'expired', 'failed'])->default('pending');
-            $table->timestamps();
-        });
+        if (! Schema::hasTable('money_donations')) {
+            Schema::create('money_donations', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
+                $table->foreignId('campaign_id')->constrained('campaigns')->restrictOnDelete();
+                $table->string('transaction_code', 100)->unique();
+                $table->decimal('amount', 15, 2);
+                $table->string('donor_name', 150);
+                $table->boolean('is_anonymous')->default(false);
+                $table->text('message')->nullable();
+                $table->enum('payment_status', ['pending', 'paid', 'expired', 'failed'])->default('pending');
+                $table->softDeletes();
+                $table->timestamps();
+            });
+        }
     }
 
     /**
@@ -33,4 +36,3 @@ return new class extends Migration
         Schema::dropIfExists('money_donations');
     }
 };
-

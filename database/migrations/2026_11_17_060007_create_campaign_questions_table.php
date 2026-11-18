@@ -11,15 +11,18 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('campaign_questions', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('campaign_id')->constrained('campaigns')->cascadeOnDelete();
-            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
-            $table->text('question_text');
-            $table->text('answer_text')->nullable();
-            $table->timestamp('answered_at')->nullable();
-            $table->timestamps();
-        });
+        if (! Schema::hasTable('campaign_questions')) {
+            Schema::create('campaign_questions', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('campaign_id')->constrained('campaigns')->restrictOnDelete();
+                $table->foreignId('user_id')->constrained('users')->restrictOnDelete();
+                $table->text('question_text');
+                $table->text('answer_text')->nullable();
+                $table->timestamp('answered_at')->nullable();
+                $table->softDeletes();
+                $table->timestamps();
+            });
+        }
     }
 
     /**
@@ -30,4 +33,3 @@ return new class extends Migration
         Schema::dropIfExists('campaign_questions');
     }
 };
-

@@ -11,13 +11,16 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('campaign_categories', function (Blueprint $table) {
-            $table->id();
-            $table->string('name', 100);
-            $table->string('slug', 120)->unique();
-            $table->string('icon', 255)->nullable();
-            $table->timestamps();
-        });
+        if (! Schema::hasTable('campaign_categories')) {
+            Schema::create('campaign_categories', function (Blueprint $table) {
+                $table->id();
+                $table->string('name', 100);
+                $table->string('slug', 120)->unique();
+                $table->string('icon', 255)->nullable();
+                $table->softDeletes();
+                $table->timestamps();
+            });
+        }
     }
 
     /**
@@ -28,4 +31,3 @@ return new class extends Migration
         Schema::dropIfExists('campaign_categories');
     }
 };
-
