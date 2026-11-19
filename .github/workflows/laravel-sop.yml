@@ -18,17 +18,36 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: php:8.3-cli
+      options: --user root
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Setup PHP with Composer
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.3'
-          extensions: mbstring, xml, ctype, iconv, intl, pdo_sqlite
-          coverage: none
+      - name: Install PHP Extensions
+        run: |
+          apt-get update && apt-get install -y \
+            libzip-dev \
+            zip \
+            unzip \
+            libicu-dev \
+            libonig-dev \
+            libxml2-dev \
+            libsqlite3-dev \
+            && docker-php-ext-install \
+            mbstring \
+            xml \
+            ctype \
+            iconv \
+            intl \
+            pdo \
+            pdo_sqlite \
+            zip \
+            bcmath
+
+      - name: Install Composer
+        run: |
+          curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
 
       - name: Install Dependencies
         run: composer install --no-progress --no-interaction --prefer-dist
