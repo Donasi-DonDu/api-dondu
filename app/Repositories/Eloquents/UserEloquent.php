@@ -20,7 +20,13 @@ class UserEloquent implements UserInterface
 
     public function revokeCurrentToken(User $user): bool
     {
-        return (bool) $user->currentAccessToken()?->delete();
+        $tokenId = $user->currentAccessToken()?->id;
+
+        if ($tokenId) {
+            return (bool) $user->tokens()->where('id', $tokenId)->delete();
+        }
+
+        return false;
     }
 
     public function updatePassword(User $user, string $hashedPassword): bool

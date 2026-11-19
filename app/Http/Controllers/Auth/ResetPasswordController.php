@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Helpers\ResetPasswordMessage;
+use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ResetPasswordRequest;
 use App\Services\ResetPasswordService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Throwable;
 
 class ResetPasswordController extends Controller
 {
@@ -14,11 +18,22 @@ class ResetPasswordController extends Controller
 
     public function __invoke(ResetPasswordRequest $request): JsonResponse
     {
-        $this->resetPasswordService->reset($request->validated());
+        return $this->resetPassword($request);
+    }
 
-        return response()->json([
-            'message' => ResetPasswordMessage::SUCCESS,
-            'data' => null,
-        ]);
+    public function resetPassword(ResetPasswordRequest $request): JsonResponse
+    {
+        try {
+            $data = $request->validated();
+            DB::transaction(fn () => $this->resetPasswordService->reset($data));
+
+            return ResponseHelper::success(null, trans('auth.reset_password_success'));
+        } catch (ValidationException $e) {
+            return ResponseHelper::error(null, $e->getMessage(), 422);
+        } catch (HttpExceptionInterface $e) {
+            return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
+        } catch (Throwable $th) {
+            return ResponseHelper::error(null, trans('auth.reset_password_failed').'. '.$th->getMessage());
+        }
     }
 }

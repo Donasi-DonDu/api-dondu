@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Helpers\LoginMessage;
 use App\Models\User;
 use App\Repositories\Contracts\UserInterface;
 use Illuminate\Auth\AuthenticationException;
@@ -25,11 +24,11 @@ class LoginService
         $user = $this->userRepo->findByEmail($credentials['email']);
 
         if (! $user || ! Hash::check($credentials['password'], $user->password)) {
-            throw new AuthenticationException(LoginMessage::INVALID_CREDENTIALS);
+            throw new AuthenticationException(trans('auth.invalid_credentials'));
         }
 
         if (! $user->isActive()) {
-            throw new AccessDeniedHttpException(LoginMessage::ACCOUNT_INACTIVE);
+            throw new AccessDeniedHttpException(trans('auth.account_inactive'));
         }
 
         return [

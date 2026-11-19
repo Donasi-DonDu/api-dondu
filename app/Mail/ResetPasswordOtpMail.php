@@ -2,7 +2,6 @@
 
 namespace App\Mail;
 
-use App\Helpers\ForgotPasswordMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -23,8 +22,8 @@ class ResetPasswordOtpMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            to: $this->email,
-            subject: ForgotPasswordMessage::MAIL_SUBJECT,
+            to: [$this->email],
+            subject: trans('auth.mail.otp_subject'),
         );
     }
 
@@ -33,8 +32,7 @@ class ResetPasswordOtpMail extends Mailable
         return new Content(htmlString: sprintf(
             <<<'HTML'
 <!DOCTYPE html>
-<html lang="id">
-<head>
+<html lang="id">\n<head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>%s</title>
@@ -73,13 +71,13 @@ class ResetPasswordOtpMail extends Mailable
 </body>
 </html>
 HTML,
-            e(ForgotPasswordMessage::MAIL_SUBJECT),
-            e(ForgotPasswordMessage::mailGreeting($this->name)),
-            e(ForgotPasswordMessage::MAIL_INTRO),
+            e(trans('auth.mail.otp_subject')),
+            e(trans('auth.mail.greeting', ['name' => $this->name])),
+            e(trans('auth.mail.otp_intro')),
             e($this->otp),
-            e(ForgotPasswordMessage::mailExpiry($this->expiresInMinutes)),
-            e(ForgotPasswordMessage::MAIL_WARNING),
-            e(ForgotPasswordMessage::MAIL_SALUTATION),
+            e(trans('auth.mail.otp_expiry', ['minutes' => $this->expiresInMinutes])),
+            e(trans('auth.mail.otp_warning')),
+            e(trans('auth.mail.salutation')),
         ));
     }
 }

@@ -2,7 +2,6 @@
 
 namespace App\Notifications;
 
-use App\Helpers\ResetPasswordMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -23,10 +22,10 @@ class PasswordChangedNotification extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject(ResetPasswordMessage::MAIL_SUBJECT)
-            ->greeting(ResetPasswordMessage::mailGreeting($notifiable->name))
-            ->line(ResetPasswordMessage::MAIL_BODY)
-            ->line(ResetPasswordMessage::MAIL_WARNING)
-            ->salutation(ResetPasswordMessage::MAIL_SALUTATION);
+            ->subject(trans('auth.notification.password_changed.subject'))
+            ->greeting(trans('auth.notification.password_changed.greeting', ['name' => $notifiable->name]))
+            ->line(trans('auth.notification.password_changed.body'))
+            ->line(trans('auth.notification.password_changed.warning'))
+            ->salutation(trans('auth.notification.password_changed.salutation'));
     }
 }

@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests;
 
-use App\Helpers\LoginMessage;
 use Illuminate\Foundation\Http\FormRequest;
 
 class LoginRequest extends FormRequest
@@ -35,6 +34,12 @@ class LoginRequest extends FormRequest
      */
     public function messages(): array
     {
-        return LoginMessage::validation();
+        return [
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.max' => 'Email maksimal 150 karakter.',
+            'password.required' => 'Password wajib diisi.',
+            'password.min' => 'Password minimal 8 karakter.',
+        ];
     }
 }

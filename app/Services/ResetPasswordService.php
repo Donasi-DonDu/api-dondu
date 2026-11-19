@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Helpers\ResetPasswordMessage;
 use App\Models\PasswordOtp;
 use App\Notifications\PasswordChangedNotification;
 use App\Repositories\Contracts\PasswordOtpInterface;
@@ -31,13 +30,13 @@ class ResetPasswordService
 
         if (! $user || ! $record || ! $this->hasValidResetToken($record, $data['reset_token'])) {
             throw ValidationException::withMessages([
-                'reset_token' => ResetPasswordMessage::SESSION_EXPIRED,
+                'reset_token' => trans('auth.reset_session_expired'),
             ]);
         }
 
         if (Hash::check($data['password'], $user->password)) {
             throw ValidationException::withMessages([
-                'password' => ResetPasswordMessage::PASSWORD_MUST_DIFFER,
+                'password' => trans('auth.password_must_differ'),
             ]);
         }
 

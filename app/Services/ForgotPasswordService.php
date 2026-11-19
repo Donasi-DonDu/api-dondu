@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Helpers\ForgotPasswordMessage;
 use App\Notifications\ResetPasswordOtpNotification;
 use App\Repositories\Contracts\PasswordOtpInterface;
 use App\Repositories\Contracts\UserInterface;
@@ -12,11 +11,11 @@ use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
 class ForgotPasswordService
 {
-    public const OTP_LENGTH = 6;
+    private const OTP_LENGTH = 6;
 
-    public const OTP_TTL_MINUTES = 5;
+    private const OTP_TTL_MINUTES = 5;
 
-    public const RESEND_COOLDOWN_SECONDS = 60;
+    private const RESEND_COOLDOWN_SECONDS = 60;
 
     public function __construct(
         private readonly UserInterface $userRepo,
@@ -55,12 +54,11 @@ class ForgotPasswordService
         $user->notify(new ResetPasswordOtpNotification($otp, self::OTP_TTL_MINUTES));
 
         if (app()->isLocal()) {
-            Log::debug(ForgotPasswordMessage::DEBUG_OTP_LOG, [
+            Log::debug('Password reset OTP generated.', [
                 'email' => $email,
                 'otp' => $otp,
             ]);
         }
-
     }
 
     private function ensureResendIsAllowed(string $email): void
@@ -76,7 +74,7 @@ class ForgotPasswordService
         if ($cooldownEndsAt->isFuture()) {
             $retryAfter = max(1, $cooldownEndsAt->getTimestamp() - now()->getTimestamp());
 
-            throw new TooManyRequestsHttpException($retryAfter, ForgotPasswordMessage::RESEND_TOO_SOON);
+            throw new TooManyRequestsHttpException($retryAfter, trans('auth.resend_too_soon'));
         }
     }
 

@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Helpers\ForgotPasswordMessage;
+use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ForgotPasswordRequest;
 use App\Services\ForgotPasswordService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Throwable;
 
 class ForgotPasswordController extends Controller
 {
@@ -14,11 +18,22 @@ class ForgotPasswordController extends Controller
 
     public function __invoke(ForgotPasswordRequest $request): JsonResponse
     {
-        $this->forgotPasswordService->sendOtp($request->validated());
+        return $this->forgotPassword($request);
+    }
 
-        return response()->json([
-            'message' => ForgotPasswordMessage::SUCCESS,
-            'data' => null,
-        ]);
+    public function forgotPassword(ForgotPasswordRequest $request): JsonResponse
+    {
+        try {
+            $data = $request->validated();
+            DB::transaction(fn () => $this->forgotPasswordService->sendOtp($data));
+
+            return ResponseHelper::success(null, trans('auth.forgot_password_success'));
+        } catch (ValidationException $e) {
+            return ResponseHelper::error(null, $e->getMessage(), 422);
+        } catch (HttpExceptionInterface $e) {
+            return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
+        } catch (Throwable $th) {
+            return ResponseHelper::error(null, trans('auth.forgot_password_failed').'. '.$th->getMessage());
+        }
     }
 }

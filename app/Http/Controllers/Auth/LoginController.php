@@ -2,12 +2,16 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Helpers\LoginMessage;
+use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\LoginRequest;
 use App\Http\Resources\LoginResource;
 use App\Services\LoginService;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Throwable;
 
 class LoginController extends Controller
 {
@@ -15,11 +19,24 @@ class LoginController extends Controller
 
     public function __invoke(LoginRequest $request): JsonResponse
     {
-        $result = $this->loginService->login($request->validated());
+        return $this->login($request);
+    }
 
-        return response()->json([
-            'message' => LoginMessage::SUCCESS,
-            'data' => new LoginResource($result['user'], $result['token']),
-        ]);
+    public function login(LoginRequest $request): JsonResponse
+    {
+        try {
+            $result = $this->loginService->login($request->validated());
+            $data = new LoginResource($result['user'], $result['token']);
+
+            return ResponseHelper::success($data, trans('auth.success'));
+        } catch (ValidationException $e) {
+            return ResponseHelper::error(null, $e->getMessage(), 422);
+        } catch (AuthenticationException $e) {
+            return ResponseHelper::error(null, $e->getMessage() ?: trans('auth.failed'), 401);
+        } catch (HttpExceptionInterface $e) {
+            return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
+        } catch (Throwable $th) {
+            return ResponseHelper::error(null, trans('auth.failed').'. '.$th->getMessage());
+        }
     }
 }

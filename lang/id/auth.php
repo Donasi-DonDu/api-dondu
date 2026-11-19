@@ -1,0 +1,73 @@
+<?php
+
+return [
+
+    /*
+    |--------------------------------------------------------------------------
+    | Authentication Language Lines
+    |--------------------------------------------------------------------------
+    |
+    | The following language lines are used during authentication for various
+    | messages that we need to display to the user. You are free to modify
+    | these language lines according to your application's requirements.
+    |
+    */
+
+    'email.empty' => 'Email tidak boleh kosong',
+    'success' => 'Berhasil login',
+    'failed' => 'Email atau password tidak sesuai',
+    'not_found' => 'Akun tidak ditemukan',
+    'google_failed' => 'Email atau password salah',
+    'invalid_api_token' => 'Api token tidak valid',
+    'logout_success' => 'Berhasil logout',
+    'logout_error' => 'Terjadi kesalahan! gagal logout, coba lagi nanti',
+    'register_success' => 'Registrasi berhasil. Silakan masuk ke halaman login.',
+    'register_failed' => 'Registrasi gagal, coba lagi',
+    'user_registered_with_google' => 'Email yang anda masukkan terdaftar di akun google',
+    'verification' => 'Verifikasi email sudah terkirim',
+    'password_reset' => 'Kode reset password sudah dikirim ke email anda',
+    'password_reset_failed' => 'Gagal mengirim kode reset password, coba lagi nanti',
+    'password_changed' => 'Password berhasil diubah',
+    'password_change_failed' => 'Gagal mengubah password',
+
+    'verify_success' => 'OTP berhasil diverifikasi. Silakan ubah password Anda.',
+    'verify_failed' => 'Gagal verifikasi OTP, coba lagi nanti',
+
+    'register_admin_success' => 'Berhasil register sebagai admin, menunggu approval...',
+    'register_admin_failed' => 'Gagal register sebagai admin',
+
+    'register_treasurer_success' => 'Berhasil register sebagai bendahara, menunggu approval...',
+    'register_treasurer_failed' => 'Gagal register sebagai bendahara',
+
+    'forgot_password_success' => 'Kode OTP telah dikirim ke email Anda.',
+    'forgot_password_failed' => 'Gagal mengirim kode reset password, coba lagi nanti',
+    'verify_otp_success' => 'OTP berhasil diverifikasi. Silakan ubah password Anda.',
+    'verify_otp_failed' => 'Gagal verifikasi OTP, coba lagi nanti',
+    'reset_password_success' => 'Password berhasil diubah. Silakan masuk dengan password baru.',
+    'reset_password_failed' => 'Gagal mengubah password, coba lagi nanti',
+
+    // Specific error messages for validation/exceptions
+    'invalid_credentials' => 'Email atau kata sandi salah.',
+    'account_inactive' => 'Akun Anda tidak aktif. Silakan hubungi administrator.',
+    'email_already_used' => 'Email sudah terdaftar.',
+    'resend_too_soon' => 'Terlalu cepat meminta ulang OTP. Silakan tunggu sebentar.',
+    'otp_invalid' => 'Kode OTP tidak valid atau sudah kedaluwarsa.',
+    'otp_attempts_exhausted' => 'Percobaan OTP habis. Silakan minta kode baru.',
+    'reset_session_expired' => 'Sesi reset kata sandi sudah kedaluwarsa. Silakan minta OTP baru.',
+    'password_must_differ' => 'Kata sandi baru harus berbeda dari kata sandi lama.',
+
+    // Mail messages
+    'mail.otp_subject' => 'Kode OTP Reset Password - DonDu',
+    'mail.greeting' => 'Halo :name,',
+    'mail.otp_intro' => 'Kami menerima permintaan untuk mereset kata sandi Anda. Gunakan kode OTP di bawah ini untuk melanjutkan:',
+    'mail.otp_expiry' => 'Kode ini akan kedaluwarsa dalam :minutes menit.',
+    'mail.otp_warning' => 'Jika Anda tidak meminta reset kata sandi, abaikan email ini. Kode OTP bersifat rahasia, jangan bagikan ke siapapun.',
+    'mail.salutation' => 'Salam,<br>Tim DonDu',
+
+    // Password changed notification messages
+    'notification.password_changed.subject' => 'Kata sandi Anda berhasil diubah',
+    'notification.password_changed.greeting' => 'Halo :name,',
+    'notification.password_changed.body' => 'Kata sandi Anda telah berhasil diperbarui.',
+    'notification.password_changed.warning' => 'Jika Anda tidak meminta perubahan kata sandi, segera hubungi tim keamanan kami.',
+    'notification.password_changed.salutation' => 'Salam hangat,<br>Tim DonDu',
+];

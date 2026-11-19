@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Helpers\RegisterMessage;
 use App\Models\User;
 use App\Repositories\Contracts\UserInterface;
 use Illuminate\Support\Facades\Hash;
@@ -18,7 +17,7 @@ class RegisterService
 
         if ($this->userRepo->findByEmail($email)) {
             throw ValidationException::withMessages([
-                'email' => RegisterMessage::EMAIL_ALREADY_USED,
+                'email' => trans('auth.email_already_used'),
             ]);
         }
 

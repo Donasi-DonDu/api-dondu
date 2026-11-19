@@ -2,12 +2,13 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Helpers\LogoutMessage;
+use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
-use App\Http\Resources\LogoutResource;
 use App\Services\LogoutService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class LogoutController extends Controller
 {
@@ -15,11 +16,19 @@ class LogoutController extends Controller
 
     public function __invoke(Request $request): JsonResponse
     {
-        $this->logoutService->logout($request->user());
+        return $this->logout($request);
+    }
 
-        return response()->json([
-            'message' => LogoutMessage::SUCCESS,
-            'data' => new LogoutResource(null),
-        ]);
+    public function logout(Request $request): JsonResponse
+    {
+        try {
+            $this->logoutService->logout($request->user());
+
+            return ResponseHelper::success(null, trans('auth.logout_success'));
+        } catch (ValidationException $e) {
+            return ResponseHelper::error(null, $e->getMessage(), 422);
+        } catch (Throwable $th) {
+            return ResponseHelper::error(null, trans('auth.logout_error').'. '.$th->getMessage());
+        }
     }
 }

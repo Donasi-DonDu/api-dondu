@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests;
 
-use App\Helpers\ForgotPasswordMessage;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ForgotPasswordRequest extends FormRequest
@@ -34,6 +33,10 @@ class ForgotPasswordRequest extends FormRequest
      */
     public function messages(): array
     {
-        return ForgotPasswordMessage::validation();
+        return [
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.max' => 'Email maksimal 150 karakter.',
+        ];
     }
 }

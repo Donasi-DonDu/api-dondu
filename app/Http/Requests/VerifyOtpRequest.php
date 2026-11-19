@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests;
 
-use App\Helpers\VerifyOtpMessage;
 use Illuminate\Foundation\Http\FormRequest;
 
 class VerifyOtpRequest extends FormRequest
@@ -35,6 +34,12 @@ class VerifyOtpRequest extends FormRequest
      */
     public function messages(): array
     {
-        return VerifyOtpMessage::validation();
+        return [
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.max' => 'Email maksimal 150 karakter.',
+            'otp.required' => 'Kode OTP wajib diisi.',
+            'otp.digits' => 'Kode OTP harus 6 digit angka.',
+        ];
     }
 }

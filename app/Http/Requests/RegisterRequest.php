@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests;
 
-use App\Helpers\RegisterMessage;
 use Illuminate\Foundation\Http\FormRequest;
 
 class RegisterRequest extends FormRequest
@@ -39,6 +38,16 @@ class RegisterRequest extends FormRequest
      */
     public function messages(): array
     {
-        return RegisterMessage::validation();
+        return [
+            'username.required' => 'Username wajib diisi.',
+            'name.required' => 'Nama wajib diisi.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'phone.regex' => 'Format nomor telepon tidak valid.',
+            'password.required' => 'Password wajib diisi.',
+            'password.min' => 'Password minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi password tidak cocok.',
+            'terms.accepted' => 'Syarat dan ketentuan harus disetujui.',
+        ];
     }
 }

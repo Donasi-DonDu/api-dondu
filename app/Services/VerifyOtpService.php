@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Helpers\VerifyOtpMessage;
 use App\Models\PasswordOtp;
 use App\Repositories\Contracts\PasswordOtpInterface;
 use Illuminate\Support\Facades\Hash;
@@ -12,9 +11,9 @@ use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
 class VerifyOtpService
 {
-    public const MAX_ATTEMPTS = 5;
+    private const MAX_ATTEMPTS = 5;
 
-    public const RESET_TOKEN_TTL_MINUTES = 15;
+    private const RESET_TOKEN_TTL_MINUTES = 15;
 
     public function __construct(private readonly PasswordOtpInterface $passwordOtpRepo) {}
 
@@ -34,7 +33,7 @@ class VerifyOtpService
         // Tidak ada OTP, sudah terpakai, atau sudah kedaluwarsa: pesan sengaja sama.
         if (! $record || $record->verified_at !== null || $record->expires_at->isPast()) {
             throw ValidationException::withMessages([
-                'otp' => VerifyOtpMessage::OTP_INVALID,
+                'otp' => trans('auth.otp_invalid'),
             ]);
         }
 
@@ -44,11 +43,11 @@ class VerifyOtpService
             if ($attempts >= self::MAX_ATTEMPTS) {
                 $this->passwordOtpRepo->deleteByEmail($email);
 
-                throw new TooManyRequestsHttpException(null, VerifyOtpMessage::ATTEMPTS_EXHAUSTED);
+                throw new TooManyRequestsHttpException(null, trans('auth.otp_attempts_exhausted'));
             }
 
             throw ValidationException::withMessages([
-                'otp' => VerifyOtpMessage::OTP_INVALID,
+                'otp' => trans('auth.otp_invalid'),
             ]);
         }
 
