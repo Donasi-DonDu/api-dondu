@@ -32,7 +32,8 @@ class ResetPasswordOtpMail extends Mailable
         return new Content(htmlString: sprintf(
             <<<'HTML'
 <!DOCTYPE html>
-<html lang="id">\n<head>
+<html lang="id">
+<head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>%s</title>

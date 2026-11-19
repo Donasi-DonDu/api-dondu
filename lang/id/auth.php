@@ -62,12 +62,12 @@ return [
     'mail.otp_intro' => 'Kami menerima permintaan untuk mereset kata sandi Anda. Gunakan kode OTP di bawah ini untuk melanjutkan:',
     'mail.otp_expiry' => 'Kode ini akan kedaluwarsa dalam :minutes menit.',
     'mail.otp_warning' => 'Jika Anda tidak meminta reset kata sandi, abaikan email ini. Kode OTP bersifat rahasia, jangan bagikan ke siapapun.',
-    'mail.salutation' => 'Salam,<br>Tim DonDu',
+    'mail.salutation' => 'Salam, Tim DonDu',
 
     // Password changed notification messages
     'notification.password_changed.subject' => 'Kata sandi Anda berhasil diubah',
     'notification.password_changed.greeting' => 'Halo :name,',
     'notification.password_changed.body' => 'Kata sandi Anda telah berhasil diperbarui.',
     'notification.password_changed.warning' => 'Jika Anda tidak meminta perubahan kata sandi, segera hubungi tim keamanan kami.',
-    'notification.password_changed.salutation' => 'Salam hangat,<br>Tim DonDu',
+    'notification.password_changed.salutation' => 'Salam hangat, Tim DonDu',
 ];
