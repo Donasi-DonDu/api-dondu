@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Notifications\ResetPasswordOtpNotification;
 use App\Repositories\Contracts\PasswordOtpInterface;
 use App\Repositories\Contracts\UserInterface;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
@@ -29,36 +30,38 @@ class ForgotPasswordService
      */
     public function sendOtp(array $data): void
     {
-        $email = $data['email'];
+        DB::transaction(function () use ($data) {
+            $email = $data['email'];
 
-        $user = $this->userRepo->findByEmail($email);
+            $user = $this->userRepo->findByEmail($email);
 
-        if (! $user) {
-            return;
-        }
+            if (! $user) {
+                return;
+            }
 
-        $this->ensureResendIsAllowed($email);
+            $this->ensureResendIsAllowed($email);
 
-        $otp = $this->generateOtp();
+            $otp = $this->generateOtp();
 
-        $this->passwordOtpRepo->store($email, [
-            'otp' => Hash::make($otp),
-            'attempts' => 0,
-            'sent_at' => now(),
-            'expires_at' => now()->addMinutes(self::OTP_TTL_MINUTES),
-            'verified_at' => null,
-            'reset_token' => null,
-            'reset_token_expires_at' => null,
-        ]);
-
-        $user->notify(new ResetPasswordOtpNotification($otp, self::OTP_TTL_MINUTES));
-
-        if (app()->isLocal()) {
-            Log::debug('Password reset OTP generated.', [
-                'email' => $email,
-                'otp' => $otp,
+            $this->passwordOtpRepo->store($email, [
+                'otp' => Hash::make($otp),
+                'attempts' => 0,
+                'sent_at' => now(),
+                'expires_at' => now()->addMinutes(self::OTP_TTL_MINUTES),
+                'verified_at' => null,
+                'reset_token' => null,
+                'reset_token_expires_at' => null,
             ]);
-        }
+
+            $user->notify(new ResetPasswordOtpNotification($otp, self::OTP_TTL_MINUTES));
+
+            if (app()->isLocal()) {
+                Log::debug('Password reset OTP generated.', [
+                    'email' => $email,
+                    'otp' => $otp,
+                ]);
+            }
+        });
     }
 
     private function ensureResendIsAllowed(string $email): void

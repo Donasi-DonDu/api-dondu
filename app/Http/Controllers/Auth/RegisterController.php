@@ -8,7 +8,6 @@ use App\Http\Requests\RegisterRequest;
 use App\Http\Resources\RegisterResource;
 use App\Services\RegisterService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -25,7 +24,7 @@ class RegisterController extends Controller
     {
         try {
             $data = $request->validated();
-            $result = DB::transaction(fn () => $this->registerService->register($data));
+            $result = $this->registerService->register($data);
 
             $message = is_array($result) && isset($result['message'])
                 ? $result['message']

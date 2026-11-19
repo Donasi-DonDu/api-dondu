@@ -7,7 +7,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\ResetPasswordRequest;
 use App\Services\ResetPasswordService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
@@ -25,7 +24,7 @@ class ResetPasswordController extends Controller
     {
         try {
             $data = $request->validated();
-            DB::transaction(fn () => $this->resetPasswordService->reset($data));
+            $this->resetPasswordService->reset($data);
 
             return ResponseHelper::success(null, trans('auth.reset_password_success'));
         } catch (ValidationException $e) {

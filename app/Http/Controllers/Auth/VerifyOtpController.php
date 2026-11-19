@@ -8,7 +8,6 @@ use App\Http\Requests\VerifyOtpRequest;
 use App\Http\Resources\VerifyOtpResource;
 use App\Services\VerifyOtpService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
@@ -26,7 +25,7 @@ class VerifyOtpController extends Controller
     {
         try {
             $data = $request->validated();
-            $result = DB::transaction(fn () => $this->verifyOtpService->verify($data));
+            $result = $this->verifyOtpService->verify($data);
 
             return ResponseHelper::success(
                 new VerifyOtpResource($result['otp'], $result['reset_token']),

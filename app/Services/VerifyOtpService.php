@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\PasswordOtp;
 use App\Repositories\Contracts\PasswordOtpInterface;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -26,42 +27,44 @@ class VerifyOtpService
      */
     public function verify(array $data): array
     {
-        $email = $data['email'];
+        return DB::transaction(function () use ($data) {
+            $email = $data['email'];
 
-        $record = $this->passwordOtpRepo->findByEmail($email);
+            $record = $this->passwordOtpRepo->findByEmail($email);
 
-        // Tidak ada OTP, sudah terpakai, atau sudah kedaluwarsa: pesan sengaja sama.
-        if (! $record || $record->verified_at !== null || $record->expires_at->isPast()) {
-            throw ValidationException::withMessages([
-                'otp' => trans('auth.otp_invalid'),
-            ]);
-        }
-
-        if (! Hash::check($data['otp'], $record->otp)) {
-            $attempts = $this->passwordOtpRepo->incrementAttempts($record);
-
-            if ($attempts >= self::MAX_ATTEMPTS) {
-                $this->passwordOtpRepo->deleteByEmail($email);
-
-                throw new TooManyRequestsHttpException(null, trans('auth.otp_attempts_exhausted'));
+            // Tidak ada OTP, sudah terpakai, atau sudah kedaluwarsa: pesan sengaja sama.
+            if (! $record || $record->verified_at !== null || $record->expires_at->isPast()) {
+                throw ValidationException::withMessages([
+                    'otp' => trans('auth.otp_invalid'),
+                ]);
             }
 
-            throw ValidationException::withMessages([
-                'otp' => trans('auth.otp_invalid'),
+            if (! Hash::check($data['otp'], $record->otp)) {
+                $attempts = $this->passwordOtpRepo->incrementAttempts($record);
+
+                if ($attempts >= self::MAX_ATTEMPTS) {
+                    $this->passwordOtpRepo->deleteByEmail($email);
+
+                    throw new TooManyRequestsHttpException(null, trans('auth.otp_attempts_exhausted'));
+                }
+
+                throw ValidationException::withMessages([
+                    'otp' => trans('auth.otp_invalid'),
+                ]);
+            }
+
+            $resetToken = Str::random(64);
+
+            $record = $this->passwordOtpRepo->update($record, [
+                'verified_at' => now(),
+                'reset_token' => Hash::make($resetToken),
+                'reset_token_expires_at' => now()->addMinutes(self::RESET_TOKEN_TTL_MINUTES),
             ]);
-        }
 
-        $resetToken = Str::random(64);
-
-        $record = $this->passwordOtpRepo->update($record, [
-            'verified_at' => now(),
-            'reset_token' => Hash::make($resetToken),
-            'reset_token_expires_at' => now()->addMinutes(self::RESET_TOKEN_TTL_MINUTES),
-        ]);
-
-        return [
-            'otp' => $record,
-            'reset_token' => $resetToken,
-        ];
+            return [
+                'otp' => $record,
+                'reset_token' => $resetToken,
+            ];
+        });
     }
 }

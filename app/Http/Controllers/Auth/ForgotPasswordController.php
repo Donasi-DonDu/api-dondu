@@ -7,7 +7,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\ForgotPasswordRequest;
 use App\Services\ForgotPasswordService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
@@ -25,7 +24,7 @@ class ForgotPasswordController extends Controller
     {
         try {
             $data = $request->validated();
-            DB::transaction(fn () => $this->forgotPasswordService->sendOtp($data));
+            $this->forgotPasswordService->sendOtp($data);
 
             return ResponseHelper::success(null, trans('auth.forgot_password_success'));
         } catch (ValidationException $e) {
