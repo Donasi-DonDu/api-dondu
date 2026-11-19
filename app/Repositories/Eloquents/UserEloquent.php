@@ -4,6 +4,7 @@ namespace App\Repositories\Eloquents;
 
 use App\Models\User;
 use App\Repositories\Contracts\UserInterface;
+use Illuminate\Support\Facades\DB;
 
 class UserEloquent implements UserInterface
 {
@@ -20,5 +21,20 @@ class UserEloquent implements UserInterface
     public function revokeCurrentToken(User $user): bool
     {
         return (bool) $user->currentAccessToken()?->delete();
+    }
+
+    public function updatePassword(User $user, string $hashedPassword): bool
+    {
+        return $user->update(['password' => $hashedPassword]);
+    }
+
+    public function revokeAllTokens(User $user): int
+    {
+        return $user->tokens()->delete();
+    }
+
+    public function revokeAllSessions(User $user): int
+    {
+        return DB::table('sessions')->where('user_id', $user->getKey())->delete();
     }
 }
