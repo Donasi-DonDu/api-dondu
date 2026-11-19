@@ -16,4 +16,9 @@ class UserEloquent implements UserInterface
     {
         return User::create($data);
     }
+
+    public function revokeCurrentToken(User $user): bool
+    {
+        return (bool) $user->currentAccessToken()?->delete();
+    }
 }
