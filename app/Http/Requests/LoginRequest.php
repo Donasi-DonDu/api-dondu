@@ -35,11 +35,11 @@ class LoginRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'email.required' => 'Email wajib diisi.',
-            'email.email' => 'Format email tidak valid.',
-            'email.max' => 'Email maksimal 150 karakter.',
-            'password.required' => 'Password wajib diisi.',
-            'password.min' => 'Password minimal 8 karakter.',
+            'email.required' => trans('auth.email_required'),
+            'email.email' => trans('auth.email_invalid'),
+            'email.max' => trans('auth.email_max'),
+            'password.required' => trans('auth.password_required'),
+            'password.min' => trans('auth.password_min'),
         ];
     }
 }

@@ -24,7 +24,10 @@ class PasswordOtpEloquent implements PasswordOtpInterface
         return $otp;
     }
 
-    public function update(PasswordOtp $otp, array $data): PasswordOtp
+    /**
+     * @param  PasswordOtp  $otp
+     */
+    public function update($otp, array $data): PasswordOtp
     {
         $otp->update($data);
 

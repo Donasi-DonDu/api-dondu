@@ -12,7 +12,10 @@ class RegisterService
 {
     public function __construct(private readonly UserInterface $userRepo) {}
 
-    public function register(array $data): User
+    /**
+     * @return User
+     */
+    public function register(array $data)
     {
         return DB::transaction(function () use ($data) {
             $email = $data['email'];

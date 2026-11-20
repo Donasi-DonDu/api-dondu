@@ -35,11 +35,11 @@ class VerifyOtpRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'email.required' => 'Email wajib diisi.',
-            'email.email' => 'Format email tidak valid.',
-            'email.max' => 'Email maksimal 150 karakter.',
-            'otp.required' => 'Kode OTP wajib diisi.',
-            'otp.digits' => 'Kode OTP harus 6 digit angka.',
+            'email.required' => trans('auth.email_required'),
+            'email.email' => trans('auth.email_invalid'),
+            'email.max' => trans('auth.email_max'),
+            'otp.required' => trans('auth.otp_required'),
+            'otp.digits' => trans('auth.otp_digits'),
         ];
     }
 }

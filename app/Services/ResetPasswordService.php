@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\PasswordOtp;
 use App\Notifications\PasswordChangedNotification;
 use App\Repositories\Contracts\PasswordOtpInterface;
 use App\Repositories\Contracts\UserInterface;
@@ -51,7 +50,10 @@ class ResetPasswordService
         });
     }
 
-    private function hasValidResetToken(PasswordOtp $record, string $resetToken): bool
+    /**
+     * @param  mixed  $record
+     */
+    private function hasValidResetToken($record, string $resetToken): bool
     {
         return $record->verified_at !== null
             && $record->reset_token !== null

@@ -6,9 +6,15 @@ use App\Models\User;
 
 interface UserInterface
 {
-    public function create(array $data): User;
+    /**
+     * @return User
+     */
+    public function create(array $data);
 
-    public function findByEmail(string $email): ?User;
+    /**
+     * @return User|null
+     */
+    public function findByEmail(string $email);
 
     public function revokeCurrentToken(User $user): bool;
 

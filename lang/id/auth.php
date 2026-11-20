@@ -56,6 +56,21 @@ return [
     'reset_session_expired' => 'Sesi reset kata sandi sudah kedaluwarsa. Silakan minta OTP baru.',
     'password_must_differ' => 'Kata sandi baru harus berbeda dari kata sandi lama.',
 
+    // FormRequest validation messages
+    'username_required' => 'Username wajib diisi.',
+    'name_required' => 'Nama wajib diisi.',
+    'email_required' => 'Email wajib diisi.',
+    'email_invalid' => 'Format email tidak valid.',
+    'email_max' => 'Email maksimal 150 karakter.',
+    'phone_invalid' => 'Format nomor telepon tidak valid.',
+    'password_required' => 'Password wajib diisi.',
+    'password_min' => 'Password minimal 8 karakter.',
+    'password_confirmed' => 'Konfirmasi password tidak cocok.',
+    'terms_required' => 'Syarat dan ketentuan harus disetujui.',
+    'reset_token_required' => 'Token reset wajib diisi.',
+    'otp_required' => 'Kode OTP wajib diisi.',
+    'otp_digits' => 'Kode OTP harus 6 digit angka.',
+
     // Mail messages
     'mail.otp_subject' => 'Kode OTP Reset Password - DonDu',
     'mail.greeting' => 'Halo :name,',

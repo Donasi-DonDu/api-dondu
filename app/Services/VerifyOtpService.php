@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\PasswordOtp;
 use App\Repositories\Contracts\PasswordOtpInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -20,7 +19,7 @@ class VerifyOtpService
 
     /**
      * @param  array{email: string, otp: string}  $data
-     * @return array{otp: PasswordOtp, reset_token: string}
+     * @return array{otp: mixed, reset_token: string}
      *
      * @throws ValidationException OTP salah atau kedaluwarsa (422)
      * @throws TooManyRequestsHttpException percobaan habis (429)

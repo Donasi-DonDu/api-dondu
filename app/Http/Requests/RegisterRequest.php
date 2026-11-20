@@ -39,15 +39,15 @@ class RegisterRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'username.required' => 'Username wajib diisi.',
-            'name.required' => 'Nama wajib diisi.',
-            'email.required' => 'Email wajib diisi.',
-            'email.email' => 'Format email tidak valid.',
-            'phone.regex' => 'Format nomor telepon tidak valid.',
-            'password.required' => 'Password wajib diisi.',
-            'password.min' => 'Password minimal 8 karakter.',
-            'password.confirmed' => 'Konfirmasi password tidak cocok.',
-            'terms.accepted' => 'Syarat dan ketentuan harus disetujui.',
+            'username.required' => trans('auth.username_required'),
+            'name.required' => trans('auth.name_required'),
+            'email.required' => trans('auth.email_required'),
+            'email.email' => trans('auth.email_invalid'),
+            'phone.regex' => trans('auth.phone_invalid'),
+            'password.required' => trans('auth.password_required'),
+            'password.min' => trans('auth.password_min'),
+            'password.confirmed' => trans('auth.password_confirmed'),
+            'terms.accepted' => trans('auth.terms_required'),
         ];
     }
 }

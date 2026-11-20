@@ -9,7 +9,10 @@ class LogoutService
 {
     public function __construct(private readonly UserInterface $userRepo) {}
 
-    public function logout(User $user): bool
+    /**
+     * @param  User  $user
+     */
+    public function logout($user): bool
     {
         return $this->userRepo->revokeCurrentToken($user);
     }

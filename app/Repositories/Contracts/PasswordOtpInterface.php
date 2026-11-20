@@ -6,11 +6,21 @@ use App\Models\PasswordOtp;
 
 interface PasswordOtpInterface
 {
-    public function findByEmail(string $email): ?PasswordOtp;
+    /**
+     * @return PasswordOtp|null
+     */
+    public function findByEmail(string $email);
 
-    public function store(string $email, array $data): PasswordOtp;
+    /**
+     * @return PasswordOtp
+     */
+    public function store(string $email, array $data);
 
-    public function update(PasswordOtp $otp, array $data): PasswordOtp;
+    /**
+     * @param  PasswordOtp  $otp
+     * @return PasswordOtp
+     */
+    public function update($otp, array $data);
 
     public function incrementAttempts(PasswordOtp $otp): int;
 

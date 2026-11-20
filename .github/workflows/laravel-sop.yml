@@ -324,13 +324,13 @@ jobs:
           APP_SERVICE_PROVIDER="app/Providers/AppServiceProvider.php"
           if [ -f "$APP_SERVICE_PROVIDER" ]; then
             # Check for bindings
-            if ! grep -qE "\$this->app->(bind|singleton)\(" "$APP_SERVICE_PROVIDER"; then
+            if ! grep -qE '\$this->app->(bind|singleton)\(' "$APP_SERVICE_PROVIDER"; then
               echo "WARNING: $APP_SERVICE_PROVIDER belum memiliki bind() atau singleton() untuk binding Interface ke Repository." | tee -a "$WARNING_FILE"
             fi
 
             # Check bindings are Contract -> Eloquent
-            if grep -qE "\$this->app->(bind|singleton)\(" "$APP_SERVICE_PROVIDER"; then
-              grep -A2 -B2 "bind\|singleton" "$APP_SERVICE_PROVIDER" | grep -E "Interface.*Eloquent|Contracts.*Eloquents" || true
+            if grep -qE '\$this->app->(bind|singleton)\(' "$APP_SERVICE_PROVIDER"; then
+              grep -A2 -B2 'bind\|singleton' "$APP_SERVICE_PROVIDER" | grep -E 'Interface.*Eloquent|Contracts.*Eloquents' || true
             fi
           else
             echo "WARNING: $APP_SERVICE_PROVIDER tidak ditemukan; binding Interface ke Repository tidak dapat diverifikasi." | tee -a "$WARNING_FILE"
