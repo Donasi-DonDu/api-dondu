@@ -8,7 +8,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class RegisterResource extends JsonResource
 {
     /**
-     * @return array<string, int|string|null>
+     * @return array<string, mixed>
      */
     public function toArray(Request $request): array
     {
@@ -17,7 +17,6 @@ class RegisterResource extends JsonResource
             'username' => $this->username,
             'name' => $this->name,
             'email' => $this->email,
-            'phone' => $this->phone,
             'role' => $this->role,
         ];
     }
