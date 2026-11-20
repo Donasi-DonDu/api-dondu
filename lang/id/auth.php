@@ -62,6 +62,8 @@ return [
 
     // FormRequest validation messages
     'username_required' => 'Username wajib diisi.',
+    'username_unique' => 'Username sudah digunakan.',
+    'username_max' => 'Username maksimal 150 karakter.',
     'name_required' => 'Nama wajib diisi.',
     'email_required' => 'Email wajib diisi.',
     'email_invalid' => 'Format email tidak valid.',

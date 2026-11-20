@@ -16,7 +16,7 @@ Route::post('/register/verify-otp', RegisterVerifyOtpController::class)->middlew
 Route::post('/register/complete', RegisterCompleteController::class)->middleware('throttle:5,1');
 
 // Auth
-Route::post('/login', LoginController::class);
+Route::post('/login', LoginController::class)->middleware('throttle:5,1');
 
 // Password reset
 Route::post('/forgot-password', ForgotPasswordController::class)->middleware('throttle:5,1');

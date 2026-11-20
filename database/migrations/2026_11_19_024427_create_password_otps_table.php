@@ -20,8 +20,8 @@ return new class extends Migration
             $table->string('email', 150)->unique();
             $table->string('otp');
             $table->unsignedTinyInteger('attempts')->default(0);
-            $table->timestamp('sent_at');
-            $table->timestamp('expires_at');
+            $table->timestamp('sent_at')->nullable();
+            $table->timestamp('expires_at')->nullable();
             $table->timestamp('verified_at')->nullable();
             $table->string('reset_token')->nullable();
             $table->timestamp('reset_token_expires_at')->nullable();
