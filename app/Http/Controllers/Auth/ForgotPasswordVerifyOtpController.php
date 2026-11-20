@@ -4,28 +4,28 @@ namespace App\Http\Controllers\Auth;
 
 use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\VerifyOtpRequest;
+use App\Http\Requests\OtpVerifyRequest;
 use App\Http\Resources\VerifyOtpResource;
-use App\Services\VerifyOtpService;
+use App\Services\OtpService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
-class VerifyOtpController extends Controller
+class ForgotPasswordVerifyOtpController extends Controller
 {
-    public function __construct(private readonly VerifyOtpService $verifyOtpService) {}
+    public function __construct(private readonly OtpService $otpService) {}
 
-    public function __invoke(VerifyOtpRequest $request): JsonResponse
+    public function __invoke(OtpVerifyRequest $request): JsonResponse
     {
         return $this->verifyOtp($request);
     }
 
-    public function verifyOtp(VerifyOtpRequest $request): JsonResponse
+    public function verifyOtp(OtpVerifyRequest $request): JsonResponse
     {
         try {
             $data = $request->validated();
-            $result = $this->verifyOtpService->verify($data);
+            $result = $this->otpService->verify($data['email'], $data['otp'], 'forgot');
 
             return ResponseHelper::success(
                 new VerifyOtpResource($result['otp'], $result['reset_token']),
