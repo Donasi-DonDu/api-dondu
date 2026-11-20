@@ -1,0 +1,2 @@
+$user = new User(['email' => $email, 'name' => $email]);
+$user->notify(new RegisterOtpNotification($otp, self::OTP_TTL_MINUTES));
