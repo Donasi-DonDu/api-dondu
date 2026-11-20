@@ -1,0 +1,34 @@
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Helpers\ResponseHelper;
+use App\Http\Controllers\Controller;
+use App\Services\LogoutService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+use Throwable;
+
+class LogoutController extends Controller
+{
+    public function __construct(private readonly LogoutService $logoutService) {}
+
+    public function __invoke(Request $request): JsonResponse
+    {
+        return $this->logout($request);
+    }
+
+    public function logout(Request $request): JsonResponse
+    {
+        try {
+            $this->logoutService->logout($request->user());
+
+            return ResponseHelper::success(null, trans('auth.logout_success'));
+        } catch (ValidationException $e) {
+            return ResponseHelper::error(null, $e->getMessage(), 422);
+        } catch (Throwable $th) {
+            return ResponseHelper::error(null, trans('auth.logout_error').'. '.$th->getMessage());
+        }
+    }
+}

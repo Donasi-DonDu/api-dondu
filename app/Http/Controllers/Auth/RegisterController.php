@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Helpers\RegisterMessage;
+use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\RegisterRequest;
 use App\Http\Resources\RegisterResource;
 use App\Services\RegisterService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class RegisterController extends Controller
 {
@@ -15,11 +17,24 @@ class RegisterController extends Controller
 
     public function __invoke(RegisterRequest $request): JsonResponse
     {
-        $user = $this->registerService->register($request->validated());
+        return $this->register($request);
+    }
 
-        return response()->json([
-            'message' => RegisterMessage::SUCCESS,
-            'data' => new RegisterResource($user),
-        ], 201);
+    public function register(RegisterRequest $request): JsonResponse
+    {
+        try {
+            $data = $request->validated();
+            $result = $this->registerService->register($data);
+
+            $message = is_array($result) && isset($result['message'])
+                ? $result['message']
+                : trans('auth.register_success');
+
+            return ResponseHelper::success(new RegisterResource($result), $message, 201);
+        } catch (ValidationException $e) {
+            return ResponseHelper::error(null, $e->getMessage(), 422);
+        } catch (Throwable $th) {
+            return ResponseHelper::error(null, trans('auth.register_failed').'. '.$th->getMessage());
+        }
     }
 }

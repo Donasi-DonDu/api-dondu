@@ -2,11 +2,17 @@
 
 namespace App\Http\Requests;
 
-use App\Helpers\RegisterMessage;
 use Illuminate\Foundation\Http\FormRequest;
 
 class RegisterRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'email' => is_string($this->email) ? strtolower(trim($this->email)) : $this->email,
+        ]);
+    }
+
     public function authorize(): bool
     {
         return true;
@@ -32,6 +38,16 @@ class RegisterRequest extends FormRequest
      */
     public function messages(): array
     {
-        return RegisterMessage::validation();
+        return [
+            'username.required' => trans('auth.username_required'),
+            'name.required' => trans('auth.name_required'),
+            'email.required' => trans('auth.email_required'),
+            'email.email' => trans('auth.email_invalid'),
+            'phone.regex' => trans('auth.phone_invalid'),
+            'password.required' => trans('auth.password_required'),
+            'password.min' => trans('auth.password_min'),
+            'password.confirmed' => trans('auth.password_confirmed'),
+            'terms.accepted' => trans('auth.terms_required'),
+        ];
     }
 }

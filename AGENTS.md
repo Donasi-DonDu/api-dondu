@@ -48,7 +48,37 @@ Boost replaces these bootstrap instructions with guidelines tailored to the appl
 
 ## Project Architecture Rules
 
-Semua agent AI yang mengubah kode aplikasi wajib mengikuti aturan layering berikut.
+Semua agent AI yang mengubah kode aplikasi wajib mengikuti aturan layering dan prinsip SOLID berikut.
+
+### Prinsip SOLID (Wajib Diterapkan)
+
+Setiap penambahan atau perubahan class, method, maupun relasi antar-layer harus mematuhi kelima prinsip berikut:
+
+1. **Single Responsibility Principle (SRP)**
+   - Setiap class hanya boleh memiliki satu alasan untuk berubah sesuai tanggung jawab layernya:
+     - **Form Request**: khusus validasi dan normalisasi input.
+     - **Controller**: khusus orkestrasi alur HTTP (terima request → panggil service → kembalikan resource/response).
+     - **Service**: khusus business logic dan aturan domain.
+     - **Repository**: khusus akses dan persistensi data (query Eloquent).
+     - **Resource**: khusus transformasi/serialisasi data response JSON.
+   - Jangan menggabungkan beberapa proses bisnis yang tidak berkaitan dalam satu method Service yang gemuk (*fat service*). Pecah menjadi private helper method atau Service terpisah yang fokus.
+
+2. **Open/Closed Principle (OCP)**
+   - Kode harus terbuka untuk ekstensi, tetapi tertutup untuk modifikasi besar-besaran pada logic inti yang sudah stabil.
+   - Untuk fitur dengan variasi perilaku (misalnya metode pembayaran, tipe notifikasi, atau channel verifikasi), gunakan Strategy Pattern, Interface, atau Enum ber-behavior alih-alih menumpuk blok `if-else` atau `switch-case` panjang di dalam Service.
+
+3. **Liskov Substitution Principle (LSP)**
+   - Setiap class implementasi di `app/Repositories/Eloquents/` harus sepenuhnya mematuhi kontrak return type, parameter, dan perilaku yang didefinisikan pada interface-nya di `app/Repositories/Contracts/`.
+   - Jangan memperketat tipe parameter, mengubah struktur return type secara tidak konsisten, atau melempar exception tak terduga yang melanggar ekspektasi pemanggil interface.
+
+4. **Interface Segregation Principle (ISP)**
+   - Buat contract/interface yang spesifik per domain atau entitas (misalnya `UserRepositoryInterface`, `OrderRepositoryInterface`), bukan satu contract raksasa berisi puluhan method umum.
+   - Service hanya boleh meng-inject interface yang method-nya benar-benar digunakan oleh Service tersebut.
+
+5. **Dependency Inversion Principle (DIP)**
+   - High-level module (`Controller`, `Service`) dilarang bergantung langsung pada low-level module (`Eloquent Repository`, Model Eloquent, atau class konkret pihak ketiga). Keduanya harus bergantung pada abstraksi (`Contract`/`Interface`).
+   - Selalu gunakan Constructor Dependency Injection dengan type-hint berupa Interface (`private readonly UserRepositoryInterface $userRepository`), dan daftarkan binding-nya di `AppServiceProvider` (atau `RepositoryServiceProvider`).
+   - Dilarang melakukan instansiasi manual dengan `new ConcreteRepository()` atau `new ConcreteService()` di dalam class pemanggil.
 
 ### Struktur folder dan tanggung jawab
 
