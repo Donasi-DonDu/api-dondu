@@ -4,7 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-class RegisterRequest extends FormRequest
+class OtpVerifyRequest extends FormRequest
 {
     protected function prepareForValidation(): void
     {
@@ -24,12 +24,8 @@ class RegisterRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'username' => ['required', 'string', 'max:150'],
-            'name' => ['required', 'string', 'max:150'],
             'email' => ['required', 'email:rfc', 'max:150'],
-            'phone' => ['string', 'max:20', 'regex:/^[0-9+()\-\s]+$/'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
-            'terms' => ['accepted'],
+            'otp' => ['required', 'digits:6'],
         ];
     }
 
@@ -39,15 +35,11 @@ class RegisterRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'username.required' => trans('auth.username_required'),
-            'name.required' => trans('auth.name_required'),
             'email.required' => trans('auth.email_required'),
             'email.email' => trans('auth.email_invalid'),
-            'phone.regex' => trans('auth.phone_invalid'),
-            'password.required' => trans('auth.password_required'),
-            'password.min' => trans('auth.password_min'),
-            'password.confirmed' => trans('auth.password_confirmed'),
-            'terms.accepted' => trans('auth.terms_required'),
+            'email.max' => trans('auth.email_max'),
+            'otp.required' => trans('auth.otp_required'),
+            'otp.digits' => trans('auth.otp_digits'),
         ];
     }
 }
