@@ -27,7 +27,7 @@ class RegisterEmailController extends Controller
 
             return ResponseHelper::success(
                 ['email' => $result['email'], 'otp_expires_at' => $result['otp_expires_at']],
-                trans('auth.forgot_password_success')
+                trans('auth.register_otp_sent')
             );
         } catch (ValidationException $e) {
             return ResponseHelper::error(null, $e->getMessage(), 422);

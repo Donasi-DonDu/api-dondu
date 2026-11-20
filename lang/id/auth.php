@@ -23,6 +23,7 @@ return [
     'logout_error' => 'Terjadi kesalahan! gagal logout, coba lagi nanti',
     'register_success' => 'Registrasi berhasil. Silakan masuk ke halaman login.',
     'register_failed' => 'Registrasi gagal, coba lagi',
+    'register_otp_sent' => 'Kode OTP registrasi telah dikirim ke email Anda.',
     'user_registered_with_google' => 'Email yang anda masukkan terdaftar di akun google',
     'verification' => 'Verifikasi email sudah terkirim',
     'password_reset' => 'Kode reset password sudah dikirim ke email anda',
@@ -61,6 +62,8 @@ return [
 
     // FormRequest validation messages
     'username_required' => 'Username wajib diisi.',
+    'username_unique' => 'Username sudah digunakan.',
+    'username_max' => 'Username maksimal 150 karakter.',
     'name_required' => 'Nama wajib diisi.',
     'email_required' => 'Email wajib diisi.',
     'email_invalid' => 'Format email tidak valid.',

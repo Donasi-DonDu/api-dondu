@@ -31,9 +31,11 @@ class ResponseHelper
      */
     public static function success(mixed $data = null, ?string $message = null, int $code = Response::HTTP_OK): JsonResponse
     {
-        self::$response['meta']['message'] = $message;
+        self::$response['meta']['status'] = 'success';
         self::$response['meta']['code'] = $code;
+        self::$response['meta']['message'] = $message;
         self::$response['data'] = $data;
+        self::$response['success'] = true;
 
         return response()->json(self::$response, self::$response['meta']['code']);
     }

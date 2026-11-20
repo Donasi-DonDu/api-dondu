@@ -6,7 +6,6 @@ use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\OtpVerifyRequest;
 use App\Http\Resources\RegisterVerifyOtpResource;
-use App\Services\OtpService;
 use App\Services\RegisterService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;

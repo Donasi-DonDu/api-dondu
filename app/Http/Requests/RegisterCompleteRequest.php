@@ -23,7 +23,7 @@ class RegisterCompleteRequest extends FormRequest
         return [
             'email' => ['required', 'email:rfc', 'max:150'],
             'registration_token' => ['required', 'string', 'size:64'],
-            'username' => ['nullable', 'string', 'max:150'],
+            'username' => ['required', 'string', 'max:150', 'unique:users,username'],
             'name' => ['required', 'string', 'max:150'],
             'phone' => ['nullable', 'string', 'max:20', 'regex:/^[0-9+()\-\s]+$/'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
@@ -34,6 +34,9 @@ class RegisterCompleteRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'username.required' => trans('auth.username_required'),
+            'username.unique' => trans('auth.username_unique'),
+            'username.max' => trans('auth.username_max'),
             'email.required' => trans('auth.email_required'),
             'email.email' => trans('auth.email_invalid'),
             'email.max' => trans('auth.email_max'),
