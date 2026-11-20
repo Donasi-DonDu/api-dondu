@@ -55,6 +55,9 @@ jobs:
       - name: Run Laravel SOP Script
         shell: bash
         run: |
+          set +e
+          set +o pipefail
+
           echo "=== LARAVEL SOP CHECK - ${{ github.repository }} ==="
           echo "Checking Laravel Coding SOP and architecture standards..."
 
@@ -154,7 +157,7 @@ jobs:
                 if [ "$FILE" != "app/Http/Controllers/Controller.php" ] && ! grep -qE "Resource|Collection|ResponseHelper" "$FILE"; then
                   echo "ERROR: $MATCH - Controller return manual array/json. Gunakan API Resource." | tee -a "$ERROR_FILE"
                 fi
-              done
+              done || true
 
             # Check for direct Request import (should use FormRequest)
             grep -R --include="*.php" -nE "use Illuminate\\\\Http\\\\Request;" app/Http/Controllers \
@@ -217,7 +220,7 @@ jobs:
               fi
 
               # Contracts must NOT have implementation
-              if grep -qE "function.*\{.*\}" "$FILE" | grep -v "function.*;"; then
+              if grep -E "function.*\{.*\}" "$FILE" | grep -qv "function.*;"; then
                 echo "ERROR: $FILE memiliki implementasi method. Contract hanya deklarasi signature." | tee -a "$ERROR_FILE"
               fi
 
@@ -305,7 +308,7 @@ jobs:
                 | grep -v "// " \
                 | while IFS= read -r MATCH; do
                   echo "WARNING: $MATCH - Hardcoded message terdeteksi. Gunakan trans() dari lang files." | tee -a "$WARNING_FILE"
-                done
+                done || true
             fi
           done
 
@@ -358,7 +361,7 @@ jobs:
           echo "=== 11. Naming Convention check ==="
 
           # Controller naming
-          for FILE in $(find app/Http/Controllers -type f -name "*Controller.php"); do
+          for FILE in $(find app/Http/Controllers -type f -name "*Controller.php" ! -name "Controller.php"); do
             BASENAME=$(basename "$FILE")
             if ! echo "$BASENAME" | grep -qE "^[A-Z][a-zA-Z]+Controller\.php$"; then
               echo "WARNING: $FILE naming tidak sesuai PascalCase + Controller." | tee -a "$WARNING_FILE"
