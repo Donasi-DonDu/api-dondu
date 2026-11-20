@@ -34,7 +34,10 @@ class PasswordOtpEloquent implements PasswordOtpInterface
         return $otp;
     }
 
-    public function incrementAttempts(PasswordOtp $otp): int
+    /**
+     * @param  PasswordOtp  $otp
+     */
+    public function incrementAttempts($otp): int
     {
         $otp->increment('attempts');
 

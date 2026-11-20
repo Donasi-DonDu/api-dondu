@@ -18,7 +18,10 @@ class UserEloquent implements UserInterface
         return User::create($data);
     }
 
-    public function revokeCurrentToken(User $user): bool
+    /**
+     * @param  User  $user
+     */
+    public function revokeCurrentToken($user): bool
     {
         $tokenId = $user->currentAccessToken()?->id;
 
@@ -29,17 +32,26 @@ class UserEloquent implements UserInterface
         return false;
     }
 
-    public function updatePassword(User $user, string $hashedPassword): bool
+    /**
+     * @param  User  $user
+     */
+    public function updatePassword($user, string $hashedPassword): bool
     {
         return $user->update(['password' => $hashedPassword]);
     }
 
-    public function revokeAllTokens(User $user): int
+    /**
+     * @param  User  $user
+     */
+    public function revokeAllTokens($user): int
     {
         return $user->tokens()->delete();
     }
 
-    public function revokeAllSessions(User $user): int
+    /**
+     * @param  User  $user
+     */
+    public function revokeAllSessions($user): int
     {
         return DB::table('sessions')->where('user_id', $user->getKey())->delete();
     }

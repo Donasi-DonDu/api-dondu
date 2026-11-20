@@ -287,7 +287,7 @@ jobs:
               fi
 
               # Must NOT have business logic or queries
-              if grep -qE "Service|Repository|::where|::create|DB::|trans(" "$FILE"; then
+              if grep -qE "Service|Repository|::where|::create|DB::|trans\(" "$FILE"; then
                 echo "WARNING: $FILE memiliki logic/query/trans. Resource hanya untuk serialisasi." | tee -a "$WARNING_FILE"
               fi
             done

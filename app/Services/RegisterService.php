@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\User;
 use App\Repositories\Contracts\UserInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -12,9 +11,6 @@ class RegisterService
 {
     public function __construct(private readonly UserInterface $userRepo) {}
 
-    /**
-     * @return User
-     */
     public function register(array $data)
     {
         return DB::transaction(function () use ($data) {
