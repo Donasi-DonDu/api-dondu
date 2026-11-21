@@ -224,9 +224,19 @@ jobs:
                 echo "ERROR: $FILE memiliki implementasi method. Contract hanya deklarasi signature." | tee -a "$ERROR_FILE"
               fi
 
-              # Contracts must NOT import Models/Eloquent
+              # Contracts must NOT import Models/Eloquent for implementation purposes
+              # Allow Model imports for type hints only (return types, parameter types)
               if grep -qE "use App\\\\Models\\\\|use Illuminate\\\\Database\\\\Eloquent" "$FILE"; then
-                echo "ERROR: $FILE meng-import Model/Eloquent. Contract tidak boleh berisi query." | tee -a "$ERROR_FILE"
+                # Check if Model is used only for type hints (return types, parameter types)
+                # Allow: ": User", ": User|", ": ?User", "User $user", "?User $user", "User $user,", "User $user)"
+                # Disallow: Model::query(), Model::create(), Model::where(), etc.
+                if grep -qE "use App\\\\Models\\\\|use Illuminate\\\\Database\\\\Eloquent" "$FILE"; then
+                  # Extract the file content and check if Model is used beyond type hints
+                  MODEL_USAGE=$(grep -E "::query\(|::create\(|::where\(|::update\(|::delete\(|::find\(|::first\(|::get\(|::all\(|::with\(|->where\(|->join\(|->select\(|new App\\\\Models\\\\" "$FILE" || true)
+                  if [ -n "$MODEL_USAGE" ]; then
+                    echo "ERROR: $FILE meng-import Model/Eloquent untuk implementasi query. Contract hanya boleh import Model untuk type hint (return type, parameter type)." | tee -a "$ERROR_FILE"
+                  fi
+                fi
               fi
             done
           fi

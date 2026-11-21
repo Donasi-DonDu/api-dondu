@@ -59,6 +59,7 @@ return [
     'otp_attempts_exhausted' => 'Percobaan OTP habis. Silakan minta kode baru.',
     'reset_session_expired' => 'Sesi reset kata sandi sudah kedaluwarsa. Silakan minta OTP baru.',
     'password_must_differ' => 'Kata sandi baru harus berbeda dari kata sandi lama.',
+    'email_not_found' => 'Email tidak terdaftar.',
 
     // FormRequest validation messages
     'username_required' => 'Username wajib diisi.',
@@ -79,10 +80,13 @@ return [
 
     // Mail messages
     'mail.otp_subject' => 'Kode OTP Reset Password - DonDu',
+    'mail.register_otp_subject' => 'Kode OTP Registrasi - DonDu',
     'mail.greeting' => 'Halo :name,',
     'mail.otp_intro' => 'Kami menerima permintaan untuk mereset kata sandi Anda. Gunakan kode OTP di bawah ini untuk melanjutkan:',
+    'mail.register_otp_intro' => 'Terima kasih telah mendaftar di DonDu. Gunakan kode OTP di bawah ini untuk menyelesaikan registrasi Anda.',
     'mail.otp_expiry' => 'Kode ini akan kedaluwarsa dalam :minutes menit.',
     'mail.otp_warning' => 'Jika Anda tidak meminta reset kata sandi, abaikan email ini. Kode OTP bersifat rahasia, jangan bagikan ke siapapun.',
+    'mail.register_otp_warning' => 'Jika Anda tidak melakukan pendaftaran, abaikan email ini. Kode OTP bersifat rahasia, jangan bagikan ke siapapun.',
     'mail.salutation' => 'Salam, Tim DonDu',
 
     // Password changed notification messages

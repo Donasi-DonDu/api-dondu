@@ -2,12 +2,15 @@
 
 namespace App\Services;
 
+use App\Contracts\TransactionManagerInterface;
+use App\Mail\RegisterOtpMail;
 use App\Notifications\ResetPasswordOtpNotification;
-use App\Repositories\Contracts\PasswordOtpInterface;
+use App\Repositories\Contracts\OtpInterface;
+use App\Repositories\Contracts\ResetTokenInterface;
 use App\Repositories\Contracts\UserInterface;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
@@ -22,11 +25,11 @@ class OtpService
 
     private const RESEND_COOLDOWN_SECONDS = 60;
 
-    private const RESET_TOKEN_TTL_MINUTES = 15;
-
     public function __construct(
-        private readonly PasswordOtpInterface $passwordOtpRepo,
+        private readonly OtpInterface $otpRepo,
         private readonly UserInterface $userRepo,
+        private readonly ResetTokenInterface $resetTokenRepo,
+        private readonly TransactionManagerInterface $transactionManager,
     ) {}
 
     /**
@@ -36,7 +39,7 @@ class OtpService
      */
     public function generateAndSend(string $email, string $context): array
     {
-        return DB::transaction(function () use ($email, $context) {
+        return $this->transactionManager->run(function () use ($email, $context) {
             $email = strtolower(trim($email));
 
             if ($context === 'register') {
@@ -51,14 +54,12 @@ class OtpService
 
             $otp = $this->generateOtp();
 
-            $otpRecord = $this->passwordOtpRepo->store($email, [
+            $otpRecord = $this->otpRepo->store($email, [
                 'otp' => Hash::make($otp),
                 'attempts' => 0,
                 'sent_at' => now(),
                 'expires_at' => now()->addMinutes(self::OTP_TTL_MINUTES),
                 'verified_at' => null,
-                'reset_token' => null,
-                'reset_token_expires_at' => null,
             ]);
 
             if ($context === 'forgot') {
@@ -66,6 +67,8 @@ class OtpService
                 if ($user) {
                     $user->notify(new ResetPasswordOtpNotification($otp, self::OTP_TTL_MINUTES));
                 }
+            } elseif ($context === 'register') {
+                Mail::to($email)->queue(new RegisterOtpMail($email, $email, $otp, self::OTP_TTL_MINUTES));
             }
 
             if (app()->isLocal()) {
@@ -89,10 +92,10 @@ class OtpService
      */
     public function verify(string $email, string $otp, string $context): array
     {
-        return DB::transaction(function () use ($email, $otp, $context) {
+        return $this->transactionManager->run(function () use ($email, $otp, $context) {
             $email = strtolower(trim($email));
 
-            $record = $this->passwordOtpRepo->findByEmail($email);
+            $record = $this->otpRepo->findByEmail($email);
 
             if (! $record || $record->verified_at !== null || $record->expires_at->isPast()) {
                 throw ValidationException::withMessages([
@@ -101,10 +104,10 @@ class OtpService
             }
 
             if (! Hash::check($otp, $record->otp)) {
-                $attempts = $this->passwordOtpRepo->incrementAttempts($record);
+                $attempts = $this->otpRepo->incrementAttempts($record);
 
                 if ($attempts >= self::MAX_ATTEMPTS) {
-                    $this->passwordOtpRepo->deleteByEmail($email);
+                    $this->otpRepo->deleteByEmail($email);
 
                     throw new TooManyRequestsHttpException(null, trans('auth.otp_attempts_exhausted'));
                 }
@@ -116,11 +119,11 @@ class OtpService
 
             $token = Str::random(64);
 
-            $record = $this->passwordOtpRepo->update($record, [
+            $record = $this->otpRepo->update($record, [
                 'verified_at' => now(),
-                'reset_token' => Hash::make($token),
-                'reset_token_expires_at' => now()->addMinutes(self::RESET_TOKEN_TTL_MINUTES),
             ]);
+
+            $this->resetTokenRepo->updateOrInsert($email, $token);
 
             if ($context === 'register') {
                 return [
@@ -138,7 +141,7 @@ class OtpService
 
     private function ensureResendIsAllowed(string $email): void
     {
-        $existing = $this->passwordOtpRepo->findByEmail($email);
+        $existing = $this->otpRepo->findByEmail($email);
 
         if (! $existing) {
             return;

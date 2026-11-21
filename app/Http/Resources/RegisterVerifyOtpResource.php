@@ -20,7 +20,7 @@ class RegisterVerifyOtpResource extends JsonResource
         return [
             'email' => $this->email,
             'registration_token' => $this->registrationToken,
-            'expires_at' => $this->reset_token_expires_at,
+            'expires_at' => now()->addMinutes(config('auth.passwords.users.expire', 60))->toISOString(),
         ];
     }
 }

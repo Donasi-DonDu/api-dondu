@@ -2,9 +2,12 @@
 
 namespace App\Services;
 
-use App\Repositories\Contracts\PasswordOtpInterface;
+use App\Contracts\TransactionManagerInterface;
+use App\Repositories\Contracts\OtpInterface;
+use App\Repositories\Contracts\ResetTokenInterface;
 use App\Repositories\Contracts\UserInterface;
-use Illuminate\Support\Facades\DB;
+use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
@@ -12,7 +15,9 @@ class RegisterService
 {
     public function __construct(
         private readonly UserInterface $userRepo,
-        private readonly PasswordOtpInterface $passwordOtpRepo,
+        private readonly OtpInterface $otpRepo,
+        private readonly ResetTokenInterface $resetTokenRepo,
+        private readonly TransactionManagerInterface $transactionManager,
         private readonly OtpService $otpService,
     ) {}
 
@@ -37,15 +42,34 @@ class RegisterService
      */
     public function step3Complete(array $data): array
     {
-        return DB::transaction(function () use ($data) {
+        return $this->transactionManager->run(function () use ($data) {
             $email = strtolower(trim($data['email']));
             $registrationToken = $data['registration_token'];
 
-            $otpRecord = $this->passwordOtpRepo->findByEmail($email);
+            $otpRecord = $this->otpRepo->findByEmail($email);
+            $resetTokenRecord = $this->resetTokenRepo->findByEmail($email);
 
-            if (! $otpRecord || ! Hash::check($registrationToken, $otpRecord->reset_token)) {
+            if (! $otpRecord || ! $resetTokenRecord || ! Hash::check($registrationToken, $resetTokenRecord->token)) {
                 throw ValidationException::withMessages([
                     'registration_token' => trans('auth.invalid_registration_token'),
+                ]);
+            }
+
+            // Verify OTP was actually verified
+            if ($otpRecord->verified_at === null) {
+                throw ValidationException::withMessages([
+                    'registration_token' => trans('auth.invalid_registration_token'),
+                ]);
+            }
+
+            // Verify reset token hasn't expired (using auth.passwords.users.expire config)
+            $tokenExpiryMinutes = config('auth.passwords.users.expire', 60);
+            $createdAt = $resetTokenRecord->created_at instanceof CarbonInterface
+                ? $resetTokenRecord->created_at
+                : Carbon::parse($resetTokenRecord->created_at);
+            if ($createdAt->addMinutes($tokenExpiryMinutes)->isPast()) {
+                throw ValidationException::withMessages([
+                    'registration_token' => trans('auth.reset_session_expired'),
                 ]);
             }
 
@@ -59,7 +83,8 @@ class RegisterService
                 'email_verified_at' => now(),
             ]);
 
-            $this->passwordOtpRepo->deleteByEmail($email);
+            $this->otpRepo->deleteByEmail($email);
+            $this->resetTokenRepo->deleteByEmail($email);
 
             return [
                 'user' => $user,
