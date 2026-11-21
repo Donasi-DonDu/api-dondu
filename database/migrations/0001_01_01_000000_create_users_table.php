@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('email', 150)->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
-            $table->string('phone', 20)->nullable();
+            $table->string('phone', 20);
             $table->enum('role', ['admin', 'user'])->default('user');
             $table->enum('fundraiser_status', ['menunggu_verifikasi', 'approved', 'ditolak'])->nullable()->default(null);
             $table->text('address')->nullable();

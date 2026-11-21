@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\RegisterCompleteRequest;
+use App\Http\Requests\RegisterRequest;
 use App\Http\Resources\RegisterResource;
 use App\Services\RegisterService;
 use Illuminate\Http\JsonResponse;
@@ -12,20 +12,14 @@ use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
-class RegisterCompleteController extends Controller
+class RegisterController extends Controller
 {
     public function __construct(private readonly RegisterService $registerService) {}
 
-    public function __invoke(RegisterCompleteRequest $request): JsonResponse
-    {
-        return $this->complete($request);
-    }
-
-    public function complete(RegisterCompleteRequest $request): JsonResponse
+    public function __invoke(RegisterRequest $request): JsonResponse
     {
         try {
-            $data = $request->validated();
-            $result = $this->registerService->step3Complete($data);
+            $result = $this->registerService->register($request->validated());
 
             return ResponseHelper::success(
                 new RegisterResource($result['user']),

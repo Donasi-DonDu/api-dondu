@@ -4,7 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-class RegisterCompleteRequest extends FormRequest
+class RegisterRequest extends FormRequest
 {
     protected function prepareForValidation(): void
     {
@@ -21,11 +21,9 @@ class RegisterCompleteRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'email:rfc', 'max:150'],
-            'registration_token' => ['required', 'string', 'size:64'],
-            'username' => ['required', 'string', 'max:150', 'unique:users,username'],
             'name' => ['required', 'string', 'max:150'],
-            'phone' => ['nullable', 'string', 'max:20', 'regex:/^[0-9+()\-\s]+$/'],
+            'email' => ['required', 'email:rfc', 'max:150', 'unique:users,email'],
+            'phone' => ['required', 'string', 'max:20', 'regex:/^[0-9+()\-\s]+$/'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'terms' => ['accepted'],
         ];
@@ -34,15 +32,12 @@ class RegisterCompleteRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'username.required' => trans('auth.username_required'),
-            'username.unique' => trans('auth.username_unique'),
-            'username.max' => trans('auth.username_max'),
+            'name.required' => trans('auth.name_required'),
             'email.required' => trans('auth.email_required'),
             'email.email' => trans('auth.email_invalid'),
             'email.max' => trans('auth.email_max'),
-            'registration_token.required' => trans('auth.reset_token_required'),
-            'registration_token.size' => trans('auth.reset_token_required'),
-            'name.required' => trans('auth.name_required'),
+            'email.unique' => trans('auth.email_already_used'),
+            'phone.required' => trans('auth.phone_required'),
             'phone.regex' => trans('auth.phone_invalid'),
             'password.required' => trans('auth.password_required'),
             'password.min' => trans('auth.password_min'),

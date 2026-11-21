@@ -3,14 +3,12 @@
 namespace App\Services;
 
 use App\Contracts\TransactionManagerInterface;
-use App\Mail\RegisterOtpMail;
 use App\Notifications\ResetPasswordOtpNotification;
 use App\Repositories\Contracts\OtpInterface;
 use App\Repositories\Contracts\ResetTokenInterface;
 use App\Repositories\Contracts\UserInterface;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
@@ -33,21 +31,17 @@ class OtpService
     ) {}
 
     /**
-     * Generate dan kirim OTP ke email.
-     * - register: cek email belum terdaftar, tidak kirim notifikasi
-     * - forgot:   cek user sudah terdaftar, kirim notifikasi email
+     * Generate dan kirim OTP ke email untuk forgot password.
      */
-    public function generateAndSend(string $email, string $context): array
+    public function generateAndSend(string $email): array
     {
-        return $this->transactionManager->run(function () use ($email, $context) {
+        return $this->transactionManager->run(function () use ($email) {
             $email = strtolower(trim($email));
 
-            if ($context === 'register') {
-                if ($this->userRepo->findByEmail($email)) {
-                    throw ValidationException::withMessages([
-                        'email' => trans('auth.email_already_used'),
-                    ]);
-                }
+            if (! $this->userRepo->findByEmail($email)) {
+                throw ValidationException::withMessages([
+                    'email' => trans('auth.email_not_found'),
+                ]);
             }
 
             $this->ensureResendIsAllowed($email);
@@ -62,17 +56,13 @@ class OtpService
                 'verified_at' => null,
             ]);
 
-            if ($context === 'forgot') {
-                $user = $this->userRepo->findByEmail($email);
-                if ($user) {
-                    $user->notify(new ResetPasswordOtpNotification($otp, self::OTP_TTL_MINUTES));
-                }
-            } elseif ($context === 'register') {
-                Mail::to($email)->queue(new RegisterOtpMail($email, $email, $otp, self::OTP_TTL_MINUTES));
+            $user = $this->userRepo->findByEmail($email);
+            if ($user) {
+                $user->notify(new ResetPasswordOtpNotification($otp, self::OTP_TTL_MINUTES));
             }
 
             if (app()->isLocal()) {
-                Log::debug('OTP generated.', ['context' => $context, 'email' => $email, 'otp' => $otp]);
+                Log::debug('OTP generated.', ['email' => $email, 'otp' => $otp]);
             }
 
             return [
@@ -83,16 +73,14 @@ class OtpService
     }
 
     /**
-     * Verifikasi OTP.
-     * - register: return registration_token
-     * - forgot:   return reset_token
+     * Verifikasi OTP untuk reset password.
      *
      * @throws ValidationException
      * @throws TooManyRequestsHttpException
      */
-    public function verify(string $email, string $otp, string $context): array
+    public function verify(string $email, string $otp): array
     {
-        return $this->transactionManager->run(function () use ($email, $otp, $context) {
+        return $this->transactionManager->run(function () use ($email, $otp) {
             $email = strtolower(trim($email));
 
             $record = $this->otpRepo->findByEmail($email);
@@ -124,13 +112,6 @@ class OtpService
             ]);
 
             $this->resetTokenRepo->updateOrInsert($email, $token);
-
-            if ($context === 'register') {
-                return [
-                    'otp' => $record,
-                    'registration_token' => $token,
-                ];
-            }
 
             return [
                 'otp' => $record,

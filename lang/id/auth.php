@@ -23,7 +23,6 @@ return [
     'logout_error' => 'Terjadi kesalahan! gagal logout, coba lagi nanti',
     'register_success' => 'Registrasi berhasil. Silakan masuk ke halaman login.',
     'register_failed' => 'Registrasi gagal, coba lagi',
-    'register_otp_sent' => 'Kode OTP registrasi telah dikirim ke email Anda.',
     'user_registered_with_google' => 'Email yang anda masukkan terdaftar di akun google',
     'verification' => 'Verifikasi email sudah terkirim',
     'password_reset' => 'Kode reset password sudah dikirim ke email anda',
@@ -69,6 +68,7 @@ return [
     'email_required' => 'Email wajib diisi.',
     'email_invalid' => 'Format email tidak valid.',
     'email_max' => 'Email maksimal 150 karakter.',
+    'phone_required' => 'Nomor telepon wajib diisi.',
     'phone_invalid' => 'Format nomor telepon tidak valid.',
     'password_required' => 'Password wajib diisi.',
     'password_min' => 'Password minimal 8 karakter.',
@@ -80,13 +80,10 @@ return [
 
     // Mail messages
     'mail.otp_subject' => 'Kode OTP Reset Password - DonDu',
-    'mail.register_otp_subject' => 'Kode OTP Registrasi - DonDu',
     'mail.greeting' => 'Halo :name,',
     'mail.otp_intro' => 'Kami menerima permintaan untuk mereset kata sandi Anda. Gunakan kode OTP di bawah ini untuk melanjutkan:',
-    'mail.register_otp_intro' => 'Terima kasih telah mendaftar di DonDu. Gunakan kode OTP di bawah ini untuk menyelesaikan registrasi Anda.',
     'mail.otp_expiry' => 'Kode ini akan kedaluwarsa dalam :minutes menit.',
     'mail.otp_warning' => 'Jika Anda tidak meminta reset kata sandi, abaikan email ini. Kode OTP bersifat rahasia, jangan bagikan ke siapapun.',
-    'mail.register_otp_warning' => 'Jika Anda tidak melakukan pendaftaran, abaikan email ini. Kode OTP bersifat rahasia, jangan bagikan ke siapapun.',
     'mail.salutation' => 'Salam, Tim DonDu',
 
     // Password changed notification messages
