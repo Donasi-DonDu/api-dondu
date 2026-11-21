@@ -25,7 +25,7 @@ class ForgotPasswordVerifyOtpController extends Controller
     {
         try {
             $data = $request->validated();
-            $result = $this->otpService->verify($data['email'], $data['otp'], 'forgot');
+            $result = $this->otpService->verify($data['email'], $data['otp']);
 
             return ResponseHelper::success(
                 new VerifyOtpResource($result['otp'], $result['reset_token']),

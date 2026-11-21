@@ -16,7 +16,6 @@ class ForgotPasswordService
 
     /**
      * Kirim OTP ke email untuk reset password.
-     * Jika email tidak ditemukan, lempar ValidationException.
      */
     public function sendOtp(array $data): void
     {
@@ -28,6 +27,6 @@ class ForgotPasswordService
             ]);
         }
 
-        $this->otpService->generateAndSend($email, 'forgot');
+        $this->otpService->generateAndSend($email);
     }
 }
