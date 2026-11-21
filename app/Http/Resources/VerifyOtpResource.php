@@ -2,13 +2,13 @@
 
 namespace App\Http\Resources;
 
-use App\Models\PasswordOtp;
+use App\Models\Otp;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class VerifyOtpResource extends JsonResource
 {
-    public function __construct(PasswordOtp $resource, private readonly string $resetToken)
+    public function __construct(Otp $resource, private readonly string $resetToken)
     {
         parent::__construct($resource);
     }
@@ -21,7 +21,7 @@ class VerifyOtpResource extends JsonResource
         return [
             'email' => $this->email,
             'reset_token' => $this->resetToken,
-            'expires_at' => $this->reset_token_expires_at,
+            'expires_at' => now()->addMinutes(config('auth.passwords.users.expire', 60))->toISOString(),
         ];
     }
 }

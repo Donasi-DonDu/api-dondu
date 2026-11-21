@@ -2,10 +2,12 @@
 
 namespace App\Services;
 
+use App\Contracts\TransactionManagerInterface;
 use App\Notifications\PasswordChangedNotification;
-use App\Repositories\Contracts\PasswordOtpInterface;
+use App\Repositories\Contracts\OtpInterface;
+use App\Repositories\Contracts\ResetTokenInterface;
 use App\Repositories\Contracts\UserInterface;
-use Illuminate\Support\Facades\DB;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
@@ -13,7 +15,9 @@ class ResetPasswordService
 {
     public function __construct(
         private readonly UserInterface $userRepo,
-        private readonly PasswordOtpInterface $passwordOtpRepo,
+        private readonly OtpInterface $otpRepo,
+        private readonly ResetTokenInterface $resetTokenRepo,
+        private readonly TransactionManagerInterface $transactionManager,
     ) {}
 
     /**
@@ -23,13 +27,14 @@ class ResetPasswordService
      */
     public function reset(array $data): void
     {
-        DB::transaction(function () use ($data) {
+        $this->transactionManager->run(function () use ($data) {
             $email = $data['email'];
 
             $user = $this->userRepo->findByEmail($email);
-            $record = $this->passwordOtpRepo->findByEmail($email);
+            $record = $this->otpRepo->findByEmail($email);
+            $resetTokenRecord = $this->resetTokenRepo->findByEmail($email);
 
-            if (! $user || ! $record || ! $this->hasValidResetToken($record, $data['reset_token'])) {
+            if (! $user || ! $record || ! $resetTokenRecord || ! $this->hasValidResetToken($resetTokenRecord, $data['reset_token'])) {
                 throw ValidationException::withMessages([
                     'reset_token' => trans('auth.reset_session_expired'),
                 ]);
@@ -44,20 +49,21 @@ class ResetPasswordService
             $this->userRepo->updatePassword($user, Hash::make($data['password']));
             $this->userRepo->revokeAllTokens($user);
             $this->userRepo->revokeAllSessions($user);
-            $this->passwordOtpRepo->deleteByEmail($email);
+            $this->otpRepo->deleteByEmail($email);
+            $this->resetTokenRepo->deleteByEmail($email);
 
             $user->notify(new PasswordChangedNotification);
         });
     }
 
     /**
-     * @param  mixed  $record
+     * @param  object  $resetTokenRecord
      */
-    private function hasValidResetToken($record, string $resetToken): bool
+    private function hasValidResetToken($resetTokenRecord, string $resetToken): bool
     {
-        return $record->verified_at !== null
-            && $record->reset_token !== null
-            && $record->reset_token_expires_at?->isFuture() === true
-            && Hash::check($resetToken, $record->reset_token);
+        return $resetTokenRecord !== null
+            && $resetTokenRecord->token !== null
+            && Carbon::parse($resetTokenRecord->created_at)->addMinutes(config('auth.passwords.users.expire', 60))->isFuture()
+            && Hash::check($resetToken, $resetTokenRecord->token);
     }
 }

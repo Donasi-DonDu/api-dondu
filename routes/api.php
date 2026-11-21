@@ -19,8 +19,8 @@ Route::post('/register/complete', RegisterCompleteController::class)->middleware
 Route::post('/login', LoginController::class)->middleware('throttle:5,1');
 
 // Password reset
-Route::post('/forgot-password', ForgotPasswordController::class)->middleware('throttle:5,1');
-Route::post('/forgot-password/resend-otp', ForgotPasswordController::class)->middleware('throttle:5,1');
+Route::post('/forgot-password', ForgotPasswordController::class)->middleware('throttle:3,1');
+Route::post('/forgot-password/resend-otp', ForgotPasswordController::class)->middleware('throttle:3,1');
 Route::post('/forgot-password/verify-otp', ForgotPasswordVerifyOtpController::class)->middleware('throttle:10,1');
 Route::post('/reset-password', ResetPasswordController::class)->middleware('throttle:5,1');
 

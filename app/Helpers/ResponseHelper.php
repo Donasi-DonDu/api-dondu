@@ -12,32 +12,23 @@ use Symfony\Component\HttpFoundation\Response;
 class ResponseHelper
 {
     /**
-     * API Response
-     */
-    public static array $response = [
-        'meta' => [
-            'code' => null,
-            'status' => 'success',
-            'message' => null,
-        ],
-        'data' => null,
-        'success' => true,
-    ];
-
-    /**
      * Give success response.
      *
      * @param  mixed|null  $message
      */
     public static function success(mixed $data = null, ?string $message = null, int $code = Response::HTTP_OK): JsonResponse
     {
-        self::$response['meta']['status'] = 'success';
-        self::$response['meta']['code'] = $code;
-        self::$response['meta']['message'] = $message;
-        self::$response['data'] = $data;
-        self::$response['success'] = true;
+        $response = [
+            'meta' => [
+                'code' => $code,
+                'status' => 'success',
+                'message' => $message,
+            ],
+            'data' => $data,
+            'success' => true,
+        ];
 
-        return response()->json(self::$response, self::$response['meta']['code']);
+        return response()->json($response, $code);
     }
 
     /**
@@ -45,14 +36,16 @@ class ResponseHelper
      */
     public static function error(mixed $data = null, mixed $message = null, int $code = Response::HTTP_BAD_REQUEST): JsonResponse
     {
-        self::$response['meta']['status'] = 'error';
-        self::$response['meta']['code'] = $code;
-        self::$response['meta']['message'] = $message;
-        self::$response['data'] = $data;
-        self::$response['success'] = false;
+        $response = [
+            'meta' => [
+                'code' => $code,
+                'status' => 'error',
+                'message' => $message,
+            ],
+            'data' => $data,
+            'success' => false,
+        ];
 
-        $response = response()->json(self::$response, self::$response['meta']['code']);
-
-        throw new HttpResponseException($response);
+        throw new HttpResponseException(response()->json($response, $code));
     }
 }

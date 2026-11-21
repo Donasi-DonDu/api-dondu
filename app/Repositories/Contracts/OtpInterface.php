@@ -2,7 +2,7 @@
 
 namespace App\Repositories\Contracts;
 
-interface PasswordOtpInterface
+interface OtpInterface
 {
     public function findByEmail(string $email);
 

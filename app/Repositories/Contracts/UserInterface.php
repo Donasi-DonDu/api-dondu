@@ -2,17 +2,19 @@
 
 namespace App\Repositories\Contracts;
 
+use App\Models\User;
+
 interface UserInterface
 {
-    public function create(array $data);
+    public function create(array $data): User;
 
-    public function findByEmail(string $email);
+    public function findByEmail(string $email): ?User;
 
-    public function revokeCurrentToken($user): bool;
+    public function revokeCurrentToken(User $user): bool;
 
-    public function updatePassword($user, string $hashedPassword): bool;
+    public function updatePassword(User $user, string $hashedPassword): bool;
 
-    public function revokeAllTokens($user): int;
+    public function revokeAllTokens(User $user): int;
 
-    public function revokeAllSessions($user): int;
+    public function revokeAllSessions(User $user): int;
 }
