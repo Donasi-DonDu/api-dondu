@@ -67,4 +67,9 @@ class UserEloquent implements UserInterface
     {
         return DB::table('sessions')->where('user_id', $user->getKey())->delete();
     }
+
+    public function createToken(User $user, string $name): string
+    {
+        return $user->createToken($name)->plainTextToken;
+    }
 }

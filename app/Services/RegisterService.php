@@ -3,14 +3,14 @@
 namespace App\Services;
 
 use App\Contracts\TransactionManagerInterface;
-use App\Mail\RegisterOtpMail;
+use App\Notifications\RegisterOtpNotification;
 use App\Repositories\Contracts\OtpInterface;
 use App\Repositories\Contracts\RegistrationTokenInterface;
 use App\Repositories\Contracts\UserInterface;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
@@ -63,11 +63,9 @@ class RegisterService
                 'verified_at' => null,
             ]);
 
-            Mail::to($email)->send(new RegisterOtpMail(
-                email: $email,
-                otp: $otp,
-                expiresInMinutes: self::OTP_TTL_MINUTES,
-            ));
+            // Kirim via Notification system
+            Notification::route('mail', $email)
+                ->notify(new RegisterOtpNotification($otp, self::OTP_TTL_MINUTES));
 
             if (app()->isLocal()) {
                 Log::debug('Registration OTP generated.', ['email' => $email, 'otp' => $otp]);

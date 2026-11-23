@@ -21,4 +21,6 @@ interface UserInterface
     public function revokeAllTokens(User $user): int;
 
     public function revokeAllSessions(User $user): int;
+
+    public function createToken(User $user, string $name): string;
 }

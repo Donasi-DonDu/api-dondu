@@ -8,11 +8,14 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('registration_tokens', function (Blueprint $table) {
-            $table->string('email', 150)->primary();
-            $table->string('token', 64)->index();
-            $table->timestamp('created_at')->nullable();
-        });
+        if (! Schema::hasTable('registration_tokens')) {
+            Schema::create('registration_tokens', function (Blueprint $table) {
+                $table->string('email', 150)->primary();
+                $table->string('token', 64)->index();
+                $table->timestamp('created_at')->nullable();
+                $table->softDeletes();
+            });
+        }
     }
 
     public function down(): void
