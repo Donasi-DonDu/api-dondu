@@ -10,6 +10,10 @@ interface UserInterface
 
     public function findByEmail(string $email): ?User;
 
+    public function findByGoogleId(string $googleId): ?User;
+
+    public function linkGoogleAccount(User $user, string $googleId): User;
+
     public function revokeCurrentToken(User $user): bool;
 
     public function updatePassword(User $user, string $hashedPassword): bool;
