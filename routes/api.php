@@ -6,10 +6,15 @@ use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\Auth\RegisterSendOtpController;
+use App\Http\Controllers\Auth\RegisterVerifyOtpController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use Illuminate\Support\Facades\Route;
 
-// Registration
+// Registration with OTP Flow
+Route::post('/register/send-otp', RegisterSendOtpController::class)->middleware('throttle:3,1');
+Route::post('/register/resend-otp', RegisterSendOtpController::class)->middleware('throttle:3,1');
+Route::post('/register/verify-otp', RegisterVerifyOtpController::class)->middleware('throttle:10,1');
 Route::post('/register', RegisterController::class)->middleware('throttle:5,1');
 
 // Auth

@@ -21,14 +21,46 @@ class ResetPasswordOtpMail extends Mailable
 
     public function envelope(): Envelope
     {
+        $subject = trans('auth.mail.otp_subject');
+        if (! is_string($subject) || str_starts_with($subject, 'auth.')) {
+            $subject = 'Kode OTP Reset Password - DonDu';
+        }
+
         return new Envelope(
             to: [$this->email],
-            subject: trans('auth.mail.otp_subject'),
+            subject: $subject,
         );
     }
 
     public function content(): Content
     {
+        $subject = trans('auth.mail.otp_subject');
+        if (! is_string($subject) || str_starts_with($subject, 'auth.')) {
+            $subject = 'Kode OTP Reset Password - DonDu';
+        }
+
+        $greeting = $this->name ? "Halo {$this->name}," : 'Halo,';
+
+        $intro = trans('auth.mail.otp_intro');
+        if (! is_string($intro) || str_starts_with($intro, 'auth.')) {
+            $intro = 'Kami menerima permintaan untuk mereset kata sandi Anda. Gunakan kode OTP di bawah ini untuk melanjutkan:';
+        }
+
+        $expiry = trans('auth.mail.otp_expiry', ['minutes' => $this->expiresInMinutes]);
+        if (! is_string($expiry) || str_starts_with($expiry, 'auth.')) {
+            $expiry = "Kode ini akan kedaluwarsa dalam {$this->expiresInMinutes} menit.";
+        }
+
+        $warning = trans('auth.mail.otp_warning');
+        if (! is_string($warning) || str_starts_with($warning, 'auth.')) {
+            $warning = 'Jika Anda tidak meminta reset kata sandi, abaikan email ini. Kode OTP bersifat rahasia, jangan bagikan ke siapapun.';
+        }
+
+        $salutation = trans('auth.mail.salutation');
+        if (! is_string($salutation) || str_starts_with($salutation, 'auth.')) {
+            $salutation = 'Salam, Tim DonDu';
+        }
+
         return new Content(htmlString: sprintf(
             <<<'HTML'
 <!DOCTYPE html>
@@ -72,13 +104,13 @@ class ResetPasswordOtpMail extends Mailable
 </body>
 </html>
 HTML,
-            e(trans('auth.mail.otp_subject')),
-            e(trans('auth.mail.greeting', ['name' => $this->name])),
-            e(trans('auth.mail.otp_intro')),
+            e($subject),
+            e($greeting),
+            e($intro),
             e($this->otp),
-            e(trans('auth.mail.otp_expiry', ['minutes' => $this->expiresInMinutes])),
-            e(trans('auth.mail.otp_warning')),
-            e(trans('auth.mail.salutation')),
+            e($expiry),
+            e($warning),
+            e($salutation),
         ));
     }
 }
