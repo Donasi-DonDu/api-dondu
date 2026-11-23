@@ -4,9 +4,11 @@ namespace App\Providers;
 
 use App\Contracts\TransactionManagerInterface;
 use App\Repositories\Contracts\OtpInterface;
+use App\Repositories\Contracts\RegistrationTokenInterface;
 use App\Repositories\Contracts\ResetTokenInterface;
 use App\Repositories\Contracts\UserInterface;
 use App\Repositories\Eloquents\OtpEloquent;
+use App\Repositories\Eloquents\RegistrationTokenEloquent;
 use App\Repositories\Eloquents\ResetTokenEloquent;
 use App\Repositories\Eloquents\UserEloquent;
 use App\Support\LaravelTransactionManager;
@@ -22,6 +24,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(UserInterface::class, UserEloquent::class);
         $this->app->bind(OtpInterface::class, OtpEloquent::class);
         $this->app->bind(ResetTokenInterface::class, ResetTokenEloquent::class);
+        $this->app->bind(RegistrationTokenInterface::class, RegistrationTokenEloquent::class);
         $this->app->bind(TransactionManagerInterface::class, LaravelTransactionManager::class);
     }
 

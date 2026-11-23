@@ -8,9 +8,11 @@ class RegisterRequest extends FormRequest
 {
     protected function prepareForValidation(): void
     {
-        $this->merge([
-            'email' => is_string($this->email) ? strtolower(trim($this->email)) : $this->email,
-        ]);
+        if (is_string($this->email)) {
+            $this->merge([
+                'email' => strtolower(trim($this->email)),
+            ]);
+        }
     }
 
     public function authorize(): bool
@@ -21,8 +23,9 @@ class RegisterRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'registration_token' => ['required', 'string'],
+            'email' => ['nullable', 'email:rfc', 'max:150'],
             'name' => ['required', 'string', 'max:150'],
-            'email' => ['required', 'email:rfc', 'max:150', 'unique:users,email'],
             'phone' => ['required', 'string', 'max:20', 'regex:/^[0-9+()\-\s]+$/'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'terms' => ['accepted'],
@@ -32,11 +35,10 @@ class RegisterRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => trans('auth.name_required'),
-            'email.required' => trans('auth.email_required'),
+            'registration_token.required' => trans('auth.registration_token_required'),
             'email.email' => trans('auth.email_invalid'),
             'email.max' => trans('auth.email_max'),
-            'email.unique' => trans('auth.email_already_used'),
+            'name.required' => trans('auth.name_required'),
             'phone.required' => trans('auth.phone_required'),
             'phone.regex' => trans('auth.phone_invalid'),
             'password.required' => trans('auth.password_required'),
