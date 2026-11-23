@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\ForgotPasswordVerifyOtpController;
+use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Auth\RegisterController;
@@ -13,6 +14,8 @@ Route::post('/register', RegisterController::class)->middleware('throttle:5,1');
 
 // Auth
 Route::post('/login', LoginController::class)->middleware('throttle:5,1');
+Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect']);
+Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback']);
 
 // Password reset
 Route::post('/forgot-password', ForgotPasswordController::class)->middleware('throttle:3,1');

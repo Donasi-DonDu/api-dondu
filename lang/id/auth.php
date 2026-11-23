@@ -18,6 +18,8 @@ return [
     'failed' => 'Email atau password tidak sesuai',
     'not_found' => 'Akun tidak ditemukan',
     'google_failed' => 'Email atau password salah',
+    'google_token_required' => 'Token Google wajib diisi.',
+    'google_invalid_token' => 'Token Google tidak valid atau sudah kedaluwarsa.',
     'invalid_api_token' => 'Api token tidak valid',
     'logout_success' => 'Berhasil logout',
     'logout_error' => 'Terjadi kesalahan! gagal logout, coba lagi nanti',

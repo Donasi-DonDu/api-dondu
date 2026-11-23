@@ -13,6 +13,18 @@ class UserEloquent implements UserInterface
         return User::where('email', $email)->first();
     }
 
+    public function findByGoogleId(string $googleId): ?User
+    {
+        return User::where('google_id', $googleId)->first();
+    }
+
+    public function linkGoogleAccount(User $user, string $googleId): User
+    {
+        $user->update(['google_id' => $googleId]);
+
+        return $user->refresh();
+    }
+
     public function create(array $data): User
     {
         return User::create($data);
