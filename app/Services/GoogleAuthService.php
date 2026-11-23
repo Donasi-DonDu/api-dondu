@@ -3,11 +3,11 @@
 namespace App\Services;
 
 use App\Contracts\TransactionManagerInterface;
-use App\Models\User;
 use App\Repositories\Contracts\UserInterface;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Contracts\Factory as SocialiteFactory;
+use Laravel\Socialite\Two\AbstractProvider;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 
 class GoogleAuthService
@@ -20,7 +20,10 @@ class GoogleAuthService
 
     public function redirect(): RedirectResponse
     {
-        return $this->socialite->driver('google')->stateless()->redirect();
+        /** @var AbstractProvider $provider */
+        $provider = $this->socialite->driver('google');
+
+        return $provider->stateless()->redirect();
     }
 
     /**
@@ -28,7 +31,9 @@ class GoogleAuthService
      */
     public function authenticate(): array
     {
-        $googleUser = $this->socialite->driver('google')->stateless()->user();
+        /** @var AbstractProvider $provider */
+        $provider = $this->socialite->driver('google');
+        $googleUser = $provider->stateless()->user();
 
         return $this->transactionManager->run(function () use ($googleUser): array {
             $email = strtolower($googleUser->getEmail());
@@ -37,7 +42,7 @@ class GoogleAuthService
                 ?? $this->userRepo->findByEmail($email);
 
             if ($user) {
-                if (! $user->isActive()) {
+                if ($user->account_status !== 'aktif') {
                     abort(403, trans('auth.account_inactive'));
                 }
 
@@ -57,7 +62,7 @@ class GoogleAuthService
 
             return [
                 'user' => $user,
-                'token' => $user->createToken('auth_token')->plainTextToken,
+                'token' => $this->userRepo->createToken($user, 'auth_token'),
             ];
         });
     }
