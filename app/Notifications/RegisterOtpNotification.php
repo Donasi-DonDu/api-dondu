@@ -26,12 +26,8 @@ class RegisterOtpNotification extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): RegisterOtpMail
     {
-        $email = $notifiable->routeNotificationFor('mail') ?? ($notifiable->email ?? '');
-        $name = $notifiable->name ?? null;
-
         return new RegisterOtpMail(
-            email: $email,
-            name: $name,
+            email: $notifiable->routeNotificationFor('mail'),
             otp: $this->otp,
             expiresInMinutes: $this->expiresInMinutes,
         );
