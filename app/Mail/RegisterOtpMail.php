@@ -39,7 +39,7 @@ class RegisterOtpMail extends Mailable
             $subject = 'Kode OTP Pendaftaran - DonDu';
         }
 
-        $greeting = $this->name ? "Halo {$this->name}," : 'Halo,';
+        $greeting = $this->email ? "Halo {$this->email}," : 'Halo,';
 
         $intro = trans('auth.mail.register_otp_intro');
         if (! is_string($intro) || str_starts_with($intro, 'auth.')) {
