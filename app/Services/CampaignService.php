@@ -1,0 +1,130 @@
+<?php
+
+namespace App\Services;
+
+use App\Contracts\TransactionManagerInterface;
+use App\Repositories\Contracts\CampaignInterface;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+class CampaignService
+{
+    public function __construct(
+        private readonly CampaignInterface $campaignRepo,
+        private readonly TransactionManagerInterface $transactionManager,
+    ) {}
+
+    public function create(array $data): array
+    {
+        return $this->transactionManager->run(function () use ($data) {
+            $data['slug'] = $this->generateUniqueSlug($data['title']);
+            $data['collected_amount'] = 0;
+            $data['status'] = $data['status'] ?? 'draft';
+
+            $campaign = $this->campaignRepo->create($data);
+
+            return ['campaign' => $campaign];
+        });
+    }
+
+    public function getAll(array $filters = [], int $perPage = 15): LengthAwarePaginator
+    {
+        return $this->campaignRepo->getAll($filters, $perPage);
+    }
+
+    public function getByUserId(int $userId, array $filters = [], int $perPage = 15): LengthAwarePaginator
+    {
+        return $this->campaignRepo->getByUserId($userId, $filters, $perPage);
+    }
+
+    public function findById(int $id): array
+    {
+        $campaign = $this->campaignRepo->findById($id);
+
+        if (! $campaign) {
+            throw ValidationException::withMessages([
+                'campaign' => trans('campaign.not_found'),
+            ]);
+        }
+
+        return ['campaign' => $campaign];
+    }
+
+    public function findBySlug(string $slug): array
+    {
+        $campaign = $this->campaignRepo->findBySlug($slug);
+
+        if (! $campaign) {
+            throw ValidationException::withMessages([
+                'campaign' => trans('campaign.not_found'),
+            ]);
+        }
+
+        return ['campaign' => $campaign];
+    }
+
+    public function update(int $id, array $data, int $userId): array
+    {
+        return $this->transactionManager->run(function () use ($id, $data, $userId) {
+            $campaign = $this->campaignRepo->findById($id);
+
+            if (! $campaign) {
+                throw ValidationException::withMessages([
+                    'campaign' => trans('campaign.not_found'),
+                ]);
+            }
+
+            if ($campaign->user_id !== $userId) {
+                throw ValidationException::withMessages([
+                    'campaign' => trans('campaign.unauthorized'),
+                ]);
+            }
+
+            if (isset($data['title']) && $data['title'] !== $campaign->title) {
+                $data['slug'] = $this->generateUniqueSlug($data['title'], $id);
+            }
+
+            $campaign = $this->campaignRepo->update($campaign, $data);
+
+            return ['campaign' => $campaign];
+        });
+    }
+
+    public function delete(int $id, int $userId): array
+    {
+        return $this->transactionManager->run(function () use ($id, $userId) {
+            $campaign = $this->campaignRepo->findById($id);
+
+            if (! $campaign) {
+                throw ValidationException::withMessages([
+                    'campaign' => trans('campaign.not_found'),
+                ]);
+            }
+
+            if ($campaign->user_id !== $userId) {
+                throw ValidationException::withMessages([
+                    'campaign' => trans('campaign.unauthorized'),
+                ]);
+            }
+
+            $this->campaignRepo->delete($campaign);
+
+            return ['message' => trans('campaign.deleted')];
+        });
+    }
+
+    private function generateUniqueSlug(string $title, ?int $ignoreId = null): string
+    {
+        $baseSlug = Str::slug($title);
+        $slug = $baseSlug;
+        $counter = 1;
+
+        while ($this->campaignRepo->findBySlug($slug) && ($ignoreId === null || $this->campaignRepo->findBySlug($slug)?->id !== $ignoreId)) {
+            $slug = "{$baseSlug}-{$counter}";
+            $counter++;
+        }
+
+        return $slug;
+    }
+}

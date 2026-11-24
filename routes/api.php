@@ -9,6 +9,8 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\RegisterSendOtpController;
 use App\Http\Controllers\Auth\RegisterVerifyOtpController;
 use App\Http\Controllers\Auth\ResetPasswordController;
+use App\Http\Controllers\CampaignController;
+use App\Http\Controllers\PublicCampaignController;
 use Illuminate\Support\Facades\Route;
 
 // Registration with OTP Flow
@@ -28,6 +30,21 @@ Route::post('/forgot-password/resend-otp', ForgotPasswordController::class)->mid
 Route::post('/forgot-password/verify-otp', ForgotPasswordVerifyOtpController::class)->middleware('throttle:10,1');
 Route::post('/reset-password', ResetPasswordController::class)->middleware('throttle:5,1');
 
+// Public Campaign routes (no auth required)
+Route::prefix('campaigns')->group(function () {
+    Route::get('/', PublicCampaignController::class.'@index')->middleware('throttle:60,1');
+    Route::get('/{slug}', PublicCampaignController::class.'@show')->middleware('throttle:60,1');
+});
+
+// Authenticated Campaign routes
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', LogoutController::class);
+
+    Route::prefix('my-campaigns')->group(function () {
+        Route::get('/', CampaignController::class.'@index')->middleware('throttle:60,1');
+        Route::post('/', CampaignController::class.'@store')->middleware('throttle:10,1');
+        Route::get('/{id}', CampaignController::class.'@show')->middleware('throttle:60,1');
+        Route::put('/{id}', CampaignController::class.'@update')->middleware('throttle:10,1');
+        Route::delete('/{id}', CampaignController::class.'@destroy')->middleware('throttle:10,1');
+    });
 });
