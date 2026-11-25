@@ -51,8 +51,11 @@ return [
     'reset_password_failed' => 'Gagal mengubah password, coba lagi nanti',
 
     // Specific error messages for validation/exceptions
+    'unauthenticated' => 'Silakan login terlebih dahulu.',
     'invalid_credentials' => 'Email atau kata sandi salah.',
     'account_inactive' => 'Akun Anda tidak aktif. Silakan hubungi administrator.',
+    'forbidden_admin' => 'Akses ditolak. Halaman ini khusus untuk Admin.',
+    'forbidden_fundraiser' => 'Akses ditolak. Akun Anda belum terverifikasi sebagai Penggalang Dana.',
     'email_already_used' => 'Email sudah terdaftar.',
     'resend_too_soon' => 'Terlalu cepat meminta ulang OTP. Silakan tunggu sebentar.',
     'otp_sent' => 'Kode OTP telah dikirim ke :email.',
