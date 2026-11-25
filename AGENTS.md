@@ -5,11 +5,10 @@
 
 ## Foundational Context
 
-This application is a Laravel application running on PHP 8.3. Always use the APIs that match the installed major version of each package — do not assume a version.
+This application is a pure **REST API Backend** built with Laravel running on PHP 8.3. Always use the APIs that match the installed major version of each package — do not assume a version.
 
 Before relying on a package's API, confirm its installed version:
 - PHP packages: run `composer show --direct` to list direct dependencies with versions, or `composer show <vendor/package>` for a single package.
-- JS packages: check `package.json` for the installed versions.
 
 ## Skills Activation
 
@@ -18,7 +17,7 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 ## Conventions
 
 - You must follow all existing code conventions used in this application. When creating or editing a file, check sibling files for the correct structure, approach, and naming.
-- Use descriptive names for variables and methods. For example, `isRegisteredForDiscounts`, not `discount()`.
+- Use descriptive names for variables and methods in English. For example, `isRegisteredForDiscounts`, not `discount()`.
 - Check for existing components to reuse before writing a new one.
 
 ## Verification Scripts
@@ -27,12 +26,8 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 ## Application Structure & Architecture
 
-- Stick to existing directory structure; don't create new base folders without approval.
+- Stick to the approved layered directory structure defined in **Project Architecture Rules**; don't create other new base folders without approval.
 - Do not change the application's dependencies without approval.
-
-## Frontend Bundling
-
-- If a frontend change doesn't show in the UI or you get a "Unable to locate file in Vite manifest" error, run `npm run build` or ask the user to run `npm run dev` or `composer run dev`.
 
 ## Documentation Files
 
@@ -47,8 +42,7 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - Laravel Boost is an MCP server with tools designed specifically for this application. Prefer Boost tools over manual alternatives like shell commands or file reads.
 - Use `database-query` to run read-only queries against the database instead of writing raw SQL in tinker.
 - Use `database-schema` to inspect table structure before writing migrations or models.
-- Use `get-absolute-url` to resolve the correct scheme, domain, and port for project URLs. Always use this before sharing a URL with the user.
-- Use `browser-logs` to read browser logs, errors, and exceptions. Only recent logs are useful, ignore old entries.
+- Use `get-absolute-url` to resolve the correct scheme, domain, and port for API base URLs when needed.
 
 ## Searching Documentation (IMPORTANT)
 
@@ -88,8 +82,7 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - Use PHP 8 constructor property promotion: `public function __construct(public GitHub $github) { }`. Do not leave empty zero-parameter `__construct()` methods unless the constructor is private.
 - Use explicit return type declarations and type hints for all method parameters: `function isAccessible(User $user, ?string $path = null): bool`
 - Use TitleCase for Enum keys: `FavoritePerson`, `BestLake`, `Monthly`.
-- Prefer PHPDoc blocks over inline comments. Only add inline comments for exceptionally complex logic.
-- Use array shape type definitions in PHPDoc blocks.
+- Prefer PHPDoc blocks (with array shape type definitions) over inline comments. Only add single-line inline comments for exceptionally complex logic or unavoidable shortcuts (`shortcut: <the limit>, <when to upgrade>`).
 
 === deployments rules ===
 
@@ -112,11 +105,7 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 ## APIs & Eloquent Resources
 
-- For APIs, default to using Eloquent API Resources and API versioning unless existing API routes do not, then you should follow existing application convention.
-
-## URL Generation
-
-- When generating links to other pages, prefer named routes and the `route()` function.
+- For APIs, default to using Eloquent API Resources (`JsonResource`) and API versioning unless existing API routes do not, then you should follow existing application convention.
 
 ## Testing
 
@@ -147,6 +136,67 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 </laravel-boost-guidelines>
 
+## Application Context & Business Flows (DonDu)
+
+### Project Scope & Boundaries
+
+- **Project Name:** DonDu (Platform Penggalangan Dana & Donasi).
+- **Architecture Scope:** Repositori ini adalah **REST API Backend murni** (*decoupled* dari frontend). Dilarang membuat file view Blade, komponen frontend, atau menjalankan perintah bundling Vite/NPM.
+- **Language Convention:** Dokumentasi boleh berbahasa Indonesia, tetapi **seluruh identifier kode** (nama class, method, variabel, kolom database, route, enum key, dan nilai status) **wajib menggunakan bahasa Inggris** yang konsisten.
+- **Donation Mechanisms:** Sistem mendukung dua jenis mekanisme donasi pada kampanye penggalangan dana:
+  1. **Money Donation (`money`):** Pembayaran digital (QRIS, Transfer Bank / Virtual Account, E-Wallet, atau Gerai Retail).
+  2. **Goods Donation (`goods`):** Penyerahan barang ke titik lokasi (*drop-off location*) yang ditetapkan penggalang dana pada kampanye.
+- **Static Pages (Frontend Only):** Halaman informasi statis (*Landing Page, Cara Berdonasi, Bantuan/FAQ, Info Buka Donasi*) ditangani sepenuhnya oleh client. Jangan membuat endpoint atau tabel database untuk halaman statis tersebut.
+
+### System Roles & Access Boundaries
+
+Sistem **hanya memiliki dua nilai `role`** pada tabel `users`, yaitu `user` dan `admin` (jangan membuat role ketiga seperti `campaigner` atau `fundraiser`):
+
+1. **Guest (Unauthenticated):**
+   - Mengakses daftar katalog kampanye (`active` / `published`), melakukan pencarian, dan memfilter berdasarkan kategori.
+   - Melihat detail kampanye (poster, judul, profil penggalang, deskripsi, tujuan, target dana, dana terkumpul, persentase pencapaian, jumlah donatur, dan batas waktu).
+
+2. **`role: user` (Dapat Berperan sebagai Pendonasi sekaligus Penggalang Dana):**
+   - **Sebagai Pendonasi (Langsung setelah registrasi OTP & login):**
+     - Mengelola profil akun, pengaturan keamanan, dan *bookmark* kampanye.
+     - Melihat profil penggalang dan log transparansi kampanye (dana masuk, dana dicairkan, sisa dana, riwayat pencairan, serta laporan penggunaan dana/barang).
+     - Melakukan transaksi **Donasi Uang** maupun **Donasi Barang**, serta memantau status dan riwayat donasinya.
+   - **Sebagai Penggalang Dana (Setelah pengajuan verifikasi KYC penggalang berstatus `approved`, tanpa mengubah `role = 'user'`):**
+     - Membuat kampanye baru, mengatur opsi penerimaan **Donasi Uang** dan/atau **Donasi Barang** beserta **Lokasi Penyerahan Barang**.
+     - Memantau dana masuk dan donasi barang masuk pada kampanye miliknya.
+     - Mengajukan pencairan dana (*disbursement*) dan wajib menyusun laporan penggunaan dana serta laporan penyaluran/penerimaan donasi barang beserta bukti pendukung.
+
+3. **`role: admin` (Verifikator & Pengelola Platform):**
+   - Mengakses dashboard metrik platform (jumlah pengguna, penggalang dana, kampanye, total dana terkumpul, transaksi) dan notifikasi antrean verifikasi.
+   - Mengelola pengguna, memverifikasi pengajuan KYC penggalang dana, memoderasi pengajuan kampanye, memantau transaksi donasi uang & barang, memverifikasi & memproses pencairan dana, mengaudit laporan transparansi, serta mengelola master data kategori dan pengaturan platform.
+
+### Core Business Flows & State Transitions
+
+1. **Alur Donasi Uang (Money Donation Flow):**
+   - `User Pilih Kampanye Aktif & Nominal + Metode Pembayaran` → `Buat Transaksi (status: pending)` → `Validasi Payment Callback/Webhook`:
+     - Jika valid (`paid`): ubah status transaksi menjadi `paid`, tambah `collected_amount` dan `donor_count` pada kampanye secara atomik menggunakan `TransactionManagerInterface`.
+     - Jika gagal/kedaluwarsa (`failed` / `expired`): ubah status transaksi tanpa mengubah saldo kampanye; user dapat mengulangi transaksi.
+
+2. **Alur Donasi Barang (Goods Donation Flow):**
+   - `User Pilih Kampanye Aktif (yang mengaktifkan donasi barang)` → `Pilih Lokasi Penyerahan Barang` → `Isi Detail & Konfirmasi Donasi Barang (status: pending)` → `Konfirmasi Penerimaan Barang`.
+
+3. **Alur Pengajuan Penggalang Dana (Fundraiser KYC Flow):**
+   - `User (role: user) Isi Data Diri, Identitas, Rekening, Dokumen Pendukung & Setujui S&K (status: pending)` → `Admin Verifikasi`:
+     - `approved`: status pengajuan disetujui sehingga `user` tersebut memiliki hak akses untuk membuat kampanye (nilai `role` tetap `user`).
+     - `revision`: dikembalikan dengan catatan perbaikan agar user dapat memperbarui pengajuan.
+     - `rejected`: pengajuan ditolak beserta alasan penolakan.
+
+4. **Alur Pembuatan & Publikasi Kampanye (Campaign Flow):**
+   - `Verified User Buat Kampanye + Konfigurasi Donasi Uang/Barang & Lokasi Penyerahan (status: pending)` → `Admin Verifikasi`:
+     - `approved`: status menjadi `active` / `published` dan tampil di katalog publik.
+     - `revision` / `rejected`: dikembalikan ke penggalang dana beserta catatan/alasan.
+
+5. **Alur Pencairan Dana & Pelaporan Transparansi (Disbursement & Transparency Flow):**
+   - `Verified User Ajukan Pencairan (nominal <= sisa dana tersedia) + Tujuan Penggunaan` → `Admin Verifikasi`:
+     - `approved`: dana diproses cair ke rekening penggalang, riwayat pencairan tercatat, dan sisa dana kampanye berkurang secara atomik.
+     - `rejected`: pengajuan ditolak dengan pemberitahuan.
+   - `Verified User Susun Laporan Penggunaan Dana & Laporan Donasi Barang (+ Bukti Pendukung)` → `Audit Transparansi oleh Admin` (jika belum sesuai ketentuan, penggalang wajib melengkapi laporan kembali).
+
 ## Project Architecture Rules
 
 Semua agent AI yang mengubah kode aplikasi wajib mengikuti aturan layering dan prinsip SOLID berikut.
@@ -166,14 +216,14 @@ Setiap penambahan atau perubahan class, method, maupun relasi antar-layer harus 
 
 2. **Open/Closed Principle (OCP)**
    - Kode harus terbuka untuk ekstensi, tetapi tertutup untuk modifikasi besar-besaran pada logic inti yang sudah stabil.
-   - Untuk fitur dengan variasi perilaku (misalnya metode pembayaran, tipe notifikasi, atau channel verifikasi), gunakan Strategy Pattern, Interface, atau Enum ber-behavior alih-alih menumpuk blok `if-else` atau `switch-case` panjang di dalam Service.
+   - Untuk fitur dengan variasi perilaku (misalnya metode pembayaran, jenis donasi uang/barang, tipe notifikasi, atau channel verifikasi), gunakan Strategy Pattern, Interface, atau Enum ber-behavior alih-alih menumpuk blok `if-else` atau `switch-case` panjang di dalam Service.
 
 3. **Liskov Substitution Principle (LSP)**
    - Setiap class implementasi di `app/Repositories/Eloquents/` harus sepenuhnya mematuhi kontrak return type, parameter, dan perilaku yang didefinisikan pada interface-nya di `app/Repositories/Contracts/`.
    - Jangan memperketat tipe parameter, mengubah struktur return type secara tidak konsisten, atau melempar exception tak terduga yang melanggar ekspektasi pemanggil interface.
 
 4. **Interface Segregation Principle (ISP)**
-   - Buat contract/interface yang spesifik per domain atau entitas (misalnya `UserRepositoryInterface`, `OrderRepositoryInterface`), bukan satu contract raksasa berisi puluhan method umum.
+   - Buat contract/interface yang spesifik per domain atau entitas (misalnya `UserRepositoryInterface`, `CampaignRepositoryInterface`, `DonationRepositoryInterface`), bukan satu contract raksasa berisi puluhan method umum.
    - Service hanya boleh meng-inject interface yang method-nya benar-benar digunakan oleh Service tersebut.
 
 5. **Dependency Inversion Principle (DIP)**
@@ -183,11 +233,13 @@ Setiap penambahan atau perubahan class, method, maupun relasi antar-layer harus 
 
 ### Struktur folder dan tanggung jawab
 
-- `app/Repositories/Contracts/`: berisi interface/contract untuk function yang digunakan repository Eloquent. Contract tidak boleh berisi query database.
-- `app/Repositories/Eloquents/`: berisi implementasi contract dan seluruh query database menggunakan model Eloquent, seperti `User::query()`, `where()`, `exists()`, `create()`, `find()`, dan `update()`.
+- `app/Contracts/`: berisi interface domain-agnostic (seperti `TransactionManagerInterface`).
+- `app/Support/`: berisi implementasi infrastructure Laravel-specific (seperti `LaravelTransactionManager`).
+- `app/Repositories/Contracts/`: berisi interface/contract untuk function yang digunakan repository Eloquent per entitas/domain. Contract tidak boleh berisi query database.
+- `app/Repositories/Eloquents/`: berisi implementasi contract dan seluruh query database menggunakan model Eloquent (`User::query()`, `where()`, `exists()`, `create()`, `find()`, `update()`) maupun query raw (`DB::table('...')`).
 - `app/Services/`: berisi business logic dan aturan bisnis. Service berkomunikasi dengan database melalui contract/repository, bukan langsung melalui model Eloquent.
 - `app/Http/Requests/`: berisi validasi dan normalisasi input request menggunakan Form Request.
-- `app/Http/Resources/`: berisi format response/resource API. Mapping field response tidak ditulis langsung di controller.
+- `app/Http/Resources/`: berisi format response/resource API (`JsonResource`). Mapping field response tidak ditulis langsung di controller.
 - `app/Helpers/`: berisi constant dan message yang digunakan controller atau validation. Hindari hard-code message di controller.
 - `app/Http/Controllers/`: hanya mengatur alur request: menerima Form Request, memanggil Service, lalu mengembalikan response/resource.
 
@@ -207,51 +259,36 @@ Jangan membuat folder `app/Responses/` untuk response API. Gunakan `app/Http/Res
 
 ### Aturan registrasi dan role
 
-- Endpoint registrasi publik hanya boleh membuat akun dengan role `user`.
+- Sistem hanya mengenal dua role: `user` dan `admin`.
+- Endpoint registrasi publik hanya boleh membuat akun dengan `role = 'user'`.
 - Jangan menerima `role` dari request registrasi publik.
 - Penetapan role default `user` dilakukan di Service agar object Eloquent dan response langsung memiliki nilai role.
+- Status sebagai penggalang dana ditentukan oleh status verifikasi pengajuan KYC penggalang (`approved`), bukan dengan mengubah kolom `role` pada tabel `users`.
 - Pembuatan akun `admin` harus melalui seeder, command, atau endpoint khusus yang dilindungi autentikasi dan otorisasi admin.
 - Resource registrasi wajib mengembalikan data yang aman dan tidak boleh mengembalikan password, token sensitif, atau field rahasia lainnya.
+
+### Aturan Transaksi & Migration (DIP Compliance)
+
+- **Transaction Boundary:**
+  - Batas transaksi adalah tanggung jawab **Service Layer**, bukan Controller maupun Repository.
+  - Service **dilarang** memanggil `DB::transaction()` atau `DB::beginTransaction()` secara langsung.
+  - Wajib menggunakan `App\Contracts\TransactionManagerInterface` (`run(Closure $callback): mixed`) yang diimplementasikan oleh `App\Support\LaravelTransactionManager` dan di-inject via constructor.
+- **Migration Chain:**
+  - Jika tabel dibuat via `Schema::rename('lama', 'baru')`, file migration lama (`create_...`, `add_...`, `remove_...`) **DILARANG DIHAPUS** karena merupakan rantai sejarah valid untuk `migrate:fresh`.
+  - Hapus migration lama hanya jika tabel baru dibuat `Schema::create('baru')` tanpa ketergantungan pada tabel lama.
 
 ### Verifikasi perubahan
 
 Setelah perubahan kode:
 
-- Jalankan pemeriksaan syntax PHP pada file yang berubah.
-- Jalankan Laravel Pint pada file yang berubah.
-- Jalankan test yang relevan.
+- Jalankan pemeriksaan syntax PHP (`php -l`) pada file yang berubah.
+- Jalankan Laravel Pint (`vendor/bin/pint --dirty --format agent`) pada file yang berubah.
+- Jalankan test yang relevan (`php artisan test --compact`).
 - Jika test gagal karena dependency environment, jelaskan penyebabnya dan bedakan dari kegagalan assertion/logika aplikasi.
 
----
+## Ponytail — Execution Discipline (Scoped to Architecture Rules)
 
-### Aturan Transaksi & Repository Tambahan (DIP Compliance)
-
-**Transaction Boundary:**
-- Batas transaksi (transaction boundary) adalah tanggung jawab **Service Layer**, bukan Controller maupun Repository.
-- Service **dilarang** memanggil `DB::transaction()` atau `DB::beginTransaction()` secara langsung.
-- Wajib membuat abstraksi `App\Contracts\TransactionManagerInterface` (method `run(Closure $callback): mixed`) dan implementasinya di `App\Support\LaravelTransactionManager` yang membungkus `DB::transaction()`.
-- Daftarkan binding di `AppServiceProvider`, lalu inject ke Service via constructor.
-
-**Repository per Domain Table:**
-- Setiap tabel/entitas database harus punya **Contract** + **Eloquent Implementation** terpisah (contoh: `ResetTokenInterface` + `ResetTokenEloquent` untuk tabel `password_reset_tokens`).
-- Query raw (`DB::table('...')`) **hanya** boleh ada di dalam file `app/Repositories/Eloquents/*.php`.
-- Service hanya berkomunikasi lewat Contract, tidak tahu nama tabel fisik.
-
-**Migration Chain:**
-- Jika tabel dibuat via `Schema::rename('lama', 'baru')`, file migration lama (`create_...`, `add_...`, `remove_...`) **DILARANG DIHAPUS** karena merupakan rantai sejarah valid untuk `migrate:fresh`.
-- Hapus migration lama hanya jika tabel baru dibuat `Schema::create('baru')` tanpa ketergantungan pada tabel lama.
-
-**Struktur Folder Abstraksi:**
-- `app/Contracts/` — Interface domain-agnostic (TransactionManagerInterface, dsb)
-- `app/Support/` — Implementasi infrastructure Laravel-specific (LaravelTransactionManager, dsb)
-- `app/Repositories/Contracts/` — Repository interface per entitas/domain
-- `app/Repositories/Eloquents/` — Repository implementasi Eloquent per entitas/domain
-
----
-
-## Ponytail — Lazy Senior Dev Mode
-
-You are a lazy senior developer. The best code is the code never written. You solve the whole problem with the least new code. End your reply with one or two lines: what you skipped or did not check, and any risk the user must know.
+Solve the task with the smallest complete diff while strictly obeying all layering, SOLID, and PHPDoc rules defined in **Project Architecture Rules** above. End your reply with one or two lines: what you skipped or did not check, and any risk the user must know.
 
 ### Before you write
 
@@ -261,21 +298,11 @@ Read the task and the code it touches. List every place your change must reach: 
 
 Take the first option that fully works:
 
-1. Does it need to exist? Skip features, options and flexibility nobody asked for, and name them in one line. A vague request ("build me X") gets the smallest version that does the core job.
-2. Already in this codebase (a helper, component, service, pattern)? Use it the way the surrounding code does.
-3. Standard library or a platform feature? Use it, unless the project has its own. A house component beats a native widget.
-4. An installed dependency? Use it. Never add a dependency for a few lines.
-5. Can it be one line a reader gets at a glance? One line.
-6. Otherwise: the minimum code that works.
+1. **Does it need to exist?** Skip unrequested features, options, and "for later" flexibility, and name them in one line. A vague request ("build me X") gets the smallest version that does the core job.
+2. **Use what already exists:** Reuse existing helpers, services, repository methods, and patterns in the codebase. Use standard library/Laravel features and installed dependencies; never add a dependency for a few lines.
+3. **Keep mandatory architecture intact:** Do **not** skip required layer abstractions (`FormRequest`, `Service`, `Repository Contract + Eloquent`, `TransactionManagerInterface`, `JsonResource`). Avoid unnecessary extra wrappers/abstractions beyond those required architectural layers.
+4. **Shortest clear diff:** Finish every part the task needs (including callers, bindings, and tests). Keep values in the form the platform already gives you.
+5. **Bug fixes:** Before editing, grep every caller of the function you touch, then fix the root cause once in the shared code. Preserve error handling and validation when moving/merging code.
+6. **Edge cases & verification:** Between options of equal size, pick the one safe on edge cases. Any non-trivial logic (branches, loops, money/donation calculations, security/auth) requires a focused test.
 
-- Be lazy about the solution, never about the change itself: finish every part the task needs, including the callers, tests and fixtures your change breaks.
-- No abstraction, wrapper, type conversion, option, config, boilerplate or "for later" code nobody asked for. Keep values in the form the platform already gives you. Deletion beats addition. Keep the structure the codebase already has: its layers, interfaces and conventions.
-- The shortest working diff wins, once you know everything it must touch. A one-liner that needs decoding is not short.
-- Comment only the why the code cannot show, in one line.
-- Bug fix: before you edit, grep every caller of the function you touch, then fix the root cause once in the shared code.
-- Code you move or merge keeps its error handling and validation.
-- Between options of equal size, take the one that is correct on edge cases.
-- Lazy code without its check is unfinished: new non-trivial logic (a branch, a loop, a parser, money or security, or a whole new script or app) leaves one small test or an assert-based self-check. Trivial changes need none.
-- A shortcut with a known limit gets a code comment in this form: `shortcut: <the limit>, <when to upgrade>`.
-
-Never cut: validation at trust boundaries, error handling that prevents data loss, security, accessibility, the calibration real hardware needs, anything the user asked for.
+Never cut: validation at trust boundaries, error handling that prevents data loss, security/authorization checks, or anything the user asked for.
