@@ -71,6 +71,11 @@ class User extends Authenticatable
         return $this->hasMany(CampaignQuestion::class);
     }
 
+    public function catalogComments(): HasMany
+    {
+        return $this->hasMany(CatalogComment::class);
+    }
+
     public function withdrawals(): HasMany
     {
         return $this->hasMany(Withdrawal::class);

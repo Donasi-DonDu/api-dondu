@@ -11,6 +11,7 @@ use App\Http\Controllers\Auth\RegisterSendOtpController;
 use App\Http\Controllers\Auth\RegisterVerifyOtpController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\CampaignController;
+use App\Http\Controllers\CatalogCommentController;
 use App\Http\Controllers\PublicCampaignController;
 use Illuminate\Support\Facades\Route;
 
@@ -40,6 +41,11 @@ Route::prefix('campaigns')->group(function () {
 // Authenticated Campaign routes
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', LogoutController::class);
+
+    Route::get('/comments', [CatalogCommentController::class, 'index'])->middleware('throttle:60,1');
+    Route::post('/comments', [CatalogCommentController::class, 'store'])->middleware('throttle:10,1');
+    Route::put('/comments/{id}', [CatalogCommentController::class, 'update'])->middleware('throttle:10,1');
+    Route::delete('/comments/{id}', [CatalogCommentController::class, 'destroy'])->middleware('throttle:10,1');
 
     Route::prefix('my-campaigns')->group(function () {
         Route::get('/', CampaignController::class.'@index')->middleware('throttle:60,1');
