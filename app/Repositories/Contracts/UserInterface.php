@@ -18,6 +18,8 @@ interface UserInterface
 
     public function updatePassword(User $user, string $hashedPassword): bool;
 
+    public function updateProfile(User $user, array $data): User;
+
     public function revokeAllTokens(User $user): int;
 
     public function revokeAllSessions(User $user): int;
