@@ -1,0 +1,35 @@
+<?php
+
+namespace Database\Factories;
+
+use App\Models\ItemDonation;
+use Illuminate\Database\Eloquent\Factories\Factory;
+
+/**
+ * @extends Factory<ItemDonation>
+ */
+class ItemDonationFactory extends Factory
+{
+    protected $model = ItemDonation::class;
+
+    /**
+     * Define the model's default state.
+     *
+     * @return array<string, mixed>
+     */
+    public function definition(): array
+    {
+        return [
+            'user_id' => \App\Models\User::factory(),
+            'campaign_id' => \App\Models\Campaign::factory(),
+            'item_category_id' => \App\Models\ItemCategory::factory(),
+            'item_name' => fake()->words(3, true),
+            'total_quantity' => fake()->numberBetween(1, 100),
+            'unit' => fake()->randomElement(['pcs', 'kg', 'liter', 'box', 'pack']),
+            'condition' => fake()->randomElement(['baru', 'bekas_layak', 'bekas_tidak_layak']),
+            'expired_at' => fake()->optional()->dateTimeBetween('+1 month', '+1 year'),
+            'description' => fake()->sentence(),
+            'status' => 'pending',
+        ];
+    }
+}

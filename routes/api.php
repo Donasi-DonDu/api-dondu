@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\ForgotPasswordVerifyOtpController;
 use App\Http\Controllers\Auth\GoogleAuthController;
@@ -42,6 +43,11 @@ Route::prefix('campaigns')->group(function () {
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', LogoutController::class);
 
+    Route::get('/comments', [CatalogCommentController::class, 'index'])->middleware('throttle:60,1');
+    Route::post('/comments', [CatalogCommentController::class, 'store'])->middleware('throttle:10,1');
+    Route::put('/comments/{id}', [CatalogCommentController::class, 'update'])->middleware('throttle:10,1');
+    Route::delete('/comments/{id}', [CatalogCommentController::class, 'destroy'])->middleware('throttle:10,1');
+
     Route::prefix('my-campaigns')->middleware('fundraiser')->group(function () {
         Route::get('/', CampaignController::class.'@index')->middleware('throttle:60,1');
         Route::post('/', CampaignController::class.'@store')->middleware('throttle:10,1');
@@ -53,4 +59,9 @@ Route::middleware('auth:sanctum')->group(function () {
     // Profile routes
     Route::get('/profile', ProfileController::class.'@show')->middleware('throttle:60,1');
     Route::put('/profile', ProfileController::class.'@update')->middleware('throttle:10,1');
+});
+
+// Admin routes
+Route::middleware(['auth:sanctum', 'admin'])->group(function () {
+    Route::get('/admin/dashboard', AdminDashboardController::class)->middleware('throttle:60,1');
 });
