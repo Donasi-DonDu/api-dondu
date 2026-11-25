@@ -40,7 +40,7 @@ Route::prefix('campaigns')->group(function () {
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', LogoutController::class);
 
-    Route::prefix('my-campaigns')->group(function () {
+    Route::prefix('my-campaigns')->middleware('fundraiser')->group(function () {
         Route::get('/', CampaignController::class.'@index')->middleware('throttle:60,1');
         Route::post('/', CampaignController::class.'@store')->middleware('throttle:10,1');
         Route::get('/{id}', CampaignController::class.'@show')->middleware('throttle:60,1');

@@ -14,6 +14,11 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
 
+    protected $attributes = [
+        'role' => 'user',
+        'account_status' => 'aktif',
+    ];
+
     protected $fillable = [
         'name',
         'email',
@@ -44,6 +49,11 @@ class User extends Authenticatable
     public function isActive(): bool
     {
         return $this->account_status === 'aktif';
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
     }
 
     public function isFundraiser(): bool
