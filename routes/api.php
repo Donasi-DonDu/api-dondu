@@ -5,11 +5,13 @@ use App\Http\Controllers\Auth\ForgotPasswordVerifyOtpController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
+use App\Http\Controllers\Auth\ProfileController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\RegisterSendOtpController;
 use App\Http\Controllers\Auth\RegisterVerifyOtpController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\CampaignController;
+use App\Http\Controllers\CatalogCommentController;
 use App\Http\Controllers\PublicCampaignController;
 use Illuminate\Support\Facades\Route;
 
@@ -47,4 +49,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/{id}', CampaignController::class.'@update')->middleware('throttle:10,1');
         Route::delete('/{id}', CampaignController::class.'@destroy')->middleware('throttle:10,1');
     });
+
+    // Profile routes
+    Route::get('/profile', ProfileController::class.'@show')->middleware('throttle:60,1');
+    Route::put('/profile', ProfileController::class.'@update')->middleware('throttle:10,1');
 });

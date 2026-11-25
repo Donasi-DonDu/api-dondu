@@ -52,6 +52,15 @@ class UserEloquent implements UserInterface
         return $user->update(['password' => $hashedPassword]);
     }
 
+    public function updateProfile(User $user, array $data): User
+    {
+        // Only allow specific profile fields to be updated (defensive: protects against mass assignment)
+        $allowedFields = ['name', 'email', 'phone', 'address'];
+        $user->update(array_intersect_key($data, array_flip($allowedFields)));
+
+        return $user->refresh();
+    }
+
     /**
      * @param  User  $user
      */
