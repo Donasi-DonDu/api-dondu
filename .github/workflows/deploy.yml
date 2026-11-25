@@ -37,6 +37,6 @@ jobs:
           script: |
             set -e
             cd /home/u1neveak/api-dondu
-            composer install --no-dev --optimize-autoloader
+            composer install --no-dev --no-scripts --optimize-autoloader
             php artisan migrate --force
             php artisan optimize:clear
