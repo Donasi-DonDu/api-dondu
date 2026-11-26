@@ -20,4 +20,6 @@ interface CampaignInterface
     public function update(Campaign $campaign, array $data): Campaign;
 
     public function delete(Campaign $campaign): bool;
+
+    public function review(Campaign $campaign, string $status, ?string $adminNotes = null): Campaign;
 }

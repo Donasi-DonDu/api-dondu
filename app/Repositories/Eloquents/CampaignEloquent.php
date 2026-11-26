@@ -64,4 +64,15 @@ class CampaignEloquent implements CampaignInterface
     {
         return $campaign->delete();
     }
+
+    public function review(Campaign $campaign, string $status, ?string $adminNotes = null): Campaign
+    {
+        $campaign->update([
+            'status' => $status,
+            'admin_notes' => $adminNotes,
+            'reviewed_at' => now(),
+        ]);
+
+        return $campaign->refresh();
+    }
 }

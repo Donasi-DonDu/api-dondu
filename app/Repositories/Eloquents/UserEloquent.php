@@ -61,6 +61,13 @@ class UserEloquent implements UserInterface
         return $user->refresh();
     }
 
+    public function updateFundraiserStatus(User $user, string $status): User
+    {
+        $user->update(['fundraiser_status' => $status]);
+
+        return $user->refresh();
+    }
+
     /**
      * @param  User  $user
      */

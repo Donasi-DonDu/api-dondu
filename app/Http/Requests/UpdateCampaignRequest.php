@@ -26,7 +26,6 @@ class UpdateCampaignRequest extends FormRequest
             'target_amount' => ['sometimes', 'numeric', 'min:0'],
             'start_date' => ['sometimes', 'date', 'after_or_equal:today'],
             'end_date' => ['sometimes', 'date', 'after:start_date'],
-            'status' => ['sometimes', 'string', Rule::in(['draft', 'menunggu_verifikasi', 'aktif', 'selesai', 'ditolak'])],
         ];
     }
 

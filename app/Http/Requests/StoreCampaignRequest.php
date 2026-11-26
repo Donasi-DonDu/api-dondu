@@ -26,7 +26,6 @@ class StoreCampaignRequest extends FormRequest
             'target_amount' => ['required', 'numeric', 'min:0'],
             'start_date' => ['required', 'date', 'after_or_equal:today'],
             'end_date' => ['required', 'date', 'after:start_date'],
-            'status' => ['nullable', 'string', Rule::in(['draft', 'menunggu_verifikasi', 'aktif', 'selesai', 'ditolak'])],
         ];
     }
 

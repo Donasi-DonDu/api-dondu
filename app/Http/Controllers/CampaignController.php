@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Helpers\ResponseHelper;
 use App\Http\Requests\StoreCampaignRequest;
+use App\Http\Requests\SubmitCampaignRequest;
 use App\Http\Requests\UpdateCampaignRequest;
 use App\Http\Resources\CampaignCollection;
 use App\Http\Resources\CampaignResource;
@@ -96,6 +97,24 @@ class CampaignController extends Controller
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
             return ResponseHelper::error(null, trans('campaign.update_failed').'. '.$th->getMessage());
+        }
+    }
+
+    public function submit(SubmitCampaignRequest $request, int $id): JsonResponse
+    {
+        try {
+            $result = $this->campaignService->submit($id, (int) $request->user()->id);
+
+            return ResponseHelper::success(
+                new CampaignResource($result['campaign']->load(['category', 'user'])),
+                trans('campaign.submitted')
+            );
+        } catch (ValidationException $e) {
+            return ResponseHelper::error(null, $e->getMessage(), 422);
+        } catch (HttpExceptionInterface $e) {
+            return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
+        } catch (Throwable $th) {
+            return ResponseHelper::error(null, trans('campaign.submit_failed').'. '.$th->getMessage(), 500);
         }
     }
 

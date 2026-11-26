@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\CampaignReviewController;
+use App\Http\Controllers\Admin\FundraiserVerificationController as AdminFundraiserVerificationController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\ForgotPasswordVerifyOtpController;
 use App\Http\Controllers\Auth\GoogleAuthController;
@@ -13,6 +15,7 @@ use App\Http\Controllers\Auth\RegisterVerifyOtpController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\CampaignController;
 use App\Http\Controllers\CatalogCommentController;
+use App\Http\Controllers\FundraiserVerificationController;
 use App\Http\Controllers\PublicCampaignController;
 use Illuminate\Support\Facades\Route;
 
@@ -43,6 +46,11 @@ Route::prefix('campaigns')->group(function () {
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', LogoutController::class);
 
+    Route::prefix('fundraiser-verification')->group(function () {
+        Route::get('/status', [FundraiserVerificationController::class, 'status']);
+        Route::post('/', [FundraiserVerificationController::class, 'store']);
+    });
+
     Route::get('/comments', [CatalogCommentController::class, 'index'])->middleware('throttle:60,1');
     Route::post('/comments', [CatalogCommentController::class, 'store'])->middleware('throttle:10,1');
     Route::put('/comments/{id}', [CatalogCommentController::class, 'update'])->middleware('throttle:10,1');
@@ -53,6 +61,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/', CampaignController::class.'@store')->middleware('throttle:10,1');
         Route::get('/{id}', CampaignController::class.'@show')->middleware('throttle:60,1');
         Route::put('/{id}', CampaignController::class.'@update')->middleware('throttle:10,1');
+        Route::post('/{id}/submit', [CampaignController::class, 'submit'])->middleware('throttle:10,1');
         Route::delete('/{id}', CampaignController::class.'@destroy')->middleware('throttle:10,1');
     });
 
@@ -64,4 +73,15 @@ Route::middleware('auth:sanctum')->group(function () {
 // Admin routes
 Route::middleware(['auth:sanctum', 'admin'])->group(function () {
     Route::get('/admin/dashboard', AdminDashboardController::class)->middleware('throttle:60,1');
+
+    Route::get('/admin/fundraiser-verifications', [AdminFundraiserVerificationController::class, 'index']);
+    Route::get('/admin/fundraiser-verifications/{id}', [AdminFundraiserVerificationController::class, 'show']);
+    Route::post('/admin/fundraiser-verifications/{id}/approve', [AdminFundraiserVerificationController::class, 'approve']);
+    Route::post('/admin/fundraiser-verifications/{id}/reject', [AdminFundraiserVerificationController::class, 'reject']);
+
+    Route::get('/admin/campaigns', [CampaignReviewController::class, 'index']);
+    Route::get('/admin/campaigns/{id}', [CampaignReviewController::class, 'show']);
+    Route::post('/admin/campaigns/{id}/approve', [CampaignReviewController::class, 'approve']);
+    Route::post('/admin/campaigns/{id}/reject', [CampaignReviewController::class, 'reject']);
+    Route::post('/admin/campaigns/{id}/revision', [CampaignReviewController::class, 'revision']);
 });

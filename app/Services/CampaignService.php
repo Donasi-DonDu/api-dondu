@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Contracts\TransactionManagerInterface;
+use App\Models\Campaign;
 use App\Repositories\Contracts\CampaignInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
@@ -20,7 +21,7 @@ class CampaignService
         return $this->transactionManager->run(function () use ($data) {
             $data['slug'] = $this->generateUniqueSlug($data['title']);
             $data['collected_amount'] = 0;
-            $data['status'] = $data['status'] ?? 'draft';
+            $data['status'] = 'draft';
 
             $campaign = $this->campaignRepo->create($data);
 
@@ -81,6 +82,12 @@ class CampaignService
                 ]);
             }
 
+            unset($data['status']);
+
+            if ($campaign->status === 'perlu_perbaikan') {
+                $data['status'] = 'draft';
+            }
+
             if (isset($data['title']) && $data['title'] !== $campaign->title) {
                 $data['slug'] = $this->generateUniqueSlug($data['title'], $id);
             }
@@ -89,6 +96,65 @@ class CampaignService
 
             return ['campaign' => $campaign];
         });
+    }
+
+    public function submit(int $id, int $userId): array
+    {
+        return $this->transactionManager->run(function () use ($id, $userId): array {
+            $campaign = $this->findOwnedCampaign($id, $userId);
+
+            if (! in_array($campaign->status, ['draft', 'ditolak'], true)) {
+                throw ValidationException::withMessages([
+                    'campaign' => trans('campaign.not_submittable'),
+                ]);
+            }
+
+            return ['campaign' => $this->campaignRepo->update($campaign, [
+                'status' => 'menunggu_verifikasi',
+                'admin_notes' => null,
+                'reviewed_at' => null,
+            ])];
+        });
+    }
+
+    public function review(int $id, string $status, ?string $adminNotes = null): array
+    {
+        if (! in_array($status, ['aktif', 'ditolak', 'perlu_perbaikan'], true)) {
+            throw ValidationException::withMessages([
+                'status' => trans('campaign.status_invalid'),
+            ]);
+        }
+
+        return $this->transactionManager->run(function () use ($id, $status, $adminNotes): array {
+            $campaign = $this->findById($id)['campaign'];
+
+            if ($campaign->status !== 'menunggu_verifikasi') {
+                throw ValidationException::withMessages([
+                    'campaign' => trans('campaign.not_pending'),
+                ]);
+            }
+
+            return ['campaign' => $this->campaignRepo->review($campaign, $status, $adminNotes)];
+        });
+    }
+
+    private function findOwnedCampaign(int $id, int $userId): Campaign
+    {
+        $campaign = $this->campaignRepo->findById($id);
+
+        if (! $campaign) {
+            throw ValidationException::withMessages([
+                'campaign' => trans('campaign.not_found'),
+            ]);
+        }
+
+        if ($campaign->user_id !== $userId) {
+            throw ValidationException::withMessages([
+                'campaign' => trans('campaign.unauthorized'),
+            ]);
+        }
+
+        return $campaign;
     }
 
     public function delete(int $id, int $userId): array
