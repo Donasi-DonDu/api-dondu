@@ -29,3 +29,5 @@ Thumbs.db
 ngrok.exe
 *.exe
 .agents
+graphify-out
+.opencode

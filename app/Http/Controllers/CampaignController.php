@@ -49,7 +49,7 @@ class CampaignController extends Controller
             $result = $this->campaignService->create($data);
 
             return ResponseHelper::success(
-                new CampaignResource($result['campaign']->load(['category', 'user'])),
+                new CampaignResource($result['campaign']),
                 trans('campaign.created'),
                 201
             );
@@ -62,10 +62,10 @@ class CampaignController extends Controller
         }
     }
 
-    public function show(int $id): JsonResponse
+    public function show(Request $request, int $id): JsonResponse
     {
         try {
-            $result = $this->campaignService->findById($id);
+            $result = $this->campaignService->findOwnedById($id, (int) $request->user()->id);
 
             return ResponseHelper::success(
                 new CampaignResource($result['campaign']),
@@ -80,6 +80,24 @@ class CampaignController extends Controller
         }
     }
 
+    public function preview(Request $request, int $id): JsonResponse
+    {
+        try {
+            $result = $this->campaignService->findOwnedById($id, (int) $request->user()->id);
+
+            return ResponseHelper::success(
+                new CampaignResource($result['campaign']),
+                trans('campaign.preview_success')
+            );
+        } catch (ValidationException $e) {
+            return ResponseHelper::error(null, $e->getMessage(), 422);
+        } catch (HttpExceptionInterface $e) {
+            return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
+        } catch (Throwable $th) {
+            return ResponseHelper::error(null, trans('campaign.preview_failed').'. '.$th->getMessage());
+        }
+    }
+
     public function update(UpdateCampaignRequest $request, int $id): JsonResponse
     {
         try {
@@ -88,7 +106,7 @@ class CampaignController extends Controller
             $result = $this->campaignService->update($id, $data, (int) $request->user()->id);
 
             return ResponseHelper::success(
-                new CampaignResource($result['campaign']->load(['category', 'user'])),
+                new CampaignResource($result['campaign']),
                 trans('campaign.updated')
             );
         } catch (ValidationException $e) {
@@ -106,7 +124,7 @@ class CampaignController extends Controller
             $result = $this->campaignService->submit($id, (int) $request->user()->id);
 
             return ResponseHelper::success(
-                new CampaignResource($result['campaign']->load(['category', 'user'])),
+                new CampaignResource($result['campaign']),
                 trans('campaign.submitted')
             );
         } catch (ValidationException $e) {
@@ -136,6 +154,9 @@ class CampaignController extends Controller
         }
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     private function getFilters(Request $request): array
     {
         return array_filter([

@@ -14,6 +14,9 @@ use App\Http\Controllers\Auth\RegisterSendOtpController;
 use App\Http\Controllers\Auth\RegisterVerifyOtpController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\CampaignController;
+use App\Http\Controllers\CampaignItemAllocationController;
+use App\Http\Controllers\CampaignItemDonationController;
+use App\Http\Controllers\CampaignLocationController;
 use App\Http\Controllers\CatalogCommentController;
 use App\Http\Controllers\FundraiserVerificationController;
 use App\Http\Controllers\PublicCampaignController;
@@ -38,8 +41,8 @@ Route::post('/reset-password', ResetPasswordController::class)->middleware('thro
 
 // Public Campaign routes (no auth required)
 Route::prefix('campaigns')->group(function () {
-    Route::get('/', PublicCampaignController::class.'@index')->middleware('throttle:60,1');
-    Route::get('/{slug}', PublicCampaignController::class.'@show')->middleware('throttle:60,1');
+    Route::get('/', [PublicCampaignController::class, 'index'])->middleware('throttle:60,1');
+    Route::get('/{slug}', [PublicCampaignController::class, 'show'])->middleware('throttle:60,1');
 });
 
 // Authenticated Campaign routes
@@ -57,17 +60,35 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/comments/{id}', [CatalogCommentController::class, 'destroy'])->middleware('throttle:10,1');
 
     Route::prefix('my-campaigns')->middleware('fundraiser')->group(function () {
-        Route::get('/', CampaignController::class.'@index')->middleware('throttle:60,1');
-        Route::post('/', CampaignController::class.'@store')->middleware('throttle:10,1');
-        Route::get('/{id}', CampaignController::class.'@show')->middleware('throttle:60,1');
-        Route::put('/{id}', CampaignController::class.'@update')->middleware('throttle:10,1');
+        Route::get('/', [CampaignController::class, 'index'])->middleware('throttle:60,1');
+        Route::post('/', [CampaignController::class, 'store'])->middleware('throttle:10,1');
+        Route::get('/{id}', [CampaignController::class, 'show'])->middleware('throttle:60,1');
+        Route::get('/{id}/preview', [CampaignController::class, 'preview'])->middleware('throttle:60,1');
+        Route::put('/{id}', [CampaignController::class, 'update'])->middleware('throttle:10,1');
         Route::post('/{id}/submit', [CampaignController::class, 'submit'])->middleware('throttle:10,1');
-        Route::delete('/{id}', CampaignController::class.'@destroy')->middleware('throttle:10,1');
+        Route::delete('/{id}', [CampaignController::class, 'destroy'])->middleware('throttle:10,1');
+
+        Route::get('/{campaignId}/items', [CampaignItemDonationController::class, 'index'])->middleware('throttle:60,1');
+        Route::post('/{campaignId}/items', [CampaignItemDonationController::class, 'store'])->middleware('throttle:20,1');
+        Route::get('/{campaignId}/items/{itemId}', [CampaignItemDonationController::class, 'show'])->middleware('throttle:60,1');
+        Route::put('/{campaignId}/items/{itemId}', [CampaignItemDonationController::class, 'update'])->middleware('throttle:20,1');
+        Route::delete('/{campaignId}/items/{itemId}', [CampaignItemDonationController::class, 'destroy'])->middleware('throttle:20,1');
+
+        Route::get('/{campaignId}/locations', [CampaignLocationController::class, 'index'])->middleware('throttle:60,1');
+        Route::post('/{campaignId}/locations', [CampaignLocationController::class, 'store'])->middleware('throttle:20,1');
+        Route::get('/{campaignId}/locations/{locationId}', [CampaignLocationController::class, 'show'])->middleware('throttle:60,1');
+        Route::put('/{campaignId}/locations/{locationId}', [CampaignLocationController::class, 'update'])->middleware('throttle:20,1');
+        Route::delete('/{campaignId}/locations/{locationId}', [CampaignLocationController::class, 'destroy'])->middleware('throttle:20,1');
+
+        Route::get('/{campaignId}/locations/{locationId}/allocations', [CampaignItemAllocationController::class, 'index'])->middleware('throttle:60,1');
+        Route::post('/{campaignId}/locations/{locationId}/allocations', [CampaignItemAllocationController::class, 'store'])->middleware('throttle:20,1');
+        Route::put('/{campaignId}/locations/{locationId}/allocations/{allocationId}', [CampaignItemAllocationController::class, 'update'])->middleware('throttle:20,1');
+        Route::delete('/{campaignId}/locations/{locationId}/allocations/{allocationId}', [CampaignItemAllocationController::class, 'destroy'])->middleware('throttle:20,1');
     });
 
     // Profile routes
-    Route::get('/profile', ProfileController::class.'@show')->middleware('throttle:60,1');
-    Route::put('/profile', ProfileController::class.'@update')->middleware('throttle:10,1');
+    Route::get('/profile', [ProfileController::class, 'show'])->middleware('throttle:60,1');
+    Route::put('/profile', [ProfileController::class, 'update'])->middleware('throttle:10,1');
 });
 
 // Admin routes

@@ -30,12 +30,12 @@ class CampaignFactory extends Factory
             'purpose' => fake()->sentence(),
             'beneficiaries' => fake()->sentence(),
             'fund_usage_plan' => fake()->paragraph(),
-            'donation_type' => 'uang',
+            'donation_type' => fake()->randomElement(['uang', 'barang', 'keduanya']),
             'target_amount' => fake()->randomFloat(2, 1000000, 100000000),
             'collected_amount' => 0,
             'start_date' => fake()->date(),
             'end_date' => fake()->dateTimeBetween('+1 month', '+1 year'),
-            'status' => 'menunggu_verifikasi',
+            'status' => fake()->randomElement(['draft', 'menunggu_verifikasi', 'aktif', 'selesai', 'ditolak']),
         ];
     }
 

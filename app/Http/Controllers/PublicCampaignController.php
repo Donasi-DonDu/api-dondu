@@ -40,7 +40,7 @@ class PublicCampaignController extends Controller
     public function show(string $slug): JsonResponse
     {
         try {
-            $result = $this->campaignService->findBySlug($slug);
+            $result = $this->campaignService->findPublicBySlug($slug);
 
             return ResponseHelper::success(
                 new CampaignResource($result['campaign']),

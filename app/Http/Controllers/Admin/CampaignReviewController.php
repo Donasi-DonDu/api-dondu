@@ -64,7 +64,7 @@ class CampaignReviewController extends Controller
             $result = $this->campaignService->review($id, $status, $request->validated('admin_notes'));
 
             return ResponseHelper::success(
-                new CampaignResource($result['campaign']->load(['category', 'user'])),
+                new CampaignResource($result['campaign']),
                 trans("campaign.{$status}")
             );
         } catch (ValidationException $e) {

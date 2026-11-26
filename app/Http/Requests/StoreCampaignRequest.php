@@ -12,6 +12,9 @@ class StoreCampaignRequest extends FormRequest
         return true;
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function rules(): array
     {
         return [
@@ -23,12 +26,20 @@ class StoreCampaignRequest extends FormRequest
             'beneficiaries' => ['nullable', 'string'],
             'fund_usage_plan' => ['nullable', 'string'],
             'donation_type' => ['required', 'string', Rule::in(['uang', 'barang', 'keduanya'])],
-            'target_amount' => ['required', 'numeric', 'min:0'],
+            'target_amount' => [
+                Rule::requiredIf(fn (): bool => in_array($this->input('donation_type'), ['uang', 'keduanya'], true)),
+                'nullable',
+                'numeric',
+                'min:0',
+            ],
             'start_date' => ['required', 'date', 'after_or_equal:today'],
             'end_date' => ['required', 'date', 'after:start_date'],
         ];
     }
 
+    /**
+     * @return array<string, string>
+     */
     public function messages(): array
     {
         return [
