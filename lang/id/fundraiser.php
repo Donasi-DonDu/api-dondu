@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'status_retrieved' => 'Status verifikasi penggalang berhasil diambil.',
+    'submitted' => 'Data verifikasi berhasil dikirim dan sedang ditinjau Admin.',
+    'submit_failed' => 'Gagal mengirim data verifikasi.',
+    'already_approved' => 'Akun Anda sudah terverifikasi sebagai penggalang dana.',
+    'already_submitted' => 'Data verifikasi Anda masih sedang ditinjau Admin.',
+    'pending_list_retrieved' => 'Daftar verifikasi penggalang berhasil diambil.',
+    'detail_retrieved' => 'Detail verifikasi penggalang berhasil diambil.',
+    'not_found' => 'Data verifikasi penggalang tidak ditemukan.',
+    'not_pending' => 'Data verifikasi tidak sedang menunggu pemeriksaan.',
+    'approved' => 'Penggalang dana berhasil disetujui.',
+    'ditolak' => 'Pengajuan penggalang dana berhasil ditolak.',
+    'review_failed' => 'Gagal memproses verifikasi penggalang.',
+    'status_invalid' => 'Status verifikasi tidak valid.',
+    'ktp_number_required' => 'Nomor KTP wajib diisi.',
+    'ktp_number_digits' => 'Nomor KTP harus terdiri dari 16 angka.',
+    'ktp_image_required' => 'Dokumen KTP wajib diisi.',
+    'ktp_image_invalid' => 'URL dokumen KTP tidak valid.',
+    'bank_name_required' => 'Nama bank wajib diisi.',
+    'bank_account_number_required' => 'Nomor rekening wajib diisi.',
+    'bank_account_name_required' => 'Nama pemilik rekening wajib diisi.',
+    'terms_required' => 'Persetujuan syarat dan ketentuan wajib diberikan.',
+    'admin_notes_max' => 'Catatan Admin maksimal 1000 karakter.',
+];

@@ -29,6 +29,8 @@ class CampaignResource extends JsonResource
             'start_date' => $this->start_date?->toISOString(),
             'end_date' => $this->end_date?->toISOString(),
             'status' => $this->status,
+            'admin_notes' => $this->admin_notes,
+            'reviewed_at' => $this->reviewed_at?->toISOString(),
             'category' => $this->whenLoaded('category', fn () => [
                 'id' => $this->category->id,
                 'name' => $this->category->name,

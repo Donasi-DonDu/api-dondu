@@ -28,6 +28,8 @@ class Campaign extends Model
         'start_date',
         'end_date',
         'status',
+        'admin_notes',
+        'reviewed_at',
     ];
 
     protected function casts(): array
@@ -37,6 +39,7 @@ class Campaign extends Model
             'collected_amount' => 'decimal:2',
             'start_date' => 'date',
             'end_date' => 'date',
+            'reviewed_at' => 'datetime',
         ];
     }
 

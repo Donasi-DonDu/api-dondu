@@ -25,6 +25,16 @@ return [
     'list_failed' => 'Gagal mengambil daftar campaign.',
     'detail_success' => 'Detail campaign berhasil diambil.',
     'detail_failed' => 'Gagal mengambil detail campaign.',
+    'submitted' => 'Campaign berhasil dikirim dan sedang ditinjau Admin.',
+    'submit_failed' => 'Gagal mengirim campaign untuk ditinjau.',
+    'not_submittable' => 'Campaign belum dapat dikirim untuk ditinjau.',
+    'not_pending' => 'Campaign tidak sedang menunggu verifikasi.',
+    'pending_list_retrieved' => 'Daftar campaign yang menunggu verifikasi berhasil diambil.',
+    'aktif' => 'Campaign berhasil disetujui dan dipublikasikan.',
+    'ditolak' => 'Campaign berhasil ditolak.',
+    'perlu_perbaikan' => 'Campaign dikembalikan untuk diperbaiki.',
+    'review_failed' => 'Gagal memproses verifikasi campaign.',
+    'admin_notes_max' => 'Catatan Admin maksimal 1000 karakter.',
 
     // Validation messages
     'category_id_required' => 'Kategori campaign wajib dipilih.',

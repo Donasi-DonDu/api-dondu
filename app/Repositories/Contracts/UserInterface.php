@@ -20,6 +20,8 @@ interface UserInterface
 
     public function updateProfile(User $user, array $data): User;
 
+    public function updateFundraiserStatus(User $user, string $status): User;
+
     public function revokeAllTokens(User $user): int;
 
     public function revokeAllSessions(User $user): int;
