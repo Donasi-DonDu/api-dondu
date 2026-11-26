@@ -12,6 +12,13 @@ class StoreCampaignRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if (! $this->has('description') && $this->has('story')) {
+            $this->merge(['description' => $this->input('story')]);
+        }
+    }
+
     /**
      * @return array<string, mixed>
      */

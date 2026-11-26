@@ -30,7 +30,7 @@ class StoreFundraiserApplicationRequest extends FormRequest
     {
         $this->merge([
             'ktp_number' => $this->input('ktp_number', $this->input('nik')),
-            'ktp_image_url' => $this->input('ktp_image_url', $this->input('identity_card_url')),
+            'ktp_image_url' => $this->input('ktp_image_url', $this->input('identity_card_url', $this->input('ktp_photo_url'))),
         ]);
     }
 
