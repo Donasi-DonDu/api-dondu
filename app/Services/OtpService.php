@@ -8,7 +8,6 @@ use App\Repositories\Contracts\OtpInterface;
 use App\Repositories\Contracts\ResetTokenInterface;
 use App\Repositories\Contracts\UserInterface;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
@@ -37,11 +36,13 @@ class OtpService
     {
         return $this->transactionManager->run(function () use ($email) {
             $email = strtolower(trim($email));
+            $user = $this->userRepo->findByEmail($email);
 
-            if (! $this->userRepo->findByEmail($email)) {
-                throw ValidationException::withMessages([
-                    'email' => trans('auth.email_not_found'),
-                ]);
+            if (! $user) {
+                return [
+                    'email' => $email,
+                    'otp_expires_at' => now()->addMinutes(self::OTP_TTL_MINUTES)->toISOString(),
+                ];
             }
 
             $this->ensureResendIsAllowed($email);
@@ -56,14 +57,7 @@ class OtpService
                 'verified_at' => null,
             ]);
 
-            $user = $this->userRepo->findByEmail($email);
-            if ($user) {
-                $user->notify(new ResetPasswordOtpNotification($otp, self::OTP_TTL_MINUTES));
-            }
-
-            if (app()->isLocal()) {
-                Log::debug('OTP generated.', ['email' => $email, 'otp' => $otp]);
-            }
+            $user->notify(new ResetPasswordOtpNotification($otp, self::OTP_TTL_MINUTES));
 
             return [
                 'email' => $email,

@@ -23,8 +23,12 @@ class FundraiserApplicationEloquent implements FundraiserApplicationInterface
         return FundraiserApplication::where('user_id', $userId)->latest()->first();
     }
 
+    private const MAX_PER_PAGE = 50;
+
     public function getPending(int $perPage = 15): LengthAwarePaginator
     {
+        $perPage = max(1, min($perPage, self::MAX_PER_PAGE));
+
         return FundraiserApplication::with('user')
             ->where('status', 'menunggu_verifikasi')
             ->latest()

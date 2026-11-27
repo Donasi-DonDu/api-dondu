@@ -24,6 +24,11 @@ interface CampaignInterface
     /**
      * @param  array<string, mixed>  $filters
      */
+    public function getPublic(array $filters = [], int $perPage = 15): LengthAwarePaginator;
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
     public function getByUserId(int $userId, array $filters = [], int $perPage = 15): LengthAwarePaginator;
 
     /**

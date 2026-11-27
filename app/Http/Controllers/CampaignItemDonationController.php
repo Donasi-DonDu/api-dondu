@@ -9,6 +9,7 @@ use App\Http\Resources\ItemDonationResource;
 use App\Services\CampaignItemDonationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
@@ -31,7 +32,9 @@ class CampaignItemDonationController extends Controller
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
-            return ResponseHelper::error(null, trans('campaign.item_list_failed').'. '.$th->getMessage(), 500);
+            Log::error('Failed to list campaign item donations.', ['campaign_id' => $campaignId, 'exception' => $th]);
+
+            return ResponseHelper::error(null, trans('campaign.item_list_failed'), 500);
         }
     }
 
@@ -54,7 +57,9 @@ class CampaignItemDonationController extends Controller
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
-            return ResponseHelper::error(null, trans('campaign.item_create_failed').'. '.$th->getMessage(), 500);
+            Log::error('Failed to create campaign item donation.', ['campaign_id' => $campaignId, 'exception' => $th]);
+
+            return ResponseHelper::error(null, trans('campaign.item_create_failed'), 500);
         }
     }
 
@@ -72,7 +77,9 @@ class CampaignItemDonationController extends Controller
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
-            return ResponseHelper::error(null, trans('campaign.item_detail_failed').'. '.$th->getMessage(), 500);
+            Log::error('Failed to retrieve campaign item donation.', ['campaign_id' => $campaignId, 'item_id' => $itemId, 'exception' => $th]);
+
+            return ResponseHelper::error(null, trans('campaign.item_detail_failed'), 500);
         }
     }
 
@@ -95,7 +102,9 @@ class CampaignItemDonationController extends Controller
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
-            return ResponseHelper::error(null, trans('campaign.item_update_failed').'. '.$th->getMessage(), 500);
+            Log::error('Failed to update campaign item donation.', ['campaign_id' => $campaignId, 'item_id' => $itemId, 'exception' => $th]);
+
+            return ResponseHelper::error(null, trans('campaign.item_update_failed'), 500);
         }
     }
 
@@ -110,7 +119,9 @@ class CampaignItemDonationController extends Controller
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
-            return ResponseHelper::error(null, trans('campaign.item_delete_failed').'. '.$th->getMessage(), 500);
+            Log::error('Failed to delete campaign item donation.', ['campaign_id' => $campaignId, 'item_id' => $itemId, 'exception' => $th]);
+
+            return ResponseHelper::error(null, trans('campaign.item_delete_failed'), 500);
         }
     }
 }

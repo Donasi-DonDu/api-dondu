@@ -8,6 +8,7 @@ use App\Http\Requests\OtpVerifyRequest;
 use App\Http\Resources\VerifyOtpResource;
 use App\Services\OtpService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
@@ -36,7 +37,9 @@ class ForgotPasswordVerifyOtpController extends Controller
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
-            return ResponseHelper::error(null, trans('auth.verify_otp_failed').'. '.$th->getMessage());
+            Log::error('Forgot password OTP verification failed.', ['exception' => $th]);
+
+            return ResponseHelper::error(null, trans('auth.verify_otp_failed'), 500);
         }
     }
 }

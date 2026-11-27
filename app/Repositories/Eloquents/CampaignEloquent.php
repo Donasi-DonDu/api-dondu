@@ -46,11 +46,17 @@ class CampaignEloquent implements CampaignInterface
         ])->where('slug', $slug)->first();
     }
 
+    private const PUBLIC_STATUSES = ['aktif', 'selesai'];
+
+    private const MAX_PER_PAGE = 50;
+
     /**
      * @param  array<string, mixed>  $filters
      */
     public function getAll(array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
+        $perPage = max(1, min($perPage, self::MAX_PER_PAGE));
+
         $query = Campaign::with(['category', 'user'])
             ->when($filters['category_id'] ?? null, fn ($q, $v) => $q->where('category_id', $v))
             ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
@@ -67,8 +73,35 @@ class CampaignEloquent implements CampaignInterface
     /**
      * @param  array<string, mixed>  $filters
      */
+    public function getPublic(array $filters = [], int $perPage = 15): LengthAwarePaginator
+    {
+        $perPage = max(1, min($perPage, self::MAX_PER_PAGE));
+        $requestedStatus = $filters['status'] ?? null;
+        $status = is_string($requestedStatus) && in_array($requestedStatus, self::PUBLIC_STATUSES, true)
+            ? $requestedStatus
+            : 'aktif';
+
+        $query = Campaign::with(['category', 'user'])
+            ->whereIn('status', self::PUBLIC_STATUSES)
+            ->where('status', $status)
+            ->when($filters['category_id'] ?? null, fn ($q, $v) => $q->where('category_id', $v))
+            ->when($filters['search'] ?? null, fn ($q, $v) => $q->where(function ($sub) use ($v): void {
+                $sub->where('title', 'like', "%{$v}%")
+                    ->orWhere('description', 'like', "%{$v}%")
+                    ->orWhere('purpose', 'like', "%{$v}%");
+            }))
+            ->latest();
+
+        return $query->paginate($perPage);
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
     public function getByUserId(int $userId, array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
+        $perPage = max(1, min($perPage, self::MAX_PER_PAGE));
+
         $query = Campaign::with(['category'])
             ->where('user_id', $userId)
             ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))

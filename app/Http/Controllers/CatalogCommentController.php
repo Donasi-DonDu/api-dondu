@@ -11,6 +11,7 @@ use App\Services\CatalogCommentService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
@@ -34,7 +35,9 @@ class CatalogCommentController extends Controller
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
-            return ResponseHelper::error(null, trans('catalog_comment.list_failed').'. '.$th->getMessage());
+            Log::error('Failed to list catalog comments.', ['exception' => $th]);
+
+            return ResponseHelper::error(null, trans('catalog_comment.list_failed'), 500);
         }
     }
 
@@ -56,7 +59,9 @@ class CatalogCommentController extends Controller
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
-            return ResponseHelper::error(null, trans('catalog_comment.create_failed').'. '.$th->getMessage());
+            Log::error('Failed to create catalog comment.', ['exception' => $th]);
+
+            return ResponseHelper::error(null, trans('catalog_comment.create_failed'), 500);
         }
     }
 
@@ -80,7 +85,9 @@ class CatalogCommentController extends Controller
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
-            return ResponseHelper::error(null, trans('catalog_comment.update_failed').'. '.$th->getMessage());
+            Log::error('Failed to update catalog comment.', ['comment_id' => $id, 'exception' => $th]);
+
+            return ResponseHelper::error(null, trans('catalog_comment.update_failed'), 500);
         }
     }
 
@@ -97,7 +104,9 @@ class CatalogCommentController extends Controller
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
-            return ResponseHelper::error(null, trans('catalog_comment.delete_failed').'. '.$th->getMessage());
+            Log::error('Failed to delete catalog comment.', ['comment_id' => $id, 'exception' => $th]);
+
+            return ResponseHelper::error(null, trans('catalog_comment.delete_failed'), 500);
         }
     }
 }

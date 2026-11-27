@@ -131,5 +131,9 @@ return [
     'end_date_required' => 'Tanggal selesai wajib diisi.',
     'end_date_invalid' => 'Format tanggal selesai tidak valid.',
     'end_date_after_start' => 'Tanggal selesai harus setelah tanggal mulai.',
-    'status_invalid' => 'Status tidak valid. Pilih: draft, menunggu_verifikasi, aktif, selesai, atau ditolak.',
+    'status_invalid' => 'Status tidak valid. Pilih: draft, menunggu_verifikasi, perlu_perbaikan, aktif, selesai, atau ditolak.',
+    'public_status_invalid' => 'Status campaign publik tidak valid. Pilih: aktif atau selesai.',
+    'per_page_integer' => 'Jumlah data per halaman harus berupa angka.',
+    'per_page_min' => 'Jumlah data per halaman minimal 1.',
+    'per_page_max' => 'Jumlah data per halaman maksimal 50.',
 ];

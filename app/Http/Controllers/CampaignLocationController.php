@@ -9,6 +9,7 @@ use App\Http\Resources\LocationResource;
 use App\Services\CampaignLocationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
@@ -31,7 +32,9 @@ class CampaignLocationController extends Controller
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
-            return ResponseHelper::error(null, trans('campaign.location_list_failed').'. '.$th->getMessage(), 500);
+            Log::error('Failed to list campaign locations.', ['campaign_id' => $campaignId, 'exception' => $th]);
+
+            return ResponseHelper::error(null, trans('campaign.location_list_failed'), 500);
         }
     }
 
@@ -54,7 +57,9 @@ class CampaignLocationController extends Controller
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
-            return ResponseHelper::error(null, trans('campaign.location_create_failed').'. '.$th->getMessage(), 500);
+            Log::error('Failed to create campaign location.', ['campaign_id' => $campaignId, 'exception' => $th]);
+
+            return ResponseHelper::error(null, trans('campaign.location_create_failed'), 500);
         }
     }
 
@@ -72,7 +77,9 @@ class CampaignLocationController extends Controller
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
-            return ResponseHelper::error(null, trans('campaign.location_detail_failed').'. '.$th->getMessage(), 500);
+            Log::error('Failed to retrieve campaign location.', ['campaign_id' => $campaignId, 'location_id' => $locationId, 'exception' => $th]);
+
+            return ResponseHelper::error(null, trans('campaign.location_detail_failed'), 500);
         }
     }
 
@@ -95,7 +102,9 @@ class CampaignLocationController extends Controller
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
-            return ResponseHelper::error(null, trans('campaign.location_update_failed').'. '.$th->getMessage(), 500);
+            Log::error('Failed to update campaign location.', ['campaign_id' => $campaignId, 'location_id' => $locationId, 'exception' => $th]);
+
+            return ResponseHelper::error(null, trans('campaign.location_update_failed'), 500);
         }
     }
 
@@ -110,7 +119,9 @@ class CampaignLocationController extends Controller
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
-            return ResponseHelper::error(null, trans('campaign.location_delete_failed').'. '.$th->getMessage(), 500);
+            Log::error('Failed to delete campaign location.', ['campaign_id' => $campaignId, 'location_id' => $locationId, 'exception' => $th]);
+
+            return ResponseHelper::error(null, trans('campaign.location_delete_failed'), 500);
         }
     }
 }

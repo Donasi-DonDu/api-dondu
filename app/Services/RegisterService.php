@@ -9,7 +9,6 @@ use App\Repositories\Contracts\RegistrationTokenInterface;
 use App\Repositories\Contracts\UserInterface;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -46,9 +45,10 @@ class RegisterService
             $email = strtolower(trim($email));
 
             if ($this->userRepo->findByEmail($email)) {
-                throw ValidationException::withMessages([
-                    'email' => trans('auth.email_already_used'),
-                ]);
+                return [
+                    'email' => $email,
+                    'otp_expires_at' => now()->addMinutes(self::OTP_TTL_MINUTES)->toISOString(),
+                ];
             }
 
             $this->ensureResendIsAllowed($email);
@@ -66,10 +66,6 @@ class RegisterService
             // Kirim via Notification system
             Notification::route('mail', $email)
                 ->notify(new RegisterOtpNotification($otp, self::OTP_TTL_MINUTES));
-
-            if (app()->isLocal()) {
-                Log::debug('Registration OTP generated.', ['email' => $email, 'otp' => $otp]);
-            }
 
             return [
                 'email' => $email,

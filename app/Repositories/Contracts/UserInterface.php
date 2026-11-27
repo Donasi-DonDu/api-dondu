@@ -8,6 +8,8 @@ interface UserInterface
 {
     public function create(array $data): User;
 
+    public function findById(int $id): ?User;
+
     public function findByEmail(string $email): ?User;
 
     public function findByGoogleId(string $googleId): ?User;

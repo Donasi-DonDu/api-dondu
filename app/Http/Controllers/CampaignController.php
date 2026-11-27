@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Helpers\ResponseHelper;
+use App\Http\Requests\IndexMyCampaignRequest;
 use App\Http\Requests\StoreCampaignRequest;
 use App\Http\Requests\SubmitCampaignRequest;
 use App\Http\Requests\UpdateCampaignRequest;
@@ -11,6 +12,7 @@ use App\Http\Resources\CampaignResource;
 use App\Services\CampaignService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
@@ -19,11 +21,16 @@ class CampaignController extends Controller
 {
     public function __construct(private readonly CampaignService $campaignService) {}
 
-    public function index(Request $request): JsonResponse
+    public function index(IndexMyCampaignRequest $request): JsonResponse
     {
         try {
-            $filters = $this->getFilters($request);
-            $perPage = (int) $request->input('per_page', 15);
+            $validated = $request->validated();
+            $filters = array_filter([
+                'category_id' => $validated['category_id'] ?? null,
+                'status' => $validated['status'] ?? null,
+                'search' => $validated['search'] ?? null,
+            ], fn (mixed $value): bool => $value !== null && $value !== '');
+            $perPage = (int) ($validated['per_page'] ?? 15);
 
             $campaigns = $this->campaignService->getByUserId((int) $request->user()->id, $filters, $perPage);
 
@@ -36,7 +43,9 @@ class CampaignController extends Controller
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
-            return ResponseHelper::error(null, trans('campaign.list_failed').'. '.$th->getMessage());
+            Log::error('Failed to list user campaigns.', ['exception' => $th]);
+
+            return ResponseHelper::error(null, trans('campaign.list_failed'), 500);
         }
     }
 
@@ -58,7 +67,9 @@ class CampaignController extends Controller
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
-            return ResponseHelper::error(null, trans('campaign.create_failed').'. '.$th->getMessage());
+            Log::error('Failed to create campaign.', ['exception' => $th]);
+
+            return ResponseHelper::error(null, trans('campaign.create_failed'), 500);
         }
     }
 
@@ -76,7 +87,9 @@ class CampaignController extends Controller
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
-            return ResponseHelper::error(null, trans('campaign.detail_failed').'. '.$th->getMessage());
+            Log::error('Failed to retrieve owned campaign.', ['campaign_id' => $id, 'exception' => $th]);
+
+            return ResponseHelper::error(null, trans('campaign.detail_failed'), 500);
         }
     }
 
@@ -94,7 +107,9 @@ class CampaignController extends Controller
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
-            return ResponseHelper::error(null, trans('campaign.preview_failed').'. '.$th->getMessage());
+            Log::error('Failed to retrieve campaign preview.', ['campaign_id' => $id, 'exception' => $th]);
+
+            return ResponseHelper::error(null, trans('campaign.preview_failed'), 500);
         }
     }
 
@@ -114,7 +129,9 @@ class CampaignController extends Controller
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
-            return ResponseHelper::error(null, trans('campaign.update_failed').'. '.$th->getMessage());
+            Log::error('Failed to update campaign.', ['campaign_id' => $id, 'exception' => $th]);
+
+            return ResponseHelper::error(null, trans('campaign.update_failed'), 500);
         }
     }
 
@@ -132,7 +149,9 @@ class CampaignController extends Controller
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
-            return ResponseHelper::error(null, trans('campaign.submit_failed').'. '.$th->getMessage(), 500);
+            Log::error('Failed to submit campaign.', ['campaign_id' => $id, 'exception' => $th]);
+
+            return ResponseHelper::error(null, trans('campaign.submit_failed'), 500);
         }
     }
 
@@ -150,19 +169,9 @@ class CampaignController extends Controller
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
-            return ResponseHelper::error(null, trans('campaign.delete_failed').'. '.$th->getMessage());
-        }
-    }
+            Log::error('Failed to delete campaign.', ['campaign_id' => $id, 'exception' => $th]);
 
-    /**
-     * @return array<string, mixed>
-     */
-    private function getFilters(Request $request): array
-    {
-        return array_filter([
-            'category_id' => $request->input('category_id'),
-            'status' => $request->input('status'),
-            'search' => $request->input('search'),
-        ]);
+            return ResponseHelper::error(null, trans('campaign.delete_failed'), 500);
+        }
     }
 }

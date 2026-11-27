@@ -8,6 +8,7 @@ use App\Http\Requests\RegisterVerifyOtpRequest;
 use App\Http\Resources\RegisterVerifyOtpResource;
 use App\Services\RegisterService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
@@ -35,7 +36,9 @@ class RegisterVerifyOtpController extends Controller
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
-            return ResponseHelper::error(null, trans('auth.register_failed').'. '.$th->getMessage());
+            Log::error('Registration OTP verification failed with unexpected error.', ['exception' => $th]);
+
+            return ResponseHelper::error(null, trans('auth.register_failed'), 500);
         }
     }
 }

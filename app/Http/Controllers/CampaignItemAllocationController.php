@@ -9,6 +9,7 @@ use App\Http\Resources\ItemDonationLocationResource;
 use App\Services\CampaignLocationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
@@ -31,7 +32,9 @@ class CampaignItemAllocationController extends Controller
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
-            return ResponseHelper::error(null, trans('campaign.allocation_list_failed').'. '.$th->getMessage(), 500);
+            Log::error('Failed to list item allocations.', ['campaign_id' => $campaignId, 'location_id' => $locationId, 'exception' => $th]);
+
+            return ResponseHelper::error(null, trans('campaign.allocation_list_failed'), 500);
         }
     }
 
@@ -55,7 +58,9 @@ class CampaignItemAllocationController extends Controller
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
-            return ResponseHelper::error(null, trans('campaign.allocation_save_failed').'. '.$th->getMessage(), 500);
+            Log::error('Failed to save item allocation.', ['campaign_id' => $campaignId, 'location_id' => $locationId, 'exception' => $th]);
+
+            return ResponseHelper::error(null, trans('campaign.allocation_save_failed'), 500);
         }
     }
 
@@ -79,7 +84,9 @@ class CampaignItemAllocationController extends Controller
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
-            return ResponseHelper::error(null, trans('campaign.allocation_update_failed').'. '.$th->getMessage(), 500);
+            Log::error('Failed to update item allocation.', ['campaign_id' => $campaignId, 'location_id' => $locationId, 'allocation_id' => $allocationId, 'exception' => $th]);
+
+            return ResponseHelper::error(null, trans('campaign.allocation_update_failed'), 500);
         }
     }
 
@@ -99,7 +106,9 @@ class CampaignItemAllocationController extends Controller
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
-            return ResponseHelper::error(null, trans('campaign.allocation_delete_failed').'. '.$th->getMessage(), 500);
+            Log::error('Failed to delete item allocation.', ['campaign_id' => $campaignId, 'location_id' => $locationId, 'allocation_id' => $allocationId, 'exception' => $th]);
+
+            return ResponseHelper::error(null, trans('campaign.allocation_delete_failed'), 500);
         }
     }
 }

@@ -8,6 +8,7 @@ use App\Http\Requests\RegisterRequest;
 use App\Http\Resources\RegisterResource;
 use App\Services\RegisterService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
@@ -31,7 +32,9 @@ class RegisterController extends Controller
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
-            return ResponseHelper::error(null, trans('auth.register_failed').'. '.$th->getMessage());
+            Log::error('User registration failed with unexpected error.', ['exception' => $th]);
+
+            return ResponseHelper::error(null, trans('auth.register_failed'), 500);
         }
     }
 }
