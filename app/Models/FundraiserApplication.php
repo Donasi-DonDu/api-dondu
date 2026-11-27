@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\FundraiserStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -29,6 +30,7 @@ class FundraiserApplication extends Model
         return [
             'agreed_terms' => 'boolean',
             'reviewed_at' => 'datetime',
+            'status' => FundraiserStatus::class,
         ];
     }
 

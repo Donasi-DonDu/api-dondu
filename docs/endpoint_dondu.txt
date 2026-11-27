@@ -1,0 +1,260 @@
+# Daftar Endpoint API DonDu
+
+Base URL: `/api`
+
+Gunakan `Authorization: Bearer {token}` pada endpoint bertanda **Auth**. Endpoint **Admin** juga membutuhkan role `admin`. Seluruh response mengikuti envelope `{ "meta", "data", "success" }` (jika ada paginasi, `meta.pagination` memuat `current_page`, `per_page`, `total`, `last_page`; untuk error `422`, `meta.errors` memuat detail validasi).
+
+## Auth
+
+| Method | Endpoint | Akses |
+|---|---|---|
+| POST | `/register/send-otp` | Publik |
+| POST | `/register/resend-otp` | Publik |
+| POST | `/register/verify-otp` | Publik |
+| POST | `/register` | Publik; membutuhkan `registration_token` |
+| POST | `/login` | Publik |
+| GET | `/auth/google/redirect` | Publik |
+| GET | `/auth/google/callback` | Publik/callback Google |
+| POST | `/auth/google/exchange` | Publik; tukar Google token |
+| POST | `/logout` | Auth |
+| POST | `/forgot-password` | Publik |
+| POST | `/forgot-password/resend-otp` | Publik |
+| POST | `/forgot-password/verify-otp` | Publik |
+| POST | `/reset-password` | Publik |
+
+## Campaign Publik & Master Data
+
+| Method | Endpoint | Keterangan |
+|---|---|---|
+| GET | `/campaigns` | Daftar campaign aktif; query: `category_id`, `status`, `search`, `per_page` |
+| GET | `/campaigns/{id}` | Detail campaign publik (menggunakan `id`, tanpa `slug`) |
+
+> Catatan: Endpoint `GET /landing` telah dihapus.
+
+## Profile, Upload, & Q&A
+
+| Method | Endpoint | Akses |
+|---|---|---|
+| GET | `/profile` | Auth |
+| PUT | `/profile` | Auth |
+| POST | `/uploads` | Auth; upload file (`type`: `ktp` privat, `poster`, `item_image`, `usage_report`, `transfer_proof`) |
+| POST | `/campaigns/{id}/questions` | Auth; ajukan pertanyaan Q&A (`campaign_questions`) |
+
+> Catatan: Endpoint `/comments` telah dihapus dan digantikan oleh fitur Q&A `campaign_questions`.
+
+## Verifikasi Penggalang Dana
+
+| Method | Endpoint | Keterangan |
+|---|---|---|
+| GET | `/fundraiser-verification/status` | Auth; status pengajuan sendiri |
+| POST | `/fundraiser-verification` | Auth; ajukan verifikasi KYC (mengirim path KTP privat hasil `POST /uploads`) |
+
+## Campaign Milik User
+
+Semua endpoint di bagian ini membutuhkan Auth dan status penggalang dana `approved`.
+
+| Method | Endpoint | Keterangan |
+|---|---|---|
+| GET | `/my-campaigns` | Daftar campaign sendiri |
+| POST | `/my-campaigns` | Buat campaign |
+| GET | `/my-campaigns/{id}` | Detail campaign sendiri |
+| PUT | `/my-campaigns/{id}` | Ubah campaign |
+| DELETE | `/my-campaigns/{id}` | Hapus campaign |
+| GET | `/my-campaigns/{id}/preview` | Preview campaign |
+| POST | `/my-campaigns/{id}/submit` | Ajukan campaign untuk review |
+
+### Item Donasi Barang
+
+| Method | Endpoint |
+|---|---|
+| GET | `/my-campaigns/{campaignId}/items` |
+| POST | `/my-campaigns/{campaignId}/items` |
+| GET | `/my-campaigns/{campaignId}/items/{itemId}` |
+| PUT | `/my-campaigns/{campaignId}/items/{itemId}` |
+| DELETE | `/my-campaigns/{campaignId}/items/{itemId}` |
+
+### Lokasi Penyerahan Barang
+
+| Method | Endpoint |
+|---|---|
+| GET | `/my-campaigns/{campaignId}/locations` |
+| POST | `/my-campaigns/{campaignId}/locations` |
+| GET | `/my-campaigns/{campaignId}/locations/{locationId}` |
+| PUT | `/my-campaigns/{campaignId}/locations/{locationId}` |
+| DELETE | `/my-campaigns/{campaignId}/locations/{locationId}` |
+
+### Alokasi Item ke Lokasi (`item_donation_locations` / ERD `DIALOKASIKAN_KE`)
+
+| Method | Endpoint |
+|---|---|
+| GET | `/my-campaigns/{campaignId}/locations/{locationId}/allocations` |
+| POST | `/my-campaigns/{campaignId}/locations/{locationId}/allocations` |
+| PUT | `/my-campaigns/{campaignId}/locations/{locationId}/allocations/{allocationId}` |
+| DELETE | `/my-campaigns/{campaignId}/locations/{locationId}/allocations/{allocationId}` |
+
+## Admin
+
+Semua endpoint di bagian ini membutuhkan Auth dengan role `admin`.
+
+| Method | Endpoint | Keterangan |
+|---|---|---|
+| GET | `/admin/dashboard` | Metrik platform dan antrean verifikasi |
+| GET | `/admin/fundraiser-verifications` | Daftar pengajuan; query: `per_page` |
+| GET | `/admin/fundraiser-verifications/{id}` | Detail pengajuan |
+| GET | `/admin/fundraiser-verifications/{id}/ktp` | Streaming file KTP dari storage privat |
+| POST | `/admin/fundraiser-verifications/{id}/approve` | Setujui pengajuan |
+| POST | `/admin/fundraiser-verifications/{id}/reject` | Tolak pengajuan |
+| POST | `/admin/fundraiser-verifications/{id}/revision` | Kembalikan pengajuan untuk perbaikan |
+| GET | `/admin/campaigns` | Daftar campaign untuk review; query: `status`, `per_page` |
+| GET | `/admin/campaigns/{id}` | Detail campaign |
+| POST | `/admin/campaigns/{id}/approve` | Setujui campaign |
+| POST | `/admin/campaigns/{id}/reject` | Tolak campaign |
+| POST | `/admin/campaigns/{id}/revision` | Kembalikan untuk perbaikan |
+
+Catatan: endpoint review admin menerima body opsional `{ "admin_notes": "Catatan review" }`.
+
+## Contoh Request & Response
+
+Semua response sukses dan error memakai bentuk berikut; isi `data` menyesuaikan endpoint:
+
+```json
+{
+    "meta": {
+        "code": 200,
+        "status": "success",
+        "message": "Berhasil"
+    },
+    "data": {},
+    "success": true
+}
+```
+
+Contoh response error validasi (`422`, field `errors` di dalam `meta` hanya disertakan untuk `422`):
+
+```json
+{
+    "meta": {
+        "code": 422,
+        "status": "error",
+        "message": "Validasi gagal",
+        "errors": {}
+    },
+    "data": null,
+    "success": false
+}
+```
+
+### Registrasi
+
+`POST /register/send-otp`
+
+```json
+{ "email": "user@example.com" }
+```
+
+`POST /register/verify-otp`
+
+```json
+{ "email": "user@example.com", "otp": "123456" }
+```
+
+Response `data`: `{ "email": "user@example.com", "registration_token": "...", "expires_at": "..." }`.
+
+`POST /register`
+
+```json
+{
+    "registration_token": "...",
+    "name": "Ahmad Coba",
+    "phone": "+628123456789",
+    "password": "password123",
+    "password_confirmation": "password123",
+    "terms": true
+}
+```
+
+Response `201`: `data` berisi `id`, `name`, `email`, `phone`, dan `role`.
+
+### Login & Google
+
+`POST /login`
+
+```json
+{ "email": "user@example.com", "password": "password123" }
+```
+
+Response `data`: `id`, `name`, `email`, `role`, `is_fundraiser`, dan `token`.
+
+`GET /auth/google/redirect` mengarahkan user ke Google. Setelah callback, backend mengarahkan ke frontend dengan query `code` atau `error`.
+
+`POST /auth/google/exchange`
+
+```json
+{ "code": "google_exchange_code" }
+```
+
+### Lupa Password
+
+`POST /forgot-password` dan `POST /forgot-password/resend-otp` menerima `{ "email": "user@example.com" }`.
+
+`POST /forgot-password/verify-otp` menerima `{ "email": "user@example.com", "otp": "123456" }` dan mengembalikan `reset_token`.
+
+`POST /reset-password` menerima `email`, `reset_token`, `password`, dan `password_confirmation`.
+
+### Campaign, profil, dan upload
+
+`POST /my-campaigns`
+
+```json
+{
+    "category_id": 1,
+    "title": "Bantu Korban Bencana",
+    "description": "Deskripsi campaign",
+    "donation_type": "money",
+    "target_amount": 10000000,
+    "start_date": "2026-12-01",
+    "end_date": "2026-12-31"
+}
+```
+
+`POST /uploads` (`multipart/form-data`) menerima `file` dan `type` (`ktp`, `poster`, `item_image`, `usage_report`, `transfer_proof`), mengembalikan `{ "path": "...", "url": "..." }`.
+
+`PUT /profile` menerima `name`, `phone`, dan `address` sesuai field yang ingin diubah.
+
+### Fundraiser, item, lokasi, dan alokasi
+
+`POST /fundraiser-verification`
+
+```json
+{ "ktp_number": "317xxxxxxxxxxxxx", "ktp_image_url": "private/kyc/ktp-123.jpg" }
+```
+
+`POST /my-campaigns/{campaignId}/items`
+
+```json
+{ "item_name": "Beras", "total_quantity": 100, "unit": "kg", "condition": "new" }
+```
+
+`POST /my-campaigns/{campaignId}/locations`
+
+```json
+{
+    "name": "Gudang DonDu",
+    "address": "Jl. Contoh No. 1",
+    "operational_hours": "Senin-Sabtu 08:00-17:00",
+    "pic_name": "Budi",
+    "pic_phone": "+628123456789"
+}
+```
+
+`POST /my-campaigns/{campaignId}/locations/{locationId}/allocations`
+
+```json
+{ "item_donation_id": 1, "allocated_quantity": 20, "status": "waiting_delivery" }
+```
+
+### Admin
+
+`POST /admin/campaigns/{id}/approve`, `/reject`, dan `/revision` menerima `{ "admin_notes": "Catatan review campaign" }`.
+
+`POST /admin/fundraiser-verifications/{id}/approve`, `/reject`, dan `/revision` menerima `{ "admin_notes": "Catatan pemeriksaan" }`.

@@ -2,7 +2,6 @@
 
 namespace Database\Factories;
 
-use App\Models\Campaign;
 use App\Models\Location;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -21,7 +20,7 @@ class LocationFactory extends Factory
     public function definition(): array
     {
         return [
-            'campaign_id' => Campaign::factory(),
+            'campaign_id' => null,
             'name' => 'Posko '.fake()->city(),
             'address' => fake()->address(),
             'city' => fake()->city(),

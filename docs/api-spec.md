@@ -1,0 +1,168 @@
+# API Specification DonDu
+
+Spesifikasi ringkas REST API DonDu. API melayani donasi uang dan barang, verifikasi fundraiser, pencairan, transparansi, Q&A, serta administrasi platform.
+
+## Informasi umum
+
+| Item | Nilai |
+|---|---|
+| Base URL acuan | `/api` |
+| Format | `application/json` |
+| Upload | `POST /api/uploads` (`multipart/form-data`) untuk KTP (privat), poster, foto barang, bukti transfer, dan laporan |
+| Authentication | Laravel Sanctum Personal Access Token (`Bearer {token}`) |
+| Role | `user`, `admin` |
+| Stack | Laravel 12, PHP 8.3, PostgreSQL (Supabase) / MySQL |
+
+Response sukses maupun error mengikuti envelope `meta`, `data`, dan `success`.
+
+1. **Response sukses** (jika ada paginasi, `pagination` berisi `current_page`, `per_page`, `total`, `last_page` di dalam `meta`):
+
+```json
+{
+  "meta": {
+    "code": 200,
+    "status": "success",
+    "message": "Pesan sukses",
+    "pagination": {
+      "current_page": 1,
+      "per_page": 15,
+      "total": 50,
+      "last_page": 4
+    }
+  },
+  "data": {},
+  "success": true
+}
+```
+
+2. **Response error (`400`, `401`, `403`, `404`, `422`, `500`)** (`errors` di dalam `meta` hanya disertakan untuk error validasi `422`):
+
+```json
+{
+  "meta": {
+    "code": 422,
+    "status": "error",
+    "message": "Pesan error",
+    "errors": {}
+  },
+  "data": null,
+  "success": false
+}
+```
+
+## Status enum (English `snake_case`)
+
+| Domain | Nilai |
+|---|---|
+| Account status | `active`, `inactive`, `under_review` |
+| Fundraiser status | `none`, `pending_verification`, `revision_needed`, `approved`, `rejected` |
+| Campaign status | `draft`, `pending_verification`, `revision_needed`, `active`, `completed`, `rejected` |
+| Donation type | `money`, `item`, `both` |
+| Item category type | `food`, `goods` |
+| Money donation | `pending`, `paid`, `failed`, `expired` |
+| Item donation / allocation | `scheduled`, `waiting_delivery`, `received`, `cancelled`, `in_distribution`, `distributed` |
+| Item claim | `pending_approval`, `approved`, `picked_up`, `rejected` |
+| Withdrawal | `pending`, `disbursed`, `rejected` |
+| Usage report type | `money`, `item` |
+
+## Modul API
+
+### Publik, autentikasi, dan eksplorasi
+
+- `POST /register/send-otp`, `POST /register/resend-otp`, `POST /register/verify-otp`, `POST /register` alur registrasi berbasis OTP & `registration_token`.
+- `POST /login` mengembalikan identitas user, status fundraiser, dan token Sanctum.
+- `GET /auth/google/redirect`, `GET /auth/google/callback`, `POST /auth/google/exchange` autentikasi Google OAuth.
+- `POST /forgot-password`, `POST /forgot-password/resend-otp`, `POST /forgot-password/verify-otp`, `POST /reset-password` alur reset kata sandi.
+- `POST /logout` mencabut token aktif.
+- `GET /master-data` mengambil data master (kategori campaign, kategori barang, dan lokasi posko aktif). *(Endpoint `GET /landing` telah dihapus).*
+- `GET /campaigns` menampilkan campaign `active` dengan pencarian, kategori, dan jenis donasi (`campaigns` menyimpan `donor_count`, tanpa `slug`).
+- `GET /campaigns/{id}` menampilkan detail campaign, fundraiser, kebutuhan item (`campaign_item_requirements`), lokasi drop-off (`campaign_locations`), transparansi, dan Q&A (`campaign_questions`).
+
+### Akun, upload, bookmark, dan Q&A
+
+- `GET/PUT /profile` membaca atau memperbarui profil dan pengaturan keamanan.
+- `POST /uploads` mengunggah file dengan parameter `type` (`ktp` disimpan di disk privat `local`, sedangkan `poster`, `item_image`, `usage_report`, `transfer_proof` di disk publik).
+- `GET/POST /bookmarks` membaca atau toggle bookmark campaign.
+- `POST /campaigns/{id}/questions` mengirim pertanyaan publik pada campaign (`campaign_questions`). *(Fitur `/comments` telah dihapus dan digantikan oleh Q&A `campaign_questions`).*
+
+### Donasi uang
+
+- `POST /money-donations` membuat transaksi dengan `campaign_id`, `amount`, `payment_method`, `is_anonymous`, dan `message` (mengembalikan `transaction_code`, `payment_code`, `payment_url`, dan `expired_at`).
+- `GET /money-donations/history` mengambil riwayat transaksi user.
+- `POST /webhooks/payment-gateway` menerima callback atau mock callback dengan header `X-Callback-Token`.
+
+Pada MVP, webhook dapat menggunakan payload simulasi. Callback yang valid mencatat `payment_logs`, mengubah `payment_status` menjadi `paid`, dan menambah `collected_amount` serta `donor_count` pada campaign secara atomik; transaksi gagal atau kedaluwarsa tidak menambah saldo campaign.
+
+### Donasi barang
+
+- `POST /item-donations` mencatat donasi barang berdasarkan `requirement_id`, kondisi, jumlah, foto, `metadata`, alokasi lokasi (`item_donation_locations` / relasi ERD `DIALOKASIKAN_KE`), dan jadwal antar (`dropoff_schedule` opsional/nullable), serta menghasilkan `donation_code`.
+- `GET /item-donations/history` mengambil riwayat donasi barang dan status penerimaan.
+- `POST /item-claims` mengajukan klaim barang.
+- `GET /item-claims/my` mengambil riwayat klaim user.
+
+### Fundraiser
+
+- `POST/GET /fundraiser-verification` dan `/fundraiser-verification/status` mengajukan (mengirim path KTP privat hasil `POST /uploads`) atau membaca status verifikasi KYC.
+- `GET/POST /my-campaigns` membaca dan membuat campaign milik fundraiser terverifikasi (`approved`).
+- `GET/PUT/DELETE /my-campaigns/{id}`, `GET /my-campaigns/{id}/preview`, `POST /my-campaigns/{id}/submit` mengelola, mem-preview, merevisi, dan mengajukan campaign.
+- `GET/POST/PUT/DELETE /my-campaigns/{campaignId}/items`, `/locations`, dan `/locations/{locationId}/allocations` mengelola item, lokasi penyerahan, dan alokasi.
+- `GET /fundraiser/campaigns/{id}/donations` memonitor donasi uang dan progress item.
+- `PUT /fundraiser/questions/{id}/answer` menjawab pertanyaan `campaign_questions`.
+- `PUT /fundraiser/item-allocations/{id}/receive` mengonfirmasi penerimaan barang.
+- `PUT /fundraiser/item-claims/{id}/verify` memverifikasi klaim penerima manfaat.
+- `POST/GET /fundraiser/withdrawals` mengajukan dan membaca pencairan dana.
+- `POST /fundraiser/campaigns/{id}/usage-reports` mengunggah laporan penggunaan dana (`money`) atau laporan penerimaan/penyaluran barang (`item`, dengan `amount_used` dan `receipt_image_url` bersifat `nullable`).
+
+### Admin
+
+- `GET /admin/dashboard` mengambil metrik pengguna, fundraiser, campaign, donasi, dan antrean verifikasi.
+- `GET/PUT /admin/users` dan `/admin/users/{id}/status` mengelola akun.
+- `GET /admin/fundraiser-verifications`, `GET /admin/fundraiser-verifications/{id}`, `GET /admin/fundraiser-verifications/{id}/ktp` (streaming gambar KTP dari storage privat), `POST /admin/fundraiser-verifications/{id}/approve`, `POST /admin/fundraiser-verifications/{id}/reject`, dan `POST /admin/fundraiser-verifications/{id}/revision` memproses verifikasi fundraiser.
+- `GET /admin/campaigns`, `GET /admin/campaigns/{id}`, `POST /admin/campaigns/{id}/approve`, `POST /admin/campaigns/{id}/reject`, `POST /admin/campaigns/{id}/revision` memoderasi campaign.
+- `POST/PUT/DELETE /admin/campaign-categories`, `/admin/item-categories`, dan `/admin/locations` mengelola master data.
+- `GET /admin/money-donations` dan `/admin/item-donations` memonitor transaksi.
+- `GET/PUT /admin/withdrawals` dan `/{id}/verify` memproses pencairan.
+- `GET /admin/monitoring` dan `/admin/payment-logs` mengaudit transparansi dan pembayaran.
+- `GET/POST /admin/notifications` mengelola notifikasi (`notifications`).
+- `GET/PUT /admin/settings` membaca dan memperbarui konfigurasi platform (`settings`).
+
+## Contoh kontrak inti
+
+### Membuat donasi uang
+
+```json
+{
+  "campaign_id": 5,
+  "amount": 150000,
+  "payment_method": "QRIS",
+  "is_anonymous": false,
+  "message": "Semoga membantu"
+}
+```
+
+Response mengembalikan `transaction_code`, `payment_code`, `payment_status: "pending"`, `payment_url`, dan `expired_at`.
+
+### Webhook pembayaran
+
+```json
+{
+  "transaction_code": "DONDU-20261113-0088",
+  "gateway_reference": "SIM-9981726354",
+  "transaction_status": "settlement",
+  "gross_amount": 150000,
+  "payment_type": "qris",
+  "settlement_time": "2026-11-13T08:34:10Z"
+}
+```
+
+### Campaign dengan kebutuhan barang
+
+Campaign dapat mempunyai `donation_type` `money`, `item`, atau `both`, serta daftar `item_requirements` (`campaign_item_requirements`) berisi kategori, nama, spesifikasi, kondisi yang diterima, unit, dan `target_quantity`. Campaign donasi barang juga dapat memilih lokasi master atau membuat lokasi baru melalui `campaign_locations`.
+
+## Kode HTTP
+
+Kode utama yang digunakan adalah `200`, `201`, `400`, `401`, `403`, `404`, `422`, dan `500`. Endpoint webhook menggunakan `401` untuk signature tidak valid dan `404` jika transaksi tidak ditemukan.
+
+## Pemetaan kebutuhan
+
+Katalog endpoint implementasi yang lebih rinci tersedia di [endpoint_dondu.txt](./endpoint_dondu.txt).

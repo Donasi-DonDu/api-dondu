@@ -28,7 +28,7 @@ class CampaignItemDonationController extends Controller
                 trans('campaign.item_list_success')
             );
         } catch (ValidationException $e) {
-            return ResponseHelper::error(null, $e->getMessage(), 422);
+            return ResponseHelper::error(null, $e->getMessage(), 422, $e->errors());
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
@@ -53,7 +53,7 @@ class CampaignItemDonationController extends Controller
                 201
             );
         } catch (ValidationException $e) {
-            return ResponseHelper::error(null, $e->getMessage(), 422);
+            return ResponseHelper::error(null, $e->getMessage(), 422, $e->errors());
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
@@ -73,7 +73,7 @@ class CampaignItemDonationController extends Controller
                 trans('campaign.item_detail_success')
             );
         } catch (ValidationException $e) {
-            return ResponseHelper::error(null, $e->getMessage(), 422);
+            return ResponseHelper::error(null, $e->getMessage(), 422, $e->errors());
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
@@ -98,7 +98,7 @@ class CampaignItemDonationController extends Controller
                 trans('campaign.item_updated')
             );
         } catch (ValidationException $e) {
-            return ResponseHelper::error(null, $e->getMessage(), 422);
+            return ResponseHelper::error(null, $e->getMessage(), 422, $e->errors());
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
@@ -115,7 +115,7 @@ class CampaignItemDonationController extends Controller
 
             return ResponseHelper::success(null, trans('campaign.item_deleted'));
         } catch (ValidationException $e) {
-            return ResponseHelper::error(null, $e->getMessage(), 422);
+            return ResponseHelper::error(null, $e->getMessage(), 422, $e->errors());
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {

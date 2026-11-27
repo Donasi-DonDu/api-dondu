@@ -2,7 +2,9 @@
 
 namespace Database\Factories;
 
+use App\Enums\FundraiserStatus;
 use App\Models\FundraiserApplication;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -20,14 +22,14 @@ class FundraiserApplicationFactory extends Factory
     public function definition(): array
     {
         return [
-            'user_id' => \App\Models\User::factory(),
+            'user_id' => User::factory(),
             'ktp_number' => fake()->numerify('################'),
             'ktp_image_url' => fake()->imageUrl(),
             'bank_name' => fake()->company(),
             'bank_account_number' => fake()->numerify('############'),
             'bank_account_name' => fake()->name(),
             'agreed_terms' => true,
-            'status' => 'menunggu_verifikasi',
+            'status' => FundraiserStatus::PENDING_VERIFICATION,
             'admin_notes' => null,
             'reviewed_at' => null,
         ];
@@ -39,7 +41,7 @@ class FundraiserApplicationFactory extends Factory
     public function approved(): static
     {
         return $this->state(fn (array $attributes) => [
-            'status' => 'approved',
+            'status' => FundraiserStatus::APPROVED,
             'reviewed_at' => now(),
         ]);
     }
@@ -50,7 +52,18 @@ class FundraiserApplicationFactory extends Factory
     public function rejected(): static
     {
         return $this->state(fn (array $attributes) => [
-            'status' => 'ditolak',
+            'status' => FundraiserStatus::REJECTED,
+            'reviewed_at' => now(),
+        ]);
+    }
+
+    /**
+     * Indicate that the application needs revision.
+     */
+    public function revisionNeeded(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'status' => FundraiserStatus::REVISION_NEEDED,
             'reviewed_at' => now(),
         ]);
     }

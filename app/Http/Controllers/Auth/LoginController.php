@@ -31,7 +31,7 @@ class LoginController extends Controller
 
             return ResponseHelper::success($data, trans('auth.success'));
         } catch (ValidationException $e) {
-            return ResponseHelper::error(null, $e->getMessage(), 422);
+            return ResponseHelper::error(null, $e->getMessage(), 422, $e->errors());
         } catch (AuthenticationException $e) {
             return ResponseHelper::error(null, $e->getMessage() ?: trans('auth.failed'), 401);
         } catch (HttpExceptionInterface $e) {

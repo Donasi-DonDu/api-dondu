@@ -28,7 +28,7 @@ class CampaignItemAllocationController extends Controller
                 trans('campaign.allocation_list_success')
             );
         } catch (ValidationException $e) {
-            return ResponseHelper::error(null, $e->getMessage(), 422);
+            return ResponseHelper::error(null, $e->getMessage(), 422, $e->errors());
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
@@ -54,7 +54,7 @@ class CampaignItemAllocationController extends Controller
                 201
             );
         } catch (ValidationException $e) {
-            return ResponseHelper::error(null, $e->getMessage(), 422);
+            return ResponseHelper::error(null, $e->getMessage(), 422, $e->errors());
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
@@ -80,7 +80,7 @@ class CampaignItemAllocationController extends Controller
                 trans('campaign.allocation_updated')
             );
         } catch (ValidationException $e) {
-            return ResponseHelper::error(null, $e->getMessage(), 422);
+            return ResponseHelper::error(null, $e->getMessage(), 422, $e->errors());
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
@@ -102,7 +102,7 @@ class CampaignItemAllocationController extends Controller
 
             return ResponseHelper::success(null, trans('campaign.allocation_deleted'));
         } catch (ValidationException $e) {
-            return ResponseHelper::error(null, $e->getMessage(), 422);
+            return ResponseHelper::error(null, $e->getMessage(), 422, $e->errors());
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {

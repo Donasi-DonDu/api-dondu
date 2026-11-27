@@ -3,13 +3,16 @@
 namespace App\Services;
 
 use App\Contracts\TransactionManagerInterface;
+use App\Enums\CampaignStatus;
+use App\Enums\DonationType;
 use App\Models\Campaign;
 use App\Repositories\Contracts\CampaignInterface;
 use App\Repositories\Contracts\ItemDonationInterface;
 use App\Repositories\Contracts\LocationInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class CampaignService
 {
@@ -27,10 +30,10 @@ class CampaignService
     public function create(array $data): array
     {
         return $this->transactionManager->run(function () use ($data): array {
-            $data['slug'] = $this->generateUniqueSlug($data['title']);
             $data['target_amount'] ??= 0;
             $data['collected_amount'] = 0;
-            $data['status'] = 'draft';
+            $data['donor_count'] = 0;
+            $data['status'] = CampaignStatus::DRAFT->value;
 
             $campaign = $this->campaignRepo->create($data);
 
@@ -89,27 +92,11 @@ class CampaignService
     /**
      * @return array{campaign: Campaign}
      */
-    public function findBySlug(string $slug): array
+    public function findPublicById(int $id): array
     {
-        $campaign = $this->campaignRepo->findBySlug($slug);
+        $campaign = $this->campaignRepo->findById($id);
 
-        if (! $campaign) {
-            throw ValidationException::withMessages([
-                'campaign' => trans('campaign.not_found'),
-            ]);
-        }
-
-        return ['campaign' => $campaign];
-    }
-
-    /**
-     * @return array{campaign: Campaign}
-     */
-    public function findPublicBySlug(string $slug): array
-    {
-        $campaign = $this->campaignRepo->findBySlug($slug);
-
-        if (! $campaign || ! in_array($campaign->status, ['aktif', 'selesai'], true)) {
+        if (! $campaign || ! in_array($campaign->status, [CampaignStatus::ACTIVE, CampaignStatus::COMPLETED], true)) {
             throw ValidationException::withMessages([
                 'campaign' => trans('campaign.not_found'),
             ]);
@@ -127,14 +114,16 @@ class CampaignService
         return $this->transactionManager->run(function () use ($id, $data, $userId): array {
             $campaign = $this->findOwnedCampaign($id, $userId);
 
-            unset($data['status']);
-
-            if ($campaign->status === 'perlu_perbaikan') {
-                $data['status'] = 'draft';
+            if (! in_array($campaign->status, [CampaignStatus::DRAFT->value, CampaignStatus::REVISION_NEEDED->value], true)) {
+                throw ValidationException::withMessages([
+                    'campaign' => trans('campaign.status_not_editable'),
+                ]);
             }
 
-            if (isset($data['title']) && $data['title'] !== $campaign->title) {
-                $data['slug'] = $this->generateUniqueSlug($data['title'], $id);
+            unset($data['status']);
+
+            if ($campaign->status === CampaignStatus::REVISION_NEEDED) {
+                $data['status'] = CampaignStatus::DRAFT->value;
             }
 
             $campaign = $this->campaignRepo->update($campaign, $data);
@@ -151,13 +140,13 @@ class CampaignService
         return $this->transactionManager->run(function () use ($id, $userId): array {
             $campaign = $this->findOwnedCampaign($id, $userId);
 
-            if (! in_array($campaign->status, ['draft', 'ditolak', 'perlu_perbaikan'], true)) {
+            if (! in_array($campaign->status, [CampaignStatus::DRAFT->value, CampaignStatus::REJECTED->value, CampaignStatus::REVISION_NEEDED->value], true)) {
                 throw ValidationException::withMessages([
                     'campaign' => trans('campaign.not_submittable'),
                 ]);
             }
 
-            if (in_array($campaign->donation_type, ['barang', 'keduanya'], true)) {
+            if (in_array($campaign->donation_type, [DonationType::ITEM, DonationType::BOTH], true)) {
                 if ($this->itemDonationRepo->countByCampaignId($campaign->id) === 0) {
                     throw ValidationException::withMessages([
                         'items' => trans('campaign.items_required_before_submit'),
@@ -172,7 +161,7 @@ class CampaignService
             }
 
             return ['campaign' => $this->campaignRepo->update($campaign, [
-                'status' => 'menunggu_verifikasi',
+                'status' => CampaignStatus::PENDING_VERIFICATION->value,
                 'admin_notes' => null,
                 'reviewed_at' => null,
             ])];
@@ -184,7 +173,7 @@ class CampaignService
      */
     public function review(int $id, string $status, ?string $adminNotes = null): array
     {
-        if (! in_array($status, ['aktif', 'ditolak', 'perlu_perbaikan'], true)) {
+        if (! in_array($status, [CampaignStatus::ACTIVE->value, CampaignStatus::REJECTED->value, CampaignStatus::REVISION_NEEDED->value], true)) {
             throw ValidationException::withMessages([
                 'status' => trans('campaign.status_invalid'),
             ]);
@@ -193,13 +182,13 @@ class CampaignService
         return $this->transactionManager->run(function () use ($id, $status, $adminNotes): array {
             $campaign = $this->findById($id)['campaign'];
 
-            if ($campaign->status !== 'menunggu_verifikasi') {
+            if ($campaign->status !== CampaignStatus::PENDING_VERIFICATION->value) {
                 throw ValidationException::withMessages([
                     'campaign' => trans('campaign.not_pending'),
                 ]);
             }
 
-            if ($status === 'aktif') {
+            if ($status === CampaignStatus::ACTIVE->value) {
                 $this->itemDonationRepo->markVerifiedByCampaignId($campaign->id);
             }
 
@@ -215,6 +204,12 @@ class CampaignService
         return $this->transactionManager->run(function () use ($id, $userId): array {
             $campaign = $this->findOwnedCampaign($id, $userId);
 
+            if ($campaign->status !== CampaignStatus::DRAFT->value) {
+                throw ValidationException::withMessages([
+                    'campaign' => trans('campaign.only_draft_deletable'),
+                ]);
+            }
+
             $this->campaignRepo->delete($campaign);
 
             return ['message' => trans('campaign.deleted')];
@@ -226,31 +221,13 @@ class CampaignService
         $campaign = $this->campaignRepo->findById($id);
 
         if (! $campaign) {
-            throw ValidationException::withMessages([
-                'campaign' => trans('campaign.not_found'),
-            ]);
+            throw new NotFoundHttpException(trans('campaign.not_found'));
         }
 
         if ($campaign->user_id !== $userId) {
-            throw ValidationException::withMessages([
-                'campaign' => trans('campaign.unauthorized'),
-            ]);
+            throw new AccessDeniedHttpException(trans('campaign.unauthorized'));
         }
 
         return $campaign;
-    }
-
-    private function generateUniqueSlug(string $title, ?int $ignoreId = null): string
-    {
-        $baseSlug = Str::slug($title);
-        $slug = $baseSlug;
-        $counter = 1;
-
-        while (($existing = $this->campaignRepo->findBySlug($slug)) && ($ignoreId === null || $existing->id !== $ignoreId)) {
-            $slug = "{$baseSlug}-{$counter}";
-            $counter++;
-        }
-
-        return $slug;
     }
 }

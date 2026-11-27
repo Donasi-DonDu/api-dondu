@@ -2,6 +2,7 @@
 
 namespace App\Repositories\Eloquents;
 
+use App\Enums\CampaignStatus;
 use App\Models\Campaign;
 use App\Repositories\Contracts\CampaignInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -28,25 +29,7 @@ class CampaignEloquent implements CampaignInterface
         ])->find($id);
     }
 
-    public function findBySlug(string $slug): ?Campaign
-    {
-        return Campaign::with([
-            'category',
-            'user',
-            'itemDonations' => fn ($query) => $query->orderBy('id')->with([
-                'itemCategory',
-                'itemDonationLocations' => fn ($allocationQuery) => $allocationQuery
-                    ->whereHas('location', fn ($locationQuery) => $locationQuery->where('is_active', true))
-                    ->with('location'),
-            ]),
-            'locations' => fn ($query) => $query
-                ->where('is_active', true)
-                ->orderBy('id')
-                ->with(['itemDonationLocations.itemDonation']),
-        ])->where('slug', $slug)->first();
-    }
-
-    private const PUBLIC_STATUSES = ['aktif', 'selesai'];
+    private const PUBLIC_STATUSES = [CampaignStatus::ACTIVE->value, CampaignStatus::COMPLETED->value];
 
     private const MAX_PER_PAGE = 50;
 
@@ -79,11 +62,11 @@ class CampaignEloquent implements CampaignInterface
         $requestedStatus = $filters['status'] ?? null;
         $status = is_string($requestedStatus) && in_array($requestedStatus, self::PUBLIC_STATUSES, true)
             ? $requestedStatus
-            : 'aktif';
+            : 'active';
 
         $query = Campaign::with(['category', 'user'])
             ->whereIn('status', self::PUBLIC_STATUSES)
-            ->where('status', $status)
+            ->when($status, fn ($query, $statusValue) => $query->where('status', $statusValue))
             ->when($filters['category_id'] ?? null, fn ($q, $v) => $q->where('category_id', $v))
             ->when($filters['search'] ?? null, fn ($q, $v) => $q->where(function ($sub) use ($v): void {
                 $sub->where('title', 'like', "%{$v}%")

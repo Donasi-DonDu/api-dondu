@@ -25,6 +25,12 @@ class FundraiserVerificationService
 
     public function submit(User $user, array $data): FundraiserApplication
     {
+        if ($user->isAdmin()) {
+            throw ValidationException::withMessages([
+                'fundraiser' => trans('fundraiser.admin_cannot_submit'),
+            ]);
+        }
+
         if ($user->fundraiser_status === 'approved') {
             throw ValidationException::withMessages([
                 'fundraiser' => trans('fundraiser.already_approved'),

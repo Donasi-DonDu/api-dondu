@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\ItemDonationStatus;
 use App\Models\ItemDonation;
 use App\Models\ItemDonationLocation;
 use App\Models\Location;
@@ -26,7 +27,7 @@ class ItemDonationLocationFactory extends Factory
             'location_id' => Location::factory(),
             'allocated_quantity' => fake()->numberBetween(1, 20),
             'dropoff_schedule' => fake()->dateTimeBetween('+1 day', '+1 month'),
-            'status' => 'pending',
+            'status' => ItemDonationStatus::WAITING_DELIVERY,
             'received_at' => null,
         ];
     }

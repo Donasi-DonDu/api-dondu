@@ -12,6 +12,8 @@ use App\Repositories\Contracts\ItemDonationLocationInterface;
 use App\Repositories\Contracts\LocationInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class CampaignLocationService
 {
@@ -267,15 +269,11 @@ class CampaignLocationService
         $campaign = $this->campaignRepo->findById($campaignId);
 
         if (! $campaign) {
-            throw ValidationException::withMessages([
-                'campaign' => trans('campaign.not_found'),
-            ]);
+            throw new NotFoundHttpException(trans('campaign.not_found'));
         }
 
         if ($campaign->user_id !== $userId) {
-            throw ValidationException::withMessages([
-                'campaign' => trans('campaign.unauthorized'),
-            ]);
+            throw new AccessDeniedHttpException(trans('campaign.unauthorized'));
         }
 
         if (! in_array($campaign->donation_type, ['barang', 'keduanya'], true)) {
@@ -305,9 +303,7 @@ class CampaignLocationService
         $location = $this->locationRepo->findByIdAndCampaignId($locationId, $campaignId);
 
         if (! $location) {
-            throw ValidationException::withMessages([
-                'location' => trans('campaign.location_not_found'),
-            ]);
+            throw new NotFoundHttpException(trans('campaign.location_not_found'));
         }
 
         return $location;
@@ -318,9 +314,7 @@ class CampaignLocationService
         $allocation = $this->allocationRepo->findByIdAndLocationId($allocationId, $locationId);
 
         if (! $allocation) {
-            throw ValidationException::withMessages([
-                'allocation' => trans('campaign.allocation_not_found'),
-            ]);
+            throw new NotFoundHttpException(trans('campaign.allocation_not_found'));
         }
 
         return $allocation;

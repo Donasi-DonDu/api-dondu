@@ -37,7 +37,7 @@ class FundraiserVerificationController extends Controller
                 trans('fundraiser.detail_retrieved')
             );
         } catch (ValidationException $e) {
-            return ResponseHelper::error(null, $e->getMessage(), 422);
+            return ResponseHelper::error(null, $e->getMessage(), 422, $e->errors());
         }
     }
 
@@ -61,7 +61,7 @@ class FundraiserVerificationController extends Controller
                 trans("fundraiser.{$status}")
             );
         } catch (ValidationException $e) {
-            return ResponseHelper::error(null, $e->getMessage(), 422);
+            return ResponseHelper::error(null, $e->getMessage(), 422, $e->errors());
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {

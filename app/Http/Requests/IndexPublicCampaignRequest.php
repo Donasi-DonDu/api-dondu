@@ -19,7 +19,7 @@ class IndexPublicCampaignRequest extends FormRequest
     {
         return [
             'category_id' => ['nullable', 'integer', 'min:1'],
-            'status' => ['nullable', 'string', Rule::in(['aktif', 'selesai'])],
+            'status' => ['nullable', 'string', Rule::in(['active', 'completed'])],
             'search' => ['nullable', 'string', 'max:200'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
         ];

@@ -25,7 +25,11 @@ class UploadTest extends TestCase
             'file' => UploadedFile::fake()->image('ktp.jpg'),
         ]);
 
-        $response->assertCreated()->assertJsonPath('data.type', 'kyc_ktp');
+        $response->assertCreated()
+            ->assertJsonPath('meta.code', 201)
+            ->assertJsonPath('meta.status', 'success')
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.type', 'kyc_ktp');
         $path = $response->json('data.path');
 
         $this->assertStringStartsWith('kyc/ktp/'.$user->id.'/', $path);
@@ -44,7 +48,10 @@ class UploadTest extends TestCase
             'file' => UploadedFile::fake()->image('poster.png'),
         ]);
 
-        $response->assertCreated();
+        $response->assertCreated()
+            ->assertJsonPath('meta.code', 201)
+            ->assertJsonPath('meta.status', 'success')
+            ->assertJsonPath('success', true);
         Storage::disk('public')->assertExists($response->json('data.path'));
     }
 
@@ -56,7 +63,12 @@ class UploadTest extends TestCase
         $this->postJson('/api/uploads', [
             'type' => 'campaign_poster',
             'file' => UploadedFile::fake()->image('poster.png'),
-        ])->assertForbidden();
+        ])->assertForbidden()
+            ->assertJsonPath('meta.code', 403)
+            ->assertJsonPath('meta.status', 'error')
+            ->assertJsonPath('data', null)
+            ->assertJsonPath('success', false)
+            ->assertJsonMissingPath('meta.errors');
     }
 
     public function test_upload_rejects_invalid_type_and_disallowed_file(): void
@@ -67,12 +79,22 @@ class UploadTest extends TestCase
         $this->postJson('/api/uploads', [
             'type' => 'unknown',
             'file' => UploadedFile::fake()->image('file.svg'),
-        ])->assertUnprocessable()->assertJsonValidationErrors(['type']);
+        ])->assertUnprocessable()
+            ->assertJsonPath('meta.code', 422)
+            ->assertJsonPath('meta.status', 'error')
+            ->assertJsonPath('data', null)
+            ->assertJsonPath('success', false)
+            ->assertJsonValidationErrors(['type'], 'meta.errors');
 
         $this->postJson('/api/uploads', [
             'type' => 'kyc_ktp',
             'file' => UploadedFile::fake()->create('file.pdf', 10, 'application/pdf'),
-        ])->assertUnprocessable()->assertJsonValidationErrors(['file']);
+        ])->assertUnprocessable()
+            ->assertJsonPath('meta.code', 422)
+            ->assertJsonPath('meta.status', 'error')
+            ->assertJsonPath('data', null)
+            ->assertJsonPath('success', false)
+            ->assertJsonValidationErrors(['file'], 'meta.errors');
     }
 
     public function test_upload_requires_authentication(): void
@@ -80,6 +102,11 @@ class UploadTest extends TestCase
         $this->postJson('/api/uploads', [
             'type' => 'kyc_ktp',
             'file' => UploadedFile::fake()->image('ktp.jpg'),
-        ])->assertUnauthorized();
+        ])->assertUnauthorized()
+            ->assertJsonPath('meta.code', 401)
+            ->assertJsonPath('meta.status', 'error')
+            ->assertJsonPath('data', null)
+            ->assertJsonPath('success', false)
+            ->assertJsonMissingPath('meta.errors');
     }
 }

@@ -17,7 +17,6 @@ class PublicCampaignResource extends JsonResource
             'id' => $this->id,
             'category_id' => $this->category_id,
             'title' => $this->title,
-            'slug' => $this->slug,
             'description' => $this->description,
             'poster_url' => $this->posterUrl(),
             'purpose' => $this->purpose,

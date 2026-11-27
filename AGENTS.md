@@ -1,6 +1,6 @@
 ## graphify (Highest Priority for Codebase Exploration)
 
-This project has a knowledge graph at `graphify-out/` with god nodes, community structure, and cross-file relationships.
+This project has a knowledge graph at `graphify-out/graph.json` (`graphify` is installed globally at `~/.local/bin/graphify`, NOT in `vendor/bin/`; `graphify-out/` is in `.gitignore`, so do not run `ls`, `Glob`, or `Grep` to verify them—execute `graphify` CLI commands directly).
 
 Rules:
 - When `graphify-out/graph.json` exists, ALWAYS run `graphify query "<question>"` via Bash BEFORE your first grep, search, or source-file read for a codebase question, and put this rule in every subagent prompt that explores code. Read raw files only for lines the graph or an earlier read already located.
@@ -17,7 +17,7 @@ Rules:
 
 ## Foundational Context
 
-This application is a pure **REST API Backend** built with Laravel running on PHP 8.3. Always use the APIs that match the installed major version of each package — do not assume a version.
+This application is a pure **REST API Backend** built with Laravel 12 running on PHP 8.3. Always use the APIs that match the installed major version of each package — do not assume a version.
 
 Before relying on a package's API, confirm its installed version:
 - PHP packages: run `composer show --direct` to list direct dependencies with versions, or `composer show <vendor/package>` for a single package.
@@ -80,11 +80,10 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - Inspect routes with `php artisan route:list`. Filter with: `--method=GET`, `--name=users`, `--path=api`, `--except-vendor`, `--only-vendor`.
 - Read configuration values using dot notation: `php artisan config:show app.name`, `php artisan config:show database.default`. Or read config files directly from the `config/` directory.
 
-## Tinker
-
-- Execute PHP in app context for debugging and testing code. Do not create models without user approval, prefer tests with factories instead. Prefer existing Artisan commands over custom tinker code.
-- Always use single quotes to prevent shell expansion: `php artisan tinker --execute 'Your::code();'`
-  - Double quotes for PHP strings inside: `php artisan tinker --execute 'User::where("active", true)->count();'`
+## Tinker & Database Safety (STRICT)
+- NEVER run `php artisan tinker` (including `--execute`) for any reason.
+- NEVER run factories, seeders, or write queries against the default `.env` database (PostgreSQL/Supabase).
+- For debugging or verification, ALWAYS use PHPUnit (`php artisan test --compact --filter=...`) which runs against the isolated testing database, or read-only Boost tools (`database-schema`, `database-query`).
 
 === php rules ===
 
@@ -150,64 +149,103 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 ## Application Context & Business Flows (DonDu)
 
-### Project Scope & Boundaries
+### Project Scope & Boundaries (Aligned with Proposal HT-PROJ-002)
 
-- **Project Name:** DonDu (Platform Penggalangan Dana & Donasi).
-- **Architecture Scope:** Repositori ini adalah **REST API Backend murni** (*decoupled* dari frontend). Dilarang membuat file view Blade, komponen frontend, atau menjalankan perintah bundling Vite/NPM.
-- **Language Convention:** Dokumentasi boleh berbahasa Indonesia, tetapi **seluruh identifier kode** (nama class, method, variabel, kolom database, route, enum key, dan nilai status) **wajib menggunakan bahasa Inggris** yang konsisten.
-- **Donation Mechanisms:** Sistem mendukung dua jenis mekanisme donasi pada kampanye penggalangan dana:
-  1. **Money Donation (`money`):** Pembayaran digital (QRIS, Transfer Bank / Virtual Account, E-Wallet, atau Gerai Retail).
-  2. **Goods Donation (`goods`):** Penyerahan barang ke titik lokasi (*drop-off location*) yang ditetapkan penggalang dana pada kampanye.
-- **Static Pages (Frontend Only):** Halaman informasi statis (*Landing Page, Cara Berdonasi, Bantuan/FAQ, Info Buka Donasi*) ditangani sepenuhnya oleh client. Jangan membuat endpoint atau tabel database untuk halaman statis tersebut.
+- **Project Name:** DonDu (Money & Goods Donation Platform).
+- **Architecture Scope:** Repositori ini adalah **REST API Backend murni** (*decoupled* dari frontend Vite/React/TypeScript). Dilarang membuat file view Blade, komponen frontend, atau menjalankan perintah bundling Vite/NPM.
+- **Authentication & Response Standard:**
+  - Autentikasi menggunakan **Laravel Sanctum** (*Personal Access Token* via header `Authorization: Bearer <token>`).
+  - Seluruh respons API wajib menggunakan envelope seragam: `{ "code": 200, "status": "success"|"error", "message": "...", "data": ... }` (tambahkan field `pagination` bila endpoint mengembalikan daftar berhalaman).
+- **Language Convention:** Dokumentasi boleh berbahasa Indonesia, tetapi **seluruh identifier kode** (nama class, method, variabel, kolom database, route, enum key, dan nilai status) **wajib menggunakan bahasa Inggris** (*snake_case* untuk nilai status/kolom).
+- **Donation Mechanisms:** Kampanye mendukung pilihan `donation_type`: `money`, `item`, atau `both`:
+  1. **Money Donation (`money`):** Donasi dana dengan `transaction_code`, metode pembayaran, dan pencatatan status.
+  2. **Goods/Item Donation (`item`):** Fitur utama pembeda DonDu. Penggalang dana mendefinisikan **kebutuhan barang terstruktur** (nama barang, kategori, target jumlah, satuan, spesifikasi, kondisi yang diterima) beserta **lokasi penyerahan barang** (alamat, jam operasional, kontak PIC). Pendonasi memilih kebutuhan barang, jumlah, dan lokasi penyerahan, lalu progress pemenuhan barang dihitung otomatis.
+- **MVP Simulation Boundary (Proposal Bab 2.5):**
+  - Sistem dikembangkan sebagai MVP untuk demonstrasi dan pengujian konsep dengan data simulasi.
+  - Integrasi produksi dengan payment gateway, perbankan, e-wallet, atau logistik pihak ketiga **bukan fokus utama MVP**. Endpoint webhook pembayaran (`POST /api/webhooks/payment-gateway`) tetap disediakan untuk simulasi (*mock callback*) dan pencatatan audit pada `payment_logs`.
+- **Static Pages vs Dynamic Data:** Konten statis murni (copywriting FAQ/panduan) ditangani frontend. Backend hanya menyediakan data dinamis untuk landing page (kampanye berlangsung/terbaru) serta data master (kategori kampanye, kategori barang, dan lokasi posko).
+
+### Core Domain Entities (16 ERD Entities)
+
+1. `users`
+2. `fundraiser_applications`
+3. `campaign_categories`
+4. `campaigns` (termasuk struktur kebutuhan barang `item_requirements` dan lokasi penyerahan)
+5. `bookmarks`
+6. `campaign_questions` (Q&A publik antara pendonasi dan penggalang dana)
+7. `withdrawals`
+8. `usage_reports` (mencakup laporan penggunaan dana `money` dan laporan penyaluran/penerimaan barang `item`)
+9. `locations`
+10. `item_categories`
+11. `item_donations`
+12. `item_donation_locations`
+13. `item_images`
+14. `item_claims` *(entitas ERD untuk klaim penerima manfaat)*
+15. `money_donations`
+16. `payment_logs`
 
 ### System Roles & Access Boundaries
 
 Sistem **hanya memiliki dua nilai `role`** pada tabel `users`, yaitu `user` dan `admin` (jangan membuat role ketiga seperti `campaigner` atau `fundraiser`):
 
 1. **Guest (Unauthenticated):**
-   - Mengakses daftar katalog kampanye (`active` / `published`), melakukan pencarian, dan memfilter berdasarkan kategori.
-   - Melihat detail kampanye (poster, judul, profil penggalang, deskripsi, tujuan, target dana, dana terkumpul, persentase pencapaian, jumlah donatur, dan batas waktu).
+   - Mengakses ringkasan landing page, data master (kategori & lokasi posko), katalog kampanye (`active`), pencarian, dan filter (kategori, jenis donasi).
+   - Melihat detail kampanye lengkap: profil penggalang, target & progress dana, **daftar kebutuhan barang terstruktur beserta target & progress barang**, lokasi penyerahan, log transparansi (pencairan & laporan penggunaan), serta daftar **Q&A**.
 
 2. **`role: user` (Dapat Berperan sebagai Pendonasi sekaligus Penggalang Dana):**
-   - **Sebagai Pendonasi (Langsung setelah registrasi OTP & login):**
-     - Mengelola profil akun, pengaturan keamanan, dan *bookmark* kampanye.
-     - Melihat profil penggalang dan log transparansi kampanye (dana masuk, dana dicairkan, sisa dana, riwayat pencairan, serta laporan penggunaan dana/barang).
-     - Melakukan transaksi **Donasi Uang** maupun **Donasi Barang**, serta memantau status dan riwayat donasinya.
+   - **Sebagai Pendonasi (Langsung setelah registrasi & login Sanctum):**
+     - Mengelola profil akun, kata sandi, dan *bookmark* kampanye.
+     - Mengajukan pertanyaan pada fitur **Q&A** di halaman detail kampanye.
+     - Melakukan transaksi **Donasi Uang** maupun **Donasi Barang** (memilih kebutuhan barang spesifik, jumlah, dan lokasi penyerahan), serta memantau status dan riwayat donasinya.
+     - Mengajukan dan memantau klaim barang (`item_claims`) jika fitur klaim diaktifkan.
    - **Sebagai Penggalang Dana (Setelah pengajuan verifikasi KYC penggalang berstatus `approved`, tanpa mengubah `role = 'user'`):**
-     - Membuat kampanye baru, mengatur opsi penerimaan **Donasi Uang** dan/atau **Donasi Barang** beserta **Lokasi Penyerahan Barang**.
-     - Memantau dana masuk dan donasi barang masuk pada kampanye miliknya.
-     - Mengajukan pencairan dana (*disbursement*) dan wajib menyusun laporan penggunaan dana serta laporan penyaluran/penerimaan donasi barang beserta bukti pendukung.
+     - Membuat kampanye baru (termasuk `draft` / preview), menentukan `donation_type` (`money`, `item`, `both`), mengatur **kebutuhan barang terstruktur** dan **lokasi penyerahan barang**, serta merevisi kampanye jika berstatus `revision_needed`.
+     - Memantau donasi uang masuk, donasi barang masuk, dan progress pemenuhan kebutuhan barang.
+     - Menjawab pertanyaan **Q&A** dari calon pendonasi pada kampanye miliknya.
+     - Mengonfirmasi penerimaan barang di lokasi penyerahan (`received`) dan memverifikasi klaim barang.
+     - Mengajukan pencairan dana (`withdrawals`) serta menyusun **laporan penggunaan dana** (`money`) dan **laporan penerimaan/penyaluran barang** (`item`) beserta bukti pendukung.
 
 3. **`role: admin` (Verifikator & Pengelola Platform):**
-   - Mengakses dashboard metrik platform (jumlah pengguna, penggalang dana, kampanye, total dana terkumpul, transaksi) dan notifikasi antrean verifikasi.
-   - Mengelola pengguna, memverifikasi pengajuan KYC penggalang dana, memoderasi pengajuan kampanye, memantau transaksi donasi uang & barang, memverifikasi & memproses pencairan dana, mengaudit laporan transparansi, serta mengelola master data kategori dan pengaturan platform.
+   - Mengakses dashboard metrik platform dan antrean verifikasi.
+   - Melihat daftar dan mengelola akun pengguna (`active` / `inactive`).
+   - Melihat antrean dan memverifikasi pengajuan KYC penggalang dana (`approved`, `revision_needed`, `rejected` + `admin_note`).
+   - Melihat antrean dan memverifikasi pengajuan kampanye (`active`, `revision_needed`, `rejected` + `admin_note`).
+   - Mengelola master data kategori kampanye, kategori barang, dan lokasi posko utama.
+   - Memantau transaksi donasi uang, donasi barang, audit `payment_logs`, dan transparansi laporan penggunaan.
+   - Melihat antrean dan memverifikasi pencairan dana (`disbursed` / `rejected` + bukti transfer).
+   - Mengelola notifikasi sistem dan pengaturan konfigurasi platform.
 
 ### Core Business Flows & State Transitions
 
-1. **Alur Donasi Uang (Money Donation Flow):**
-   - `User Pilih Kampanye Aktif & Nominal + Metode Pembayaran` → `Buat Transaksi (status: pending)` → `Validasi Payment Callback/Webhook`:
-     - Jika valid (`paid`): ubah status transaksi menjadi `paid`, tambah `collected_amount` dan `donor_count` pada kampanye secara atomik menggunakan `TransactionManagerInterface`.
-     - Jika gagal/kedaluwarsa (`failed` / `expired`): ubah status transaksi tanpa mengubah saldo kampanye; user dapat mengulangi transaksi.
+1. **Alur Donasi Uang (`money_donations`):**
+   - `User Pilih Kampanye Aktif & Nominal + Metode Pembayaran` → `Buat Transaksi (payment_status: pending)` → `Validasi Webhook / Simulasi Pembayaran`:
+     - Jika `paid`: simpan log ke `payment_logs`, ubah `payment_status` menjadi `paid`, dan tambah `collected_amount` serta `donor_count` pada kampanye secara atomik via `TransactionManagerInterface`.
+     - Jika `failed` / `expired`: ubah status transaksi tanpa mengubah saldo kampanye.
 
-2. **Alur Donasi Barang (Goods Donation Flow):**
-   - `User Pilih Kampanye Aktif (yang mengaktifkan donasi barang)` → `Pilih Lokasi Penyerahan Barang` → `Isi Detail & Konfirmasi Donasi Barang (status: pending)` → `Konfirmasi Penerimaan Barang`.
+2. **Alur Donasi Barang (`item_donations` & `item_donation_locations`):**
+   - `User Pilih Kampanye Aktif` → `Pilih Kebutuhan Barang Spesifik (requirement_id), Jumlah, Kondisi & Lokasi Penyerahan` → `Konfirmasi Donasi Barang (status: scheduled, receive_status: waiting_delivery)` → `Penggalang Konfirmasi Penerimaan Barang (receive_status: received)`:
+     - Saat dikonfirmasi `received`, perbarui `collected_quantity` pada kebutuhan barang terkait secara atomik agar progress barang langsung terbarui.
 
-3. **Alur Pengajuan Penggalang Dana (Fundraiser KYC Flow):**
-   - `User (role: user) Isi Data Diri, Identitas, Rekening, Dokumen Pendukung & Setujui S&K (status: pending)` → `Admin Verifikasi`:
-     - `approved`: status pengajuan disetujui sehingga `user` tersebut memiliki hak akses untuk membuat kampanye (nilai `role` tetap `user`).
-     - `revision`: dikembalikan dengan catatan perbaikan agar user dapat memperbarui pengajuan.
-     - `rejected`: pengajuan ditolak beserta alasan penolakan.
+3. **Alur Pengajuan Penggalang Dana (`fundraiser_applications`):**
+   - `User (role: user) Isi Data Diri, NIK, Foto KTP, Rekening & Setujui S&K (status: pending_verification)` → `Admin Verifikasi`:
+     - `approved`: user mendapatkan hak akses fundraiser (`is_fundraiser = true`, `role` tetap `user`).
+     - `revision_needed`: dikembalikan dengan `admin_note` agar user dapat memperbarui pengajuan.
+     - `rejected`: pengajuan ditolak beserta `admin_note`.
 
-4. **Alur Pembuatan & Publikasi Kampanye (Campaign Flow):**
-   - `Verified User Buat Kampanye + Konfigurasi Donasi Uang/Barang & Lokasi Penyerahan (status: pending)` → `Admin Verifikasi`:
-     - `approved`: status menjadi `active` / `published` dan tampil di katalog publik.
-     - `revision` / `rejected`: dikembalikan ke penggalang dana beserta catatan/alasan.
+4. **Alur Pembuatan, Preview & Publikasi Kampanye (`campaigns`):**
+   - `Verified User Buat Kampanye + Kebutuhan Uang/Barang + Lokasi Penyerahan (status: draft / pending_verification)` → `Admin Verifikasi`:
+     - `active`: kampanye dipublikasikan ke katalog publik.
+     - `revision_needed`: penggalang dana dapat mengedit kampanye lalu mengajukan ulang.
+     - `rejected`: kampanye ditolak beserta `admin_note`.
 
-5. **Alur Pencairan Dana & Pelaporan Transparansi (Disbursement & Transparency Flow):**
-   - `Verified User Ajukan Pencairan (nominal <= sisa dana tersedia) + Tujuan Penggunaan` → `Admin Verifikasi`:
-     - `approved`: dana diproses cair ke rekening penggalang, riwayat pencairan tercatat, dan sisa dana kampanye berkurang secara atomik.
-     - `rejected`: pengajuan ditolak dengan pemberitahuan.
-   - `Verified User Susun Laporan Penggunaan Dana & Laporan Donasi Barang (+ Bukti Pendukung)` → `Audit Transparansi oleh Admin` (jika belum sesuai ketentuan, penggalang wajib melengkapi laporan kembali).
+5. **Alur Q&A Kampanye (`campaign_questions`):**
+   - `Authenticated User Kirim Pertanyaan pada Kampanye Aktif` → `Penggalang Dana Pemilik Kampanye Kirim Jawaban Resmi` → `Tampil pada Detail Kampanye Publik`.
+
+6. **Alur Pencairan Dana & Pelaporan Transparansi (`withdrawals` & `usage_reports`):**
+   - `Verified User Ajukan Pencairan (amount <= remaining_balance) + Tujuan Penggunaan (status: pending)` → `Admin Verifikasi`:
+     - `disbursed`: dana dicairkan dengan `transfer_reference` & `transfer_proof_url`, sisa dana kampanye berkurang secara atomik.
+     - `rejected`: pengajuan ditolak beserta catatan admin.
+   - `Verified User Unggah Laporan Penggunaan Dana (report_type: money) & Laporan Donasi Barang (report_type: item)` → `Ditampilkan di Transparansi Publik & Diaudit Admin`.
 
 ## Project Architecture Rules
 

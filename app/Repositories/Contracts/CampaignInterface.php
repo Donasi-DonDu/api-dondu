@@ -14,8 +14,6 @@ interface CampaignInterface
 
     public function findById(int $id): ?Campaign;
 
-    public function findBySlug(string $slug): ?Campaign;
-
     /**
      * @param  array<string, mixed>  $filters
      */

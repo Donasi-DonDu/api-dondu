@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ItemDonationStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,6 +17,7 @@ class ItemDonation extends Model
         'user_id',
         'campaign_id',
         'item_category_id',
+        'requirement_id',
         'item_name',
         'total_quantity',
         'unit',
@@ -25,13 +27,17 @@ class ItemDonation extends Model
         'expired_at',
         'description',
         'status',
+        'donation_code',
+        'metadata',
     ];
 
     protected function casts(): array
     {
         return [
             'total_quantity' => 'integer',
+            'metadata' => 'array',
             'expired_at' => 'datetime',
+            'status' => ItemDonationStatus::class,
         ];
     }
 
@@ -50,22 +56,17 @@ class ItemDonation extends Model
         return $this->belongsTo(ItemCategory::class);
     }
 
+    public function requirement(): BelongsTo
+    {
+        return $this->belongsTo(CampaignItemRequirement::class, 'requirement_id');
+    }
+
     public function donationLocations(): HasMany
     {
         return $this->hasMany(ItemDonationLocation::class);
     }
 
-    public function itemDonationLocations(): HasMany
-    {
-        return $this->hasMany(ItemDonationLocation::class);
-    }
-
     public function images(): HasMany
-    {
-        return $this->hasMany(ItemImage::class);
-    }
-
-    public function itemImages(): HasMany
     {
         return $this->hasMany(ItemImage::class);
     }

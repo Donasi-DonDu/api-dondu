@@ -21,6 +21,11 @@ class MoneyDonation extends Model
         'is_anonymous',
         'message',
         'payment_status',
+        'payment_code',
+        'payment_method',
+        'payment_url',
+        'paid_at',
+        'expired_at',
     ];
 
     protected function casts(): array
@@ -28,6 +33,8 @@ class MoneyDonation extends Model
         return [
             'amount' => 'decimal:2',
             'is_anonymous' => 'boolean',
+            'paid_at' => 'datetime',
+            'expired_at' => 'datetime',
         ];
     }
 

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Contracts\TransactionManagerInterface;
+use App\Enums\AccountStatus;
 use App\Models\User;
 use App\Repositories\Contracts\UserInterface;
 use Illuminate\Support\Facades\Cache;
@@ -56,7 +57,7 @@ class GoogleAuthService
                 ?? $this->userRepo->findByEmail($email);
 
             if ($user) {
-                if ($user->account_status !== 'aktif') {
+                if ($user->account_status !== AccountStatus::ACTIVE) {
                     abort(403, trans('auth.account_inactive'));
                 }
 
@@ -111,7 +112,7 @@ class GoogleAuthService
             ]);
         }
 
-        if ($user->account_status !== 'aktif') {
+        if ($user->account_status !== AccountStatus::ACTIVE) {
             abort(403, trans('auth.account_inactive'));
         }
 

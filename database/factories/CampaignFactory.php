@@ -2,8 +2,11 @@
 
 namespace Database\Factories;
 
+use App\Enums\CampaignStatus;
+use App\Enums\DonationType;
 use App\Models\Campaign;
 use App\Models\CampaignCategory;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -21,35 +24,56 @@ class CampaignFactory extends Factory
     public function definition(): array
     {
         return [
-            'user_id' => \App\Models\User::factory()->fundraiser(),
+            'user_id' => User::factory()->fundraiser(),
             'category_id' => CampaignCategory::factory(),
             'title' => fake()->sentence(3),
-            'slug' => fake()->unique()->slug(),
             'description' => fake()->paragraph(),
             'poster_url' => fake()->imageUrl(),
             'purpose' => fake()->sentence(),
             'beneficiaries' => fake()->sentence(),
             'fund_usage_plan' => fake()->paragraph(),
-            'donation_type' => fake()->randomElement(['uang', 'barang', 'keduanya']),
+            'donation_type' => DonationType::BOTH,
             'target_amount' => fake()->randomFloat(2, 1000000, 100000000),
             'collected_amount' => 0,
+            'donor_count' => 0,
             'start_date' => fake()->date(),
             'end_date' => fake()->dateTimeBetween('+1 month', '+1 year'),
-            'status' => fake()->randomElement(['draft', 'menunggu_verifikasi', 'aktif', 'selesai', 'ditolak']),
+            'status' => CampaignStatus::DRAFT,
         ];
     }
 
     public function active(): static
     {
         return $this->state(fn (array $attributes) => [
-            'status' => 'aktif',
+            'status' => CampaignStatus::ACTIVE,
         ]);
     }
 
     public function rejected(): static
     {
         return $this->state(fn (array $attributes) => [
-            'status' => 'ditolak',
+            'status' => CampaignStatus::REJECTED,
+        ]);
+    }
+
+    public function pendingVerification(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'status' => CampaignStatus::PENDING_VERIFICATION,
+        ]);
+    }
+
+    public function revisionNeeded(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'status' => CampaignStatus::REVISION_NEEDED,
+        ]);
+    }
+
+    public function completed(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'status' => CampaignStatus::COMPLETED,
         ]);
     }
 }

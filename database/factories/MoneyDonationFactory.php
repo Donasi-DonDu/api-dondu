@@ -2,7 +2,9 @@
 
 namespace Database\Factories;
 
+use App\Models\Campaign;
 use App\Models\MoneyDonation;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -20,14 +22,18 @@ class MoneyDonationFactory extends Factory
     public function definition(): array
     {
         return [
-            'user_id' => \App\Models\User::factory(),
-            'campaign_id' => \App\Models\Campaign::factory(),
-            'transaction_code' => 'TRX-' . fake()->unique()->numerify('########'),
+            'user_id' => User::factory(),
+            'campaign_id' => Campaign::factory(),
+            'transaction_code' => 'DONDU-'.now()->format('Ymd').'-'.fake()->unique()->numerify('####'),
             'amount' => fake()->randomFloat(2, 10000, 10000000),
             'donor_name' => fake()->name(),
             'is_anonymous' => fake()->boolean(),
             'message' => fake()->optional()->sentence(),
             'payment_status' => 'pending',
+            'payment_method' => fake()->randomElement(['QRIS', 'VA', 'E-WALLET', 'TRANSFER']),
+            'payment_url' => fake()->optional()->url(),
+            'paid_at' => null,
+            'expired_at' => fake()->optional()->dateTimeBetween('+1 hour', '+1 day'),
         ];
     }
 
@@ -35,6 +41,7 @@ class MoneyDonationFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'payment_status' => 'paid',
+            'paid_at' => now(),
         ]);
     }
 
@@ -42,6 +49,7 @@ class MoneyDonationFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'payment_status' => 'pending',
+            'paid_at' => null,
         ]);
     }
 

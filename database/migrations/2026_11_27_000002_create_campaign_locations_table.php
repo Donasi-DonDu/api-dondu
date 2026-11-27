@@ -11,13 +11,14 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (! Schema::hasTable('catalog_comments')) {
-            Schema::create('catalog_comments', function (Blueprint $table) {
+        if (! Schema::hasTable('campaign_locations')) {
+            Schema::create('campaign_locations', function (Blueprint $table) {
                 $table->id();
-                $table->foreignId('user_id')->constrained('users')->restrictOnDelete();
-                $table->text('comment_text');
-                $table->softDeletes();
+                $table->foreignId('campaign_id')->constrained()->cascadeOnDelete();
+                $table->foreignId('location_id')->constrained('locations')->cascadeOnDelete();
                 $table->timestamps();
+
+                $table->unique(['campaign_id', 'location_id']);
             });
         }
     }
@@ -27,6 +28,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('catalog_comments');
+        Schema::dropIfExists('campaign_locations');
     }
 };

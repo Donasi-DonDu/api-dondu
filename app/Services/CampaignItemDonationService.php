@@ -10,6 +10,8 @@ use App\Repositories\Contracts\ItemDonationInterface;
 use App\Repositories\Contracts\ItemDonationLocationInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class CampaignItemDonationService
 {
@@ -103,15 +105,11 @@ class CampaignItemDonationService
         $campaign = $this->campaignRepo->findById($campaignId);
 
         if (! $campaign) {
-            throw ValidationException::withMessages([
-                'campaign' => trans('campaign.not_found'),
-            ]);
+            throw new NotFoundHttpException(trans('campaign.not_found'));
         }
 
         if ($campaign->user_id !== $userId) {
-            throw ValidationException::withMessages([
-                'campaign' => trans('campaign.unauthorized'),
-            ]);
+            throw new AccessDeniedHttpException(trans('campaign.unauthorized'));
         }
 
         if (! in_array($campaign->donation_type, ['barang', 'keduanya'], true)) {
@@ -141,9 +139,7 @@ class CampaignItemDonationService
         $itemDonation = $this->itemDonationRepo->findByIdAndCampaignId($itemId, $campaignId);
 
         if (! $itemDonation) {
-            throw ValidationException::withMessages([
-                'item_donation' => trans('campaign.item_not_found'),
-            ]);
+            throw new NotFoundHttpException(trans('campaign.item_not_found'));
         }
 
         return $itemDonation;

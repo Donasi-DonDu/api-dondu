@@ -31,3 +31,4 @@ ngrok.exe
 .agents
 graphify-out
 .opencode
+.env.testing

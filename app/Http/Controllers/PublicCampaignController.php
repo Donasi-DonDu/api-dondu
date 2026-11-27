@@ -23,7 +23,7 @@ class PublicCampaignController extends Controller
             $validated = $request->validated();
             $filters = array_filter([
                 'category_id' => $validated['category_id'] ?? null,
-                'status' => $validated['status'] ?? 'aktif',
+                'status' => $validated['status'] ?? 'active',
                 'search' => $validated['search'] ?? null,
             ], fn (mixed $value): bool => $value !== null && $value !== '');
             $perPage = (int) ($validated['per_page'] ?? 15);
@@ -35,7 +35,7 @@ class PublicCampaignController extends Controller
                 trans('campaign.list_success')
             );
         } catch (ValidationException $e) {
-            return ResponseHelper::error(null, $e->getMessage(), 422);
+            return ResponseHelper::error(null, $e->getMessage(), 422, $e->errors());
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
@@ -45,21 +45,21 @@ class PublicCampaignController extends Controller
         }
     }
 
-    public function show(string $slug): JsonResponse
+    public function show(int $id): JsonResponse
     {
         try {
-            $result = $this->campaignService->findPublicBySlug($slug);
+            $result = $this->campaignService->findPublicById($id);
 
             return ResponseHelper::success(
                 new PublicCampaignResource($result['campaign']),
                 trans('campaign.detail_success')
             );
         } catch (ValidationException $e) {
-            return ResponseHelper::error(null, $e->getMessage(), 422);
+            return ResponseHelper::error(null, $e->getMessage(), 422, $e->errors());
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
-            Log::error('Failed to retrieve public campaign detail.', ['slug' => $slug, 'exception' => $th]);
+            Log::error('Failed to retrieve public campaign detail.', ['id' => $id, 'exception' => $th]);
 
             return ResponseHelper::error(null, trans('campaign.detail_failed'), 500);
         }

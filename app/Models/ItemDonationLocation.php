@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ItemDonationStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -26,6 +27,7 @@ class ItemDonationLocation extends Model
             'allocated_quantity' => 'integer',
             'dropoff_schedule' => 'datetime',
             'received_at' => 'datetime',
+            'status' => ItemDonationStatus::class,
         ];
     }
 
