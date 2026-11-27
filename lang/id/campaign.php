@@ -119,7 +119,7 @@ return [
     'title_max' => 'Judul campaign maksimal 200 karakter.',
     'description_required' => 'Deskripsi campaign wajib diisi.',
     'poster_url_invalid' => 'URL poster tidak valid.',
-    'poster_url_max' => 'URL poster maksimal 500 karakter.',
+    'poster_url_max' => 'Path poster maksimal 255 karakter.',
     'donation_type_required' => 'Tipe donasi wajib dipilih.',
     'donation_type_invalid' => 'Tipe donasi tidak valid. Pilih: uang, barang, atau keduanya.',
     'target_amount_required' => 'Target donasi wajib diisi.',

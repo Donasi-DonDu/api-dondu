@@ -20,6 +20,7 @@ use App\Http\Controllers\CampaignLocationController;
 use App\Http\Controllers\CatalogCommentController;
 use App\Http\Controllers\FundraiserVerificationController;
 use App\Http\Controllers\PublicCampaignController;
+use App\Http\Controllers\UploadController;
 use Illuminate\Support\Facades\Route;
 
 // Registration with OTP Flow
@@ -49,6 +50,7 @@ Route::prefix('campaigns')->group(function () {
 // Authenticated Campaign routes
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', LogoutController::class);
+    Route::post('/uploads', UploadController::class)->middleware('throttle:20,1');
 
     Route::prefix('fundraiser-verification')->group(function () {
         Route::get('/status', [FundraiserVerificationController::class, 'status']);

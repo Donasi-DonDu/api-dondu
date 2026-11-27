@@ -2,6 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Contracts\FileStorageInterface;
+use App\Helpers\UploadType;
+use App\Rules\OwnedUploadPath;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -28,7 +31,7 @@ class StoreCampaignRequest extends FormRequest
             'category_id' => ['required', 'integer', 'exists:campaign_categories,id'],
             'title' => ['required', 'string', 'max:200'],
             'description' => ['required', 'string'],
-            'poster_url' => ['nullable', 'url', 'max:500'],
+            'poster_url' => ['nullable', 'string', 'max:255', new OwnedUploadPath(UploadType::CampaignPoster, app(FileStorageInterface::class))],
             'purpose' => ['nullable', 'string'],
             'beneficiaries' => ['nullable', 'string'],
             'fund_usage_plan' => ['nullable', 'string'],
@@ -55,7 +58,7 @@ class StoreCampaignRequest extends FormRequest
             'title.required' => trans('campaign.title_required'),
             'title.max' => trans('campaign.title_max'),
             'description.required' => trans('campaign.description_required'),
-            'poster_url.url' => trans('campaign.poster_url_invalid'),
+            'poster_url.string' => trans('campaign.poster_url_invalid'),
             'poster_url.max' => trans('campaign.poster_url_max'),
             'donation_type.required' => trans('campaign.donation_type_required'),
             'donation_type.in' => trans('campaign.donation_type_invalid'),

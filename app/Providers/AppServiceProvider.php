@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Contracts\FileStorageInterface;
 use App\Contracts\TransactionManagerInterface;
 use App\Repositories\Contracts\CampaignInterface;
 use App\Repositories\Contracts\CatalogCommentInterface;
@@ -23,6 +24,7 @@ use App\Repositories\Eloquents\OtpEloquent;
 use App\Repositories\Eloquents\RegistrationTokenEloquent;
 use App\Repositories\Eloquents\ResetTokenEloquent;
 use App\Repositories\Eloquents\UserEloquent;
+use App\Support\LaravelFileStorage;
 use App\Support\LaravelTransactionManager;
 use Illuminate\Support\ServiceProvider;
 
@@ -44,6 +46,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(LocationInterface::class, LocationEloquent::class);
         $this->app->bind(ItemDonationLocationInterface::class, ItemDonationLocationEloquent::class);
         $this->app->bind(TransactionManagerInterface::class, LaravelTransactionManager::class);
+        $this->app->bind(FileStorageInterface::class, LaravelFileStorage::class);
     }
 
     /**

@@ -2,6 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Contracts\FileStorageInterface;
+use App\Helpers\UploadType;
+use App\Rules\OwnedUploadPath;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -18,7 +21,7 @@ class UpdateCampaignRequest extends FormRequest
             'category_id' => ['sometimes', 'integer', 'exists:campaign_categories,id'],
             'title' => ['sometimes', 'string', 'max:200'],
             'description' => ['sometimes', 'string'],
-            'poster_url' => ['nullable', 'url', 'max:500'],
+            'poster_url' => ['nullable', 'string', 'max:255', new OwnedUploadPath(UploadType::CampaignPoster, app(FileStorageInterface::class))],
             'purpose' => ['nullable', 'string'],
             'beneficiaries' => ['nullable', 'string'],
             'fund_usage_plan' => ['nullable', 'string'],
@@ -34,7 +37,7 @@ class UpdateCampaignRequest extends FormRequest
         return [
             'category_id.exists' => trans('campaign.category_not_found'),
             'title.max' => trans('campaign.title_max'),
-            'poster_url.url' => trans('campaign.poster_url_invalid'),
+            'poster_url.string' => trans('campaign.poster_url_invalid'),
             'poster_url.max' => trans('campaign.poster_url_max'),
             'donation_type.in' => trans('campaign.donation_type_invalid'),
             'target_amount.numeric' => trans('campaign.target_amount_numeric'),
