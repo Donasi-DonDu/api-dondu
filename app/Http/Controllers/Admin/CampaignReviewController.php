@@ -4,12 +4,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\IndexAdminCampaignRequest;
 use App\Http\Requests\ReviewCampaignRequest;
 use App\Http\Resources\CampaignCollection;
 use App\Http\Resources\CampaignResource;
 use App\Services\CampaignService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
@@ -18,11 +19,12 @@ class CampaignReviewController extends Controller
 {
     public function __construct(private readonly CampaignService $campaignService) {}
 
-    public function index(Request $request): JsonResponse
+    public function index(IndexAdminCampaignRequest $request): JsonResponse
     {
+        $validated = $request->validated();
         $campaigns = $this->campaignService->getAll(
-            ['status' => $request->input('status', 'menunggu_verifikasi')],
-            (int) $request->input('per_page', 15)
+            ['status' => $validated['status'] ?? 'menunggu_verifikasi'],
+            (int) ($validated['per_page'] ?? 15)
         );
 
         return ResponseHelper::success(
@@ -64,7 +66,7 @@ class CampaignReviewController extends Controller
             $result = $this->campaignService->review($id, $status, $request->validated('admin_notes'));
 
             return ResponseHelper::success(
-                new CampaignResource($result['campaign']->load(['category', 'user'])),
+                new CampaignResource($result['campaign']),
                 trans("campaign.{$status}")
             );
         } catch (ValidationException $e) {
@@ -72,7 +74,9 @@ class CampaignReviewController extends Controller
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
-            return ResponseHelper::error(null, trans('campaign.review_failed').'. '.$th->getMessage(), 500);
+            Log::error('Failed to review campaign.', ['campaign_id' => $id, 'status' => $status, 'exception' => $th]);
+
+            return ResponseHelper::error(null, trans('campaign.review_failed'), 500);
         }
     }
 }

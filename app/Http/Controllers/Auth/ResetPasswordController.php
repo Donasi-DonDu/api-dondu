@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\ResetPasswordRequest;
 use App\Services\ResetPasswordService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
@@ -32,7 +33,9 @@ class ResetPasswordController extends Controller
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
-            return ResponseHelper::error(null, trans('auth.reset_password_failed').'. '.$th->getMessage());
+            Log::error('Password reset failed with unexpected error.', ['exception' => $th]);
+
+            return ResponseHelper::error(null, trans('auth.reset_password_failed'), 500);
         }
     }
 }

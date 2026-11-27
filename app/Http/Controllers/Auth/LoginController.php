@@ -9,6 +9,7 @@ use App\Http\Resources\LoginResource;
 use App\Services\LoginService;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
@@ -36,7 +37,9 @@ class LoginController extends Controller
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
-            return ResponseHelper::error(null, trans('auth.failed').'. '.$th->getMessage());
+            Log::error('Login failed with unexpected error.', ['exception' => $th]);
+
+            return ResponseHelper::error(null, trans('auth.failed'), 500);
         }
     }
 }

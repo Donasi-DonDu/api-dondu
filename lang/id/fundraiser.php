@@ -23,4 +23,7 @@ return [
     'bank_account_name_required' => 'Nama pemilik rekening wajib diisi.',
     'terms_required' => 'Persetujuan syarat dan ketentuan wajib diberikan.',
     'admin_notes_max' => 'Catatan Admin maksimal 1000 karakter.',
+    'per_page_integer' => 'Jumlah data per halaman harus berupa angka.',
+    'per_page_min' => 'Jumlah data per halaman minimal 1.',
+    'per_page_max' => 'Jumlah data per halaman maksimal 50.',
 ];

@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Contracts\FileStorageInterface;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -19,7 +20,7 @@ class CampaignResource extends JsonResource
             'title' => $this->title,
             'slug' => $this->slug,
             'description' => $this->description,
-            'poster_url' => $this->poster_url,
+            'poster_url' => $this->posterUrl(),
             'purpose' => $this->purpose,
             'beneficiaries' => $this->beneficiaries,
             'fund_usage_plan' => $this->fund_usage_plan,
@@ -42,8 +43,19 @@ class CampaignResource extends JsonResource
                 'name' => $this->user->name,
                 'email' => $this->user->email,
             ]),
+            'item_donations' => ItemDonationResource::collection($this->whenLoaded('itemDonations')),
+            'locations' => LocationResource::collection($this->whenLoaded('locations')),
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
         ];
+    }
+
+    private function posterUrl(): ?string
+    {
+        if (empty($this->poster_url) || preg_match('/^https?:\/\//i', $this->poster_url) === 1) {
+            return $this->poster_url;
+        }
+
+        return app(FileStorageInterface::class)->url($this->poster_url, 'public');
     }
 }

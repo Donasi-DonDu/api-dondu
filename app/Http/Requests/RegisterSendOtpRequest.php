@@ -24,7 +24,7 @@ class RegisterSendOtpRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'email:rfc', 'max:150', 'unique:users,email'],
+            'email' => ['required', 'email:rfc', 'max:150'],
         ];
     }
 
@@ -37,7 +37,6 @@ class RegisterSendOtpRequest extends FormRequest
             'email.required' => trans('auth.email_required'),
             'email.email' => trans('auth.email_invalid'),
             'email.max' => trans('auth.email_max'),
-            'email.unique' => trans('auth.email_already_used'),
         ];
     }
 }

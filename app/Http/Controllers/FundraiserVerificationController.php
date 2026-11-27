@@ -9,6 +9,7 @@ use App\Http\Resources\FundraiserVerificationResource;
 use App\Services\FundraiserVerificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
@@ -43,7 +44,9 @@ class FundraiserVerificationController extends Controller
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
-            return ResponseHelper::error(null, trans('fundraiser.submit_failed').'. '.$th->getMessage(), 500);
+            Log::error('Failed to submit fundraiser verification.', ['exception' => $th]);
+
+            return ResponseHelper::error(null, trans('fundraiser.submit_failed'), 500);
         }
     }
 }

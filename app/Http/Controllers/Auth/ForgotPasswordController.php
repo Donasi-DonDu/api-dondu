@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\ForgotPasswordRequest;
 use App\Services\ForgotPasswordService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
@@ -32,7 +33,9 @@ class ForgotPasswordController extends Controller
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
-            return ResponseHelper::error(null, trans('auth.forgot_password_failed').'. '.$th->getMessage());
+            Log::error('Forgot password OTP dispatch failed.', ['exception' => $th]);
+
+            return ResponseHelper::error(null, trans('auth.forgot_password_failed'), 500);
         }
     }
 }

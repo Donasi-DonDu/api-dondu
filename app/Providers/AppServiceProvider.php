@@ -2,10 +2,14 @@
 
 namespace App\Providers;
 
+use App\Contracts\FileStorageInterface;
 use App\Contracts\TransactionManagerInterface;
 use App\Repositories\Contracts\CampaignInterface;
 use App\Repositories\Contracts\CatalogCommentInterface;
 use App\Repositories\Contracts\FundraiserApplicationInterface;
+use App\Repositories\Contracts\ItemDonationInterface;
+use App\Repositories\Contracts\ItemDonationLocationInterface;
+use App\Repositories\Contracts\LocationInterface;
 use App\Repositories\Contracts\OtpInterface;
 use App\Repositories\Contracts\RegistrationTokenInterface;
 use App\Repositories\Contracts\ResetTokenInterface;
@@ -13,10 +17,14 @@ use App\Repositories\Contracts\UserInterface;
 use App\Repositories\Eloquents\CampaignEloquent;
 use App\Repositories\Eloquents\CatalogCommentEloquent;
 use App\Repositories\Eloquents\FundraiserApplicationEloquent;
+use App\Repositories\Eloquents\ItemDonationEloquent;
+use App\Repositories\Eloquents\ItemDonationLocationEloquent;
+use App\Repositories\Eloquents\LocationEloquent;
 use App\Repositories\Eloquents\OtpEloquent;
 use App\Repositories\Eloquents\RegistrationTokenEloquent;
 use App\Repositories\Eloquents\ResetTokenEloquent;
 use App\Repositories\Eloquents\UserEloquent;
+use App\Support\LaravelFileStorage;
 use App\Support\LaravelTransactionManager;
 use Illuminate\Support\ServiceProvider;
 
@@ -34,7 +42,11 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(CampaignInterface::class, CampaignEloquent::class);
         $this->app->bind(CatalogCommentInterface::class, CatalogCommentEloquent::class);
         $this->app->bind(FundraiserApplicationInterface::class, FundraiserApplicationEloquent::class);
+        $this->app->bind(ItemDonationInterface::class, ItemDonationEloquent::class);
+        $this->app->bind(LocationInterface::class, LocationEloquent::class);
+        $this->app->bind(ItemDonationLocationInterface::class, ItemDonationLocationEloquent::class);
         $this->app->bind(TransactionManagerInterface::class, LaravelTransactionManager::class);
+        $this->app->bind(FileStorageInterface::class, LaravelFileStorage::class);
     }
 
     /**

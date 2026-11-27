@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\LogoutRequest;
 use App\Services\LogoutService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -28,7 +29,9 @@ class LogoutController extends Controller
         } catch (ValidationException $e) {
             return ResponseHelper::error(null, $e->getMessage(), 422);
         } catch (Throwable $th) {
-            return ResponseHelper::error(null, trans('auth.logout_error').'. '.$th->getMessage());
+            Log::error('Logout failed with unexpected error.', ['exception' => $th]);
+
+            return ResponseHelper::error(null, trans('auth.logout_error'), 500);
         }
     }
 }

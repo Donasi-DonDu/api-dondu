@@ -4,11 +4,12 @@ namespace App\Http\Controllers\Admin;
 
 use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\IndexAdminFundraiserVerificationRequest;
 use App\Http\Requests\ReviewFundraiserApplicationRequest;
-use App\Http\Resources\FundraiserApplicationResource;
+use App\Http\Resources\AdminFundraiserApplicationResource;
 use App\Services\FundraiserVerificationService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
@@ -17,12 +18,13 @@ class FundraiserVerificationController extends Controller
 {
     public function __construct(private readonly FundraiserVerificationService $verificationService) {}
 
-    public function index(Request $request): JsonResponse
+    public function index(IndexAdminFundraiserVerificationRequest $request): JsonResponse
     {
-        $applications = $this->verificationService->getPending((int) $request->input('per_page', 15));
+        $validated = $request->validated();
+        $applications = $this->verificationService->getPending((int) ($validated['per_page'] ?? 15));
 
         return ResponseHelper::success(
-            FundraiserApplicationResource::collection($applications),
+            AdminFundraiserApplicationResource::collection($applications),
             trans('fundraiser.pending_list_retrieved')
         );
     }
@@ -31,7 +33,7 @@ class FundraiserVerificationController extends Controller
     {
         try {
             return ResponseHelper::success(
-                new FundraiserApplicationResource($this->verificationService->find($id)),
+                new AdminFundraiserApplicationResource($this->verificationService->find($id)),
                 trans('fundraiser.detail_retrieved')
             );
         } catch (ValidationException $e) {
@@ -55,7 +57,7 @@ class FundraiserVerificationController extends Controller
             $application = $this->verificationService->review($id, $status, $request->validated('admin_notes'));
 
             return ResponseHelper::success(
-                new FundraiserApplicationResource($application),
+                new AdminFundraiserApplicationResource($application),
                 trans("fundraiser.{$status}")
             );
         } catch (ValidationException $e) {
@@ -63,7 +65,9 @@ class FundraiserVerificationController extends Controller
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
-            return ResponseHelper::error(null, trans('fundraiser.review_failed').'. '.$th->getMessage(), 500);
+            Log::error('Failed to review fundraiser application.', ['application_id' => $id, 'status' => $status, 'exception' => $th]);
+
+            return ResponseHelper::error(null, trans('fundraiser.review_failed'), 500);
         }
     }
 }
