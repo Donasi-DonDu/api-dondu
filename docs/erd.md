@@ -74,7 +74,7 @@ Campaign dapat memiliki banyak pengajuan pencairan dan laporan penggunaan (`mone
 | Entitas (Tabel) | Kolom Utama |
 |---|---|
 | `notifications` | `id`, `user_id`, `type`, `title`, `message`, `data`, `read_at`, `created_at` |
-| `audit_logs` *(rencana)* | `id`, `actor_id`, `action` (`approve`, `reject`, `revision`, `suspend`, `delete`), `target_type`, `target_id`, `metadata`, `created_at` |
+| `audit_logs` | `id`, `user_id` (nullable), `action`, `auditable_type`, `auditable_id`, `old_values`, `new_values`, `notes`, `created_at` |
 | `settings` | `id`, `key`, `value`, `type`, `description`, `updated_at` |
 
 ## Relasi utama

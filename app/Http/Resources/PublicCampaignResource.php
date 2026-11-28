@@ -115,6 +115,9 @@ class PublicCampaignResource extends JsonResource
                     ->take(10)
                     ->values();
             }
+
+            $data['disbursements'] = $this->whenLoaded('withdrawals', fn () => WithdrawalResource::collection($this->withdrawals));
+            $data['usage_reports'] = $this->whenLoaded('usageReports', fn () => UsageReportResource::collection($this->usageReports));
         }
 
         return $data;

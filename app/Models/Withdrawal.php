@@ -25,6 +25,7 @@ class Withdrawal extends Model
         'status',
         'admin_notes',
         'processed_at',
+        'reviewed_at',
         'transfer_reference',
     ];
 
@@ -33,6 +34,7 @@ class Withdrawal extends Model
         return [
             'amount' => 'decimal:2',
             'processed_at' => 'datetime',
+            'reviewed_at' => 'datetime',
             'status' => WithdrawalStatus::class,
         ];
     }

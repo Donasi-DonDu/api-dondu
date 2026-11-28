@@ -26,7 +26,8 @@ Gunakan `Authorization: Bearer {token}` pada endpoint bertanda **Auth**. Endpoin
 | Method | Endpoint | Keterangan |
 |---|---|---|
 | GET | `/campaigns` | Daftar campaign aktif; query: `category_id`, `status`, `search`, `per_page` |
-| GET | `/campaigns/{id}` | Detail campaign publik (menggunakan `id`, tanpa `slug`; menyertakan `comments_count`, maks. 10 `comments` terbaru beserta `replies`, serta `recent_donations`) |
+| GET | `/campaigns/{id}` | Detail campaign publik (menggunakan `id`, tanpa `slug`; menyertakan `comments_count`, maks. 10 `comments` terbaru beserta `replies`, `recent_donations`, `disbursements`, dan `usage_reports`) |
+| GET | `/disbursements` | Daftar laporan penyaluran / transparansi publik terbaru (campaign `active`/`completed`, paginasi) |
 
 > Catatan: Endpoint `GET /landing` telah dihapus.
 
@@ -113,6 +114,10 @@ Hanya untuk campaign milik user berstatus `draft`/`revision_needed` dengan `dona
 | GET | `/fundraiser/campaigns/{id}/donations` | Auth (Fundraiser pemilik); monitoring progress & alokasi barang masuk |
 | PUT | `/fundraiser/item-allocations/{id}/receive` | Auth (Fundraiser pemilik); konfirmasi penerimaan barang |
 | PUT | `/fundraiser/item-allocations/{id}/status` | Auth (Fundraiser pemilik); transisi berurutan `received` → `in_distribution` → `distributed` |
+| GET | `/fundraiser/withdrawals` | Auth (Fundraiser); daftar pengajuan pencairan dana milik sendiri |
+| POST | `/fundraiser/withdrawals` | Auth (Fundraiser pemilik); ajukan pencairan dana (`available_balance` atomik) |
+| GET | `/fundraiser/campaigns/{id}/usage-reports` | Auth (Fundraiser pemilik); daftar laporan penggunaan dana & barang |
+| POST | `/fundraiser/campaigns/{id}/usage-reports` | Auth (Fundraiser pemilik); unggah laporan penggunaan dana (`money`) atau barang (`item`) |
 
 ## Admin
 
@@ -132,6 +137,8 @@ Semua endpoint di bagian ini membutuhkan Auth dengan role `admin`.
 | POST | `/admin/campaigns/{id}/approve` | Setujui campaign |
 | POST | `/admin/campaigns/{id}/reject` | Tolak campaign |
 | POST | `/admin/campaigns/{id}/revision` | Kembalikan untuk perbaikan |
+| GET | `/admin/withdrawals` | Daftar pengajuan pencairan dana (filter `status`, `campaign_id`, `per_page`) |
+| PUT | `/admin/withdrawals/{id}/verify` | Verifikasi pencairan (`disbursed` dengan bukti transfer & referensi, atau `rejected` dengan `admin_notes`) |
 
 Catatan: endpoint review admin menerima body opsional `{ "admin_notes": "Catatan review" }`.
 

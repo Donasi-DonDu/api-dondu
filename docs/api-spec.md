@@ -77,7 +77,8 @@ Response sukses maupun error mengikuti envelope `meta`, `data`, dan `success`.
 - `POST /logout` mencabut token aktif.
 - `GET /master-data` mengambil data master (kategori campaign, kategori barang, dan lokasi posko aktif). *(Endpoint `GET /landing` telah dihapus).*
 - `GET /campaigns` menampilkan campaign `active` dengan pencarian, kategori, dan jenis donasi (`campaigns` menyimpan `donor_count`, tanpa `slug`).
-- `GET /campaigns/{id}` menampilkan detail campaign, fundraiser, kebutuhan item (`campaign_item_requirements`), lokasi drop-off (`campaign_locations`), transparansi, `comments_count`, dan 10 komentar terbaru (`campaign_comments`).
+- `GET /campaigns/{id}` menampilkan detail campaign, fundraiser, kebutuhan item (`campaign_item_requirements`), lokasi drop-off (`campaign_locations`), transparansi (`disbursements`, `usage_reports`), `recent_donations`, `comments_count`, dan 10 komentar terbaru (`campaign_comments`).
+- `GET /disbursements` menampilkan feed publik laporan penyaluran/penggunaan terbaru dari campaign `active`/`completed`.
 
 ### Akun, upload, bookmark, dan komentar campaign
 
@@ -112,8 +113,8 @@ Pada MVP, webhook dapat menggunakan payload simulasi. Callback yang valid mencat
 - `GET/POST/PUT/DELETE /my-campaigns/{campaign}/item-requirements[/{requirement}]` mengelola kebutuhan barang (`campaign_item_requirements`), dan `/my-campaigns/{campaign}/locations[/{location}]` mengelola lokasi penyerahan (posko master atau kustom via pivot `campaign_locations`). Rute alokasi lama fundraiser telah dihapus.
 - `GET /fundraiser/campaigns/{id}/donations` memonitor progress kebutuhan barang dan daftar alokasi donasi masuk (filter `status`, `code`, `location_id`, `per_page`).
 - `PUT /fundraiser/item-allocations/{id}/receive` mengonfirmasi penerimaan barang (mencatat `received_at`, `received_by`, menambah `collected_quantity` dan `donor_count`), dan `PUT /fundraiser/item-allocations/{id}/status` memperbarui tahap berurutan `received` → `in_distribution` → `distributed`.
-- `POST/GET /fundraiser/withdrawals` mengajukan dan membaca pencairan dana.
-- `POST /fundraiser/campaigns/{id}/usage-reports` mengunggah laporan penggunaan dana (`money`) atau laporan penerimaan/penyaluran barang (`item`, dengan `amount_used` dan `receipt_image_url` bersifat `nullable`).
+- `POST/GET /fundraiser/withdrawals` mengajukan dan membaca pencairan dana (validasi saldo tersedia atomik, anti pencairan ganda `pending`).
+- `GET/POST /fundraiser/campaigns/{id}/usage-reports` membaca dan mengunggah laporan penggunaan dana (`money`, `amount_used` wajib) atau laporan penyaluran barang (`item`, `items_distributed` wajib, `amount_used` dan `receipt_image_url` bersifat `nullable`).
 
 ### Admin
 
@@ -123,7 +124,7 @@ Pada MVP, webhook dapat menggunakan payload simulasi. Callback yang valid mencat
 - `GET /admin/campaigns`, `GET /admin/campaigns/{id}`, `POST /admin/campaigns/{id}/approve`, `POST /admin/campaigns/{id}/reject`, `POST /admin/campaigns/{id}/revision` memoderasi campaign.
 - `POST/PUT/DELETE /admin/campaign-categories`, `/admin/item-categories`, dan `/admin/locations` mengelola master data.
 - `GET /admin/money-donations` dan `/admin/item-donations` memonitor transaksi.
-- `GET/PUT /admin/withdrawals` dan `/{id}/verify` memproses pencairan.
+- `GET /admin/withdrawals` dan `PUT /admin/withdrawals/{id}/verify` memonitor dan memproses pencairan (`disbursed` / `rejected`) serta mencatat `audit_logs`.
 - `GET /admin/monitoring` dan `/admin/payment-logs` mengaudit transparansi, pembayaran, dan rencana `audit_logs` (aksi `approve`, `reject`, `revision`, `suspend`, `delete`).
 - `GET/POST /admin/notifications` mengelola notifikasi (`notifications`).
 - `GET/PUT /admin/settings` membaca dan memperbarui konfigurasi platform (`settings`).

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\CampaignReviewController;
 use App\Http\Controllers\Admin\FundraiserVerificationController as AdminFundraiserVerificationController;
+use App\Http\Controllers\Admin\WithdrawalReviewController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\ForgotPasswordVerifyOtpController;
 use App\Http\Controllers\Auth\GoogleAuthController;
@@ -26,6 +27,8 @@ use App\Http\Controllers\MoneyDonationController;
 use App\Http\Controllers\PaymentWebhookController;
 use App\Http\Controllers\PublicCampaignController;
 use App\Http\Controllers\UploadController;
+use App\Http\Controllers\UsageReportController;
+use App\Http\Controllers\WithdrawalController;
 use Illuminate\Support\Facades\Route;
 
 // Registration with OTP Flow
@@ -47,6 +50,7 @@ Route::post('/reset-password', ResetPasswordController::class)->middleware('thro
 
 // Public Master Data & Campaign routes (no auth required)
 Route::get('/master-data', MasterDataController::class)->middleware('throttle:60,1');
+Route::get('/disbursements', [UsageReportController::class, 'publicDisbursements'])->middleware('throttle:60,1');
 Route::post('/webhooks/payment-gateway', PaymentWebhookController::class)->middleware(['callback.token', 'throttle:60,1']);
 
 Route::prefix('campaigns')->group(function () {
@@ -82,6 +86,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/campaigns/{id}/donations', [FundraiserDonationController::class, 'index'])->whereNumber('id')->middleware('throttle:60,1');
         Route::put('/item-allocations/{id}/receive', [FundraiserDonationController::class, 'receive'])->whereNumber('id')->middleware('throttle:30,1');
         Route::put('/item-allocations/{id}/status', [FundraiserDonationController::class, 'updateStatus'])->whereNumber('id')->middleware('throttle:30,1');
+
+        Route::get('/withdrawals', [WithdrawalController::class, 'index'])->middleware('throttle:60,1');
+        Route::post('/withdrawals', [WithdrawalController::class, 'store'])->middleware('throttle:20,1');
+        Route::get('/campaigns/{id}/usage-reports', [UsageReportController::class, 'index'])->whereNumber('id')->middleware('throttle:60,1');
+        Route::post('/campaigns/{id}/usage-reports', [UsageReportController::class, 'store'])->whereNumber('id')->middleware('throttle:20,1');
     });
 
     Route::prefix('fundraiser-verification')->middleware('account.active')->group(function () {
@@ -134,4 +143,7 @@ Route::middleware(['auth:sanctum', 'admin'])->group(function () {
     Route::post('/admin/campaigns/{id}/approve', [CampaignReviewController::class, 'approve'])->whereNumber('id')->middleware('throttle:20,1');
     Route::post('/admin/campaigns/{id}/reject', [CampaignReviewController::class, 'reject'])->whereNumber('id')->middleware('throttle:20,1');
     Route::post('/admin/campaigns/{id}/revision', [CampaignReviewController::class, 'revision'])->whereNumber('id')->middleware('throttle:20,1');
+
+    Route::get('/admin/withdrawals', [WithdrawalReviewController::class, 'index'])->middleware(['account.active', 'throttle:60,1']);
+    Route::put('/admin/withdrawals/{id}/verify', [WithdrawalReviewController::class, 'verify'])->whereNumber('id')->middleware(['account.active', 'throttle:20,1']);
 });
