@@ -92,14 +92,12 @@ class CampaignService
     /**
      * @return array{campaign: Campaign}
      */
-    public function findPublicById(int $id): array
+    public function findPublicById(int $id, ?int $userId = null): array
     {
-        $campaign = $this->campaignRepo->findById($id);
+        $campaign = $this->campaignRepo->findPublicById($id, $userId);
 
-        if (! $campaign || ! in_array($campaign->status, [CampaignStatus::ACTIVE, CampaignStatus::COMPLETED], true)) {
-            throw ValidationException::withMessages([
-                'campaign' => trans('campaign.not_found'),
-            ]);
+        if (! $campaign || $campaign->status !== CampaignStatus::ACTIVE) {
+            throw new NotFoundHttpException(trans('campaign.not_found'));
         }
 
         return ['campaign' => $campaign];

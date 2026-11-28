@@ -7,6 +7,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use InvalidArgumentException;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class LaravelFileStorage implements FileStorageInterface
 {
@@ -35,6 +36,11 @@ class LaravelFileStorage implements FileStorageInterface
         return $visibility === 'private'
             ? $disk->temporaryUrl($path, now()->addMinutes(self::PRIVATE_URL_LIFETIME_MINUTES))
             : $disk->url($path);
+    }
+
+    public function response(string $path, string $visibility): StreamedResponse
+    {
+        return Storage::disk($this->disk($visibility))->response($path);
     }
 
     public function delete(string $path, string $visibility): bool

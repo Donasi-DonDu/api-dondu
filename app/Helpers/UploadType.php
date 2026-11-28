@@ -6,6 +6,7 @@ use App\Models\User;
 
 enum UploadType: string
 {
+    case Avatar = 'avatar';
     case CampaignPoster = 'campaign_poster';
     case KycKtp = 'kyc_ktp';
     case UsageReceipt = 'usage_receipt';
@@ -15,6 +16,7 @@ enum UploadType: string
     public function directory(): string
     {
         return match ($this) {
+            self::Avatar => 'avatars',
             self::CampaignPoster => 'campaign-posters',
             self::KycKtp => 'kyc/ktp',
             self::UsageReceipt => 'usage-receipts',
@@ -26,7 +28,7 @@ enum UploadType: string
     public function visibility(): string
     {
         return match ($this) {
-            self::CampaignPoster, self::UsageReceipt, self::ItemImage => 'public',
+            self::Avatar, self::CampaignPoster, self::UsageReceipt, self::ItemImage => 'public',
             self::KycKtp, self::TransferProof => 'private',
         };
     }
@@ -37,7 +39,7 @@ enum UploadType: string
     public function allowedExtensions(): array
     {
         return match ($this) {
-            self::CampaignPoster, self::ItemImage => ['jpg', 'jpeg', 'png', 'webp'],
+            self::Avatar, self::CampaignPoster, self::ItemImage => ['jpg', 'jpeg', 'png', 'webp'],
             self::KycKtp => ['jpg', 'jpeg', 'png'],
             self::UsageReceipt, self::TransferProof => ['jpg', 'jpeg', 'png', 'pdf'],
         };
@@ -46,7 +48,7 @@ enum UploadType: string
     public function maxSizeKb(): int
     {
         return match ($this) {
-            self::CampaignPoster, self::KycKtp, self::ItemImage => 2048,
+            self::Avatar, self::CampaignPoster, self::KycKtp, self::ItemImage => 2048,
             self::UsageReceipt, self::TransferProof => 5120,
         };
     }
@@ -55,7 +57,7 @@ enum UploadType: string
     {
         return $user->isActive() && match ($this) {
             self::CampaignPoster, self::UsageReceipt => $user->isFundraiser(),
-            self::KycKtp, self::ItemImage => true,
+            self::Avatar, self::KycKtp, self::ItemImage => true,
             self::TransferProof => $user->isAdmin(),
         };
     }

@@ -83,9 +83,10 @@ class SecurityHardeningTest extends TestCase
             ->assertJsonPath('success', true);
 
         $detailData = $detailResponse->json('data');
+        $this->assertArrayNotHasKey('slug', $detailData);
         $this->assertArrayNotHasKey('admin_notes', $detailData);
         $this->assertArrayNotHasKey('reviewed_at', $detailData);
-        $this->assertArrayNotHasKey('email', $detailData['user']);
+        $this->assertArrayNotHasKey('email', $detailData['fundraiser']);
     }
 
     public function test_google_callback_rejects_invalid_state_and_exchange_code_is_one_time(): void
@@ -256,18 +257,13 @@ class SecurityHardeningTest extends TestCase
         $fundraiser = User::factory()->fundraiser()->create();
         Sanctum::actingAs($fundraiser);
 
-        $this->putJson('/api/comments/abc', ['comment' => 'Test comment'])
+        $this->getJson('/api/campaigns/abc')
             ->assertStatus(404)
             ->assertJsonPath('meta.code', 404)
             ->assertJsonPath('meta.status', 'error')
             ->assertJsonPath('data', null)
             ->assertJsonPath('success', false)
             ->assertJsonMissingPath('meta.errors');
-
-        $this->deleteJson('/api/comments/abc')
-            ->assertStatus(404)
-            ->assertJsonPath('meta.code', 404)
-            ->assertJsonPath('success', false);
 
         $this->getJson('/api/my-campaigns/abc')
             ->assertStatus(404)

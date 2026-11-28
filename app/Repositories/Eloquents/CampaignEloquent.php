@@ -29,6 +29,21 @@ class CampaignEloquent implements CampaignInterface
         ])->find($id);
     }
 
+    public function findPublicById(int $id, ?int $userId = null): ?Campaign
+    {
+        return Campaign::with([
+            'category',
+            'user' => fn ($query) => $query->withCount('campaigns'),
+            'itemRequirements' => fn ($query) => $query->orderBy('id'),
+            'locations' => fn ($query) => $query->orderBy('id'),
+        ])
+            ->when($userId !== null, fn ($query) => $query->withExists([
+                'bookmarks as is_bookmarked' => fn ($bookmarkQuery) => $bookmarkQuery->where('user_id', $userId),
+            ]))
+            ->where('status', CampaignStatus::ACTIVE->value)
+            ->find($id);
+    }
+
     private const PUBLIC_STATUSES = [CampaignStatus::ACTIVE->value, CampaignStatus::COMPLETED->value];
 
     private const MAX_PER_PAGE = 50;
@@ -59,21 +74,30 @@ class CampaignEloquent implements CampaignInterface
     public function getPublic(array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
         $perPage = max(1, min($perPage, self::MAX_PER_PAGE));
-        $requestedStatus = $filters['status'] ?? null;
-        $status = is_string($requestedStatus) && in_array($requestedStatus, self::PUBLIC_STATUSES, true)
-            ? $requestedStatus
-            : 'active';
+        $userId = isset($filters['user_id']) ? (int) $filters['user_id'] : null;
+        $sort = $filters['sort'] ?? 'latest';
 
         $query = Campaign::with(['category', 'user'])
-            ->whereIn('status', self::PUBLIC_STATUSES)
-            ->when($status, fn ($query, $statusValue) => $query->where('status', $statusValue))
+            ->when($userId !== null, fn ($q) => $q->withExists([
+                'bookmarks as is_bookmarked' => fn ($bookmarkQuery) => $bookmarkQuery->where('user_id', $userId),
+            ]))
+            ->where('status', CampaignStatus::ACTIVE->value)
             ->when($filters['category_id'] ?? null, fn ($q, $v) => $q->where('category_id', $v))
+            ->when($filters['donation_type'] ?? null, fn ($q, $v) => $q->where('donation_type', $v))
+            ->when($filters['city'] ?? null, fn ($q, $v) => $q->whereHas('locations', fn ($loc) => $loc->where('city', $v)))
+            ->when($filters['location_id'] ?? null, fn ($q, $v) => $q->whereHas('locations', fn ($loc) => $loc->where('locations.id', $v)))
+            ->when($filters['exclude_id'] ?? null, fn ($q, $v) => $q->where('id', '!=', $v))
             ->when($filters['search'] ?? null, fn ($q, $v) => $q->where(function ($sub) use ($v): void {
                 $sub->where('title', 'like', "%{$v}%")
-                    ->orWhere('description', 'like', "%{$v}%")
-                    ->orWhere('purpose', 'like', "%{$v}%");
-            }))
-            ->latest();
+                    ->orWhere('description', 'like', "%{$v}%");
+            }));
+
+        match ($sort) {
+            'ending_soon' => $query->whereDate('end_date', '>=', now()->toDateString())->orderBy('end_date', 'asc'),
+            'most_funded' => $query->orderByDesc('collected_amount'),
+            'most_donors' => $query->orderByDesc('donor_count'),
+            default => $query->latest(),
+        };
 
         return $query->paginate($perPage);
     }

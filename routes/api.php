@@ -18,6 +18,7 @@ use App\Http\Controllers\CampaignItemAllocationController;
 use App\Http\Controllers\CampaignItemDonationController;
 use App\Http\Controllers\CampaignLocationController;
 use App\Http\Controllers\FundraiserVerificationController;
+use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\PublicCampaignController;
 use App\Http\Controllers\UploadController;
 use Illuminate\Support\Facades\Route;
@@ -40,7 +41,9 @@ Route::post('/forgot-password/resend-otp', ForgotPasswordController::class)->mid
 Route::post('/forgot-password/verify-otp', ForgotPasswordVerifyOtpController::class)->middleware('throttle:10,1');
 Route::post('/reset-password', ResetPasswordController::class)->middleware('throttle:5,1');
 
-// Public Campaign routes (no auth required)
+// Public Master Data & Campaign routes (no auth required)
+Route::get('/master-data', MasterDataController::class)->middleware('throttle:60,1');
+
 Route::prefix('campaigns')->group(function () {
     Route::get('/', [PublicCampaignController::class, 'index'])->middleware('throttle:60,1');
     Route::get('/{id}', [PublicCampaignController::class, 'show'])->whereNumber('id')->middleware('throttle:60,1');
@@ -94,8 +97,10 @@ Route::middleware(['auth:sanctum', 'admin'])->group(function () {
 
     Route::get('/admin/fundraiser-verifications', [AdminFundraiserVerificationController::class, 'index'])->middleware('throttle:60,1');
     Route::get('/admin/fundraiser-verifications/{id}', [AdminFundraiserVerificationController::class, 'show'])->whereNumber('id')->middleware('throttle:60,1');
+    Route::get('/admin/fundraiser-verifications/{id}/ktp', [AdminFundraiserVerificationController::class, 'ktp'])->whereNumber('id')->middleware(['account.active', 'throttle:60,1']);
     Route::post('/admin/fundraiser-verifications/{id}/approve', [AdminFundraiserVerificationController::class, 'approve'])->whereNumber('id')->middleware('throttle:20,1');
     Route::post('/admin/fundraiser-verifications/{id}/reject', [AdminFundraiserVerificationController::class, 'reject'])->whereNumber('id')->middleware('throttle:20,1');
+    Route::post('/admin/fundraiser-verifications/{id}/revision', [AdminFundraiserVerificationController::class, 'revision'])->whereNumber('id')->middleware('throttle:20,1');
 
     Route::get('/admin/campaigns', [CampaignReviewController::class, 'index'])->middleware('throttle:60,1');
     Route::get('/admin/campaigns/{id}', [CampaignReviewController::class, 'show'])->whereNumber('id')->middleware('throttle:60,1');

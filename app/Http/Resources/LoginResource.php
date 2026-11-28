@@ -23,8 +23,10 @@ class LoginResource extends JsonResource
             'name' => $this->name,
             'email' => $this->email,
             'role' => $this->role,
+            'fundraiser_status' => $this->fundraiser_status?->value ?? $this->fundraiser_status,
             'is_fundraiser' => $this->isFundraiser(),
             'token' => $this->token,
+            'token_type' => 'Bearer',
         ];
     }
 }

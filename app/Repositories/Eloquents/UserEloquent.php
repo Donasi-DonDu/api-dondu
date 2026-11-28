@@ -61,7 +61,7 @@ class UserEloquent implements UserInterface
     {
         // Only allow specific profile fields to be updated (defensive: protects against mass assignment)
         // Email changes require OTP verification via separate flow
-        $allowedFields = ['name', 'phone', 'address'];
+        $allowedFields = ['name', 'phone', 'address', 'avatar'];
         $user->update(array_intersect_key($data, array_flip($allowedFields)));
 
         return $user->refresh();
