@@ -16,7 +16,7 @@ Dokumen ini merangkum ERD konseptual dan struktur entitas implementasi aplikasi 
 | `users` | `id`, `name`, `email`, `password`, `phone`, `role`, `account_status`, `fundraiser_status`, `address`, `google_id`, `avatar` |
 | `fundraiser_applications` | `id`, `user_id`, `ktp_number`, `ktp_image_url` (path privat), `bank_name`, `bank_account_number`, `bank_account_name`, `agreed_terms`, `status`, `admin_notes`, `reviewed_at` |
 
-`users` dapat membuat campaign, menyimpan bookmark, bertanya pada campaign (`campaign_questions`), melakukan donasi uang/barang, mengajukan klaim, dan mengajukan verifikasi fundraiser. Satu user dapat memiliki banyak pengajuan fundraiser; setiap pengajuan terkait dengan satu user.
+`users` dapat membuat campaign, menyimpan bookmark, berkomentar pada campaign (`campaign_comments`), melakukan donasi uang/barang, mengajukan klaim, dan mengajukan verifikasi fundraiser. Satu user dapat memiliki banyak pengajuan fundraiser; setiap pengajuan terkait dengan satu user.
 
 ### Campaign
 
@@ -27,9 +27,9 @@ Dokumen ini merangkum ERD konseptual dan struktur entitas implementasi aplikasi 
 | `campaign_item_requirements` | `id`, `campaign_id`, `item_category_id`, `item_name`, `specification`, `accepted_conditions`, `unit`, `target_quantity`, `collected_quantity` |
 | `campaign_locations` | `id`, `campaign_id`, `location_id` |
 | `bookmarks` | `id`, `user_id`, `campaign_id`, `bookmarked_at` |
-| `campaign_questions` | `id`, `user_id`, `campaign_id`, `question_text`, `answer_text`, `answered_at`, `created_at` |
+| `campaign_comments` | `id`, `user_id`, `campaign_id`, `parent_id` (nullable), `is_fundraiser` (boolean), `comment_text`, `created_at` |
 
-Satu user dapat membuat banyak campaign. Setiap campaign berada pada satu kategori, sedangkan satu kategori dapat digunakan banyak campaign. Campaign tidak menggunakan kolom `slug`; identifikasi publik menggunakan `id`. Relasi user–campaign pada bookmark bersifat many-to-many melalui `bookmarks`. Pertanyaan dan jawaban publik disimpan pada `campaign_questions` (tidak ada tabel `catalog_comments`).
+Satu user dapat membuat banyak campaign. Setiap campaign berada pada satu kategori, sedangkan satu kategori dapat digunakan banyak campaign. Campaign tidak menggunakan kolom `slug`; identifikasi publik menggunakan `id`. Relasi user–campaign pada bookmark bersifat many-to-many melalui `bookmarks`. Komentar publik dan balasan disimpan pada `campaign_comments` (dengan `is_fundraiser` dan opsional `parent_id`).
 
 ### Donasi barang dan klaim
 
@@ -47,7 +47,7 @@ Satu user dapat membuat banyak campaign. Setiap campaign berada pada satu katego
 | Entitas (Tabel) | Kolom Utama |
 |---|---|
 | `locations` | `id`, `campaign_id` (nullable), `name`, `address`, `city`, `latitude`, `longitude`, `pic_name`, `pic_phone`, `operational_hours`, `is_active` |
-| `item_donation_locations` (Relasi ERD `DIALOKASIKAN_KE`) | `id`, `item_donation_id`, `location_id`, `allocated_quantity`, `dropoff_schedule` (nullable), `status`, `received_at` |
+| `item_donation_locations` (Relasi ERD `DIALOKASIKAN_KE`) | `id`, `item_donation_id`, `location_id`, `allocated_quantity`, `dropoff_schedule` (nullable), `status`, `received_by` (rencana FK `users.id`, nullable), `received_at` |
 
 Satu campaign dapat terhubung ke banyak lokasi master maupun lokasi khusus melalui pivot `campaign_locations` (`locations.campaign_id` bersifat `nullable`). Donasi barang dapat dialokasikan ke beberapa lokasi melalui `item_donation_locations` (`DIALOKASIKAN_KE`), membawa atribut jumlah alokasi, jadwal pengantaran (`dropoff_schedule`, nullable), status penerimaan, dan waktu penerimaan.
 
@@ -69,11 +69,12 @@ Satu user dapat memberikan banyak donasi uang dan satu campaign dapat menerima b
 
 Campaign dapat memiliki banyak pengajuan pencairan dan laporan penggunaan (`money` maupun `item`). Untuk laporan barang (`report_type = item`), `amount_used` dan `receipt_image_url` bersifat `nullable`.
 
-### Notifikasi dan pengaturan platform
+### Notifikasi, audit log, dan pengaturan platform
 
 | Entitas (Tabel) | Kolom Utama |
 |---|---|
 | `notifications` | `id`, `user_id`, `type`, `title`, `message`, `data`, `read_at`, `created_at` |
+| `audit_logs` *(rencana)* | `id`, `actor_id`, `action` (`approve`, `reject`, `revision`, `suspend`, `delete`), `target_type`, `target_id`, `metadata`, `created_at` |
 | `settings` | `id`, `key`, `value`, `type`, `description`, `updated_at` |
 
 ## Relasi utama
@@ -86,8 +87,8 @@ Campaign dapat memiliki banyak pengajuan pencairan dan laporan penggunaan (`mone
 | `campaigns` — `campaign_item_requirements` | 1:N | Campaign mendefinisikan kebutuhan barang terstruktur. |
 | `campaigns` — `locations` melalui `campaign_locations` | M:N | Campaign memilih lokasi posko/penyerahan. |
 | `users` — `campaigns` melalui `bookmarks` | M:N | User menyimpan campaign. |
-| `users` — `campaign_questions` | 1:N | User mengajukan pertanyaan. |
-| `campaigns` — `campaign_questions` | 1:N | Campaign memiliki Q&A. |
+| `users` — `campaign_comments` | 1:N | User mengirim komentar/balasan. |
+| `campaigns` — `campaign_comments` | 1:N | Campaign memiliki komentar publik. |
 | `campaigns` — `item_donations` | 1:N | Campaign menerima donasi barang. |
 | `campaign_item_requirements` — `item_donations` | 1:N | Donasi barang memenuhi kebutuhan spesifik. |
 | `item_categories` — `item_donations` | 1:N | Donasi barang memiliki kategori. |
@@ -110,7 +111,8 @@ Campaign dapat memiliki banyak pengajuan pencairan dan laporan penggunaan (`mone
 - **Campaign status (`CampaignStatus`):** `draft`, `pending_verification`, `revision_needed`, `active`, `completed`, `rejected`.
 - **Donation type (`DonationType`):** `money`, `item`, `both`.
 - **Item category type (`ItemCategoryType`):** `food`, `goods`.
-- **Money donation (`payment_status`):** `pending`, `paid`, `failed`, `expired`.
+- **Item condition (`condition`):** `new`, `like_new`, `good`, `fair`, `used`.
+- **Money donation (`payment_status` - mode simulasi MVP):** `pending`, `paid`, `failed`, `expired`.
 - **Item donation / allocation (`ItemDonationStatus`):** `scheduled`, `waiting_delivery`, `received`, `cancelled`, `in_distribution`, `distributed`.
 - **Item claim (`ItemClaimStatus`):** `pending_approval`, `approved`, `picked_up`, `rejected`.
 - **Withdrawal (`WithdrawalStatus`):** `pending`, `disbursed`, `rejected`.

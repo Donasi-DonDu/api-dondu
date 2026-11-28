@@ -4,6 +4,7 @@ namespace App\Repositories\Eloquents;
 
 use App\Models\User;
 use App\Repositories\Contracts\UserInterface;
+use DateTimeInterface;
 use Illuminate\Support\Facades\DB;
 
 class UserEloquent implements UserInterface
@@ -90,8 +91,8 @@ class UserEloquent implements UserInterface
         return DB::table('sessions')->where('user_id', $user->getKey())->delete();
     }
 
-    public function createToken(User $user, string $name): string
+    public function createToken(User $user, string $name, ?DateTimeInterface $expiresAt = null): string
     {
-        return $user->createToken($name)->plainTextToken;
+        return $user->createToken($name, ['*'], $expiresAt)->plainTextToken;
     }
 }

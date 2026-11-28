@@ -27,7 +27,7 @@ class UpdateCampaignRequest extends FormRequest
             'category_id' => ['sometimes', 'integer', 'exists:campaign_categories,id'],
             'title' => ['sometimes', 'string', 'max:200'],
             'description' => ['sometimes', 'string'],
-            'poster_url' => ['nullable', 'string', 'max:255', new OwnedUploadPath(UploadType::CampaignPoster, app(FileStorageInterface::class))],
+            'poster_url' => ['nullable', 'string', 'max:255', new OwnedUploadPath(UploadType::Poster, app(FileStorageInterface::class))],
             'purpose' => ['nullable', 'string'],
             'beneficiaries' => ['nullable', 'string'],
             'fund_usage_plan' => ['nullable', 'string'],

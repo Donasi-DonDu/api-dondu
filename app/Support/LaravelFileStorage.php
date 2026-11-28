@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Contracts\FileStorageInterface;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -15,7 +16,9 @@ class LaravelFileStorage implements FileStorageInterface
 
     public function store(UploadedFile $file, string $directory, string $visibility): string
     {
-        $path = Storage::disk($this->disk($visibility))->putFile($directory, $file);
+        $extension = $file->guessExtension() ?: $file->extension() ?: 'bin';
+        $filename = Str::uuid()->toString().'.'.$extension;
+        $path = Storage::disk($this->disk($visibility))->putFileAs($directory, $file, $filename);
 
         if ($path === false) {
             throw new RuntimeException('Unable to store uploaded file.');

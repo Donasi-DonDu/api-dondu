@@ -34,7 +34,7 @@ class StoreCampaignRequest extends FormRequest
             'category_id' => ['required', 'integer', 'exists:campaign_categories,id'],
             'title' => ['required', 'string', 'max:200'],
             'description' => ['required', 'string'],
-            'poster_url' => ['nullable', 'string', 'max:255', new OwnedUploadPath(UploadType::CampaignPoster, app(FileStorageInterface::class))],
+            'poster_url' => ['nullable', 'string', 'max:255', new OwnedUploadPath(UploadType::Poster, app(FileStorageInterface::class))],
             'purpose' => ['nullable', 'string'],
             'beneficiaries' => ['nullable', 'string'],
             'fund_usage_plan' => ['nullable', 'string'],

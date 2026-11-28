@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Enums\AccountStatus;
 use App\Enums\CampaignStatus;
 use App\Enums\FundraiserStatus;
 use App\Models\Campaign;
@@ -11,7 +10,6 @@ use App\Models\User;
 use App\Repositories\Contracts\CampaignInterface;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Routing\Middleware\ThrottleRequests;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
@@ -89,37 +87,22 @@ class SecurityHardeningTest extends TestCase
         $this->assertArrayNotHasKey('email', $detailData['fundraiser']);
     }
 
-    public function test_google_callback_rejects_invalid_state_and_exchange_code_is_one_time(): void
+    public function test_google_callback_rejects_invalid_state_and_exchange_endpoint_is_removed(): void
     {
         $this->app->instance(SocialiteFactory::class, Mockery::mock(SocialiteFactory::class));
 
         $response = $this->get('/api/auth/google/callback?state=invalid-state');
         $response->assertRedirect();
         $location = (string) $response->headers->get('Location');
-        $this->assertStringContainsString('error=', $location);
+        $this->assertStringContainsString('error=google_authentication_failed', $location);
         $this->assertStringNotContainsString('token=', $location);
 
-        $user = User::factory()->create([
-            'account_status' => AccountStatus::ACTIVE,
-        ]);
-
-        $code = 'test-one-time-google-exchange-code';
-        Cache::put('google_oauth_code:'.hash('sha256', $code), $user->id, now()->addSeconds(60));
-
-        $this->postJson('/api/auth/google/exchange', ['code' => $code])
-            ->assertStatus(200)
-            ->assertJsonPath('meta.code', 200)
-            ->assertJsonPath('meta.status', 'success')
-            ->assertJsonPath('success', true)
-            ->assertJsonStructure(['meta' => ['code', 'status', 'message'], 'data' => ['id', 'name', 'email', 'role', 'is_fundraiser', 'token'], 'success']);
-
-        $this->postJson('/api/auth/google/exchange', ['code' => $code])
-            ->assertStatus(422)
-            ->assertJsonPath('meta.code', 422)
+        $this->postJson('/api/auth/google/exchange', ['code' => 'any-code'])
+            ->assertStatus(404)
+            ->assertJsonPath('meta.code', 404)
             ->assertJsonPath('meta.status', 'error')
             ->assertJsonPath('data', null)
-            ->assertJsonPath('success', false)
-            ->assertJsonValidationErrors(['code'], 'meta.errors');
+            ->assertJsonPath('success', false);
     }
 
     public function test_unexpected_exception_does_not_leak_raw_message_to_client(): void

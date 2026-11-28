@@ -1,6 +1,6 @@
 # API Specification DonDu
 
-Spesifikasi ringkas REST API DonDu. API melayani donasi uang dan barang, verifikasi fundraiser, pencairan, transparansi, Q&A, serta administrasi platform.
+Spesifikasi ringkas REST API DonDu. API melayani donasi uang (mode simulasi MVP) dan barang, verifikasi fundraiser, pencairan, transparansi, komentar campaign, serta administrasi platform.
 
 ## Informasi umum
 
@@ -8,7 +8,7 @@ Spesifikasi ringkas REST API DonDu. API melayani donasi uang dan barang, verifik
 |---|---|
 | Base URL acuan | `/api` |
 | Format | `application/json` |
-| Upload | `POST /api/uploads` (`multipart/form-data`) untuk KTP (privat), poster, foto barang, bukti transfer, dan laporan |
+| Upload | `POST /api/uploads` (`multipart/form-data`) untuk KTP (privat, `url: null`), poster, foto barang, avatar, laporan penggunaan, dan bukti transfer |
 | Authentication | Laravel Sanctum Personal Access Token (`Bearer {token}`) |
 | Role | `user`, `admin` |
 | Stack | Laravel 12, PHP 8.3, PostgreSQL (Supabase) / MySQL |
@@ -59,6 +59,7 @@ Response sukses maupun error mengikuti envelope `meta`, `data`, dan `success`.
 | Campaign status | `draft`, `pending_verification`, `revision_needed`, `active`, `completed`, `rejected` |
 | Donation type | `money`, `item`, `both` |
 | Item category type | `food`, `goods` |
+| Item condition | `new`, `like_new`, `good`, `fair`, `used` |
 | Money donation | `pending`, `paid`, `failed`, `expired` |
 | Item donation / allocation | `scheduled`, `waiting_delivery`, `received`, `cancelled`, `in_distribution`, `distributed` |
 | Item claim | `pending_approval`, `approved`, `picked_up`, `rejected` |
@@ -71,23 +72,26 @@ Response sukses maupun error mengikuti envelope `meta`, `data`, dan `success`.
 
 - `POST /register/send-otp`, `POST /register/resend-otp`, `POST /register/verify-otp`, `POST /register` alur registrasi berbasis OTP & `registration_token`.
 - `POST /login` mengembalikan identitas user, status fundraiser, dan token Sanctum.
-- `GET /auth/google/redirect`, `GET /auth/google/callback`, `POST /auth/google/exchange` autentikasi Google OAuth.
+- `GET /auth/google/redirect`, `GET /auth/google/callback` autentikasi Google OAuth dengan direct token redirect (`?token={urlencoded_token}&user={urlencoded_json_user}` atau `?error=google_authentication_failed|account_inactive`; `POST /auth/google/exchange` telah dihapus).
 - `POST /forgot-password`, `POST /forgot-password/resend-otp`, `POST /forgot-password/verify-otp`, `POST /reset-password` alur reset kata sandi.
 - `POST /logout` mencabut token aktif.
 - `GET /master-data` mengambil data master (kategori campaign, kategori barang, dan lokasi posko aktif). *(Endpoint `GET /landing` telah dihapus).*
 - `GET /campaigns` menampilkan campaign `active` dengan pencarian, kategori, dan jenis donasi (`campaigns` menyimpan `donor_count`, tanpa `slug`).
-- `GET /campaigns/{id}` menampilkan detail campaign, fundraiser, kebutuhan item (`campaign_item_requirements`), lokasi drop-off (`campaign_locations`), transparansi, dan Q&A (`campaign_questions`).
+- `GET /campaigns/{id}` menampilkan detail campaign, fundraiser, kebutuhan item (`campaign_item_requirements`), lokasi drop-off (`campaign_locations`), transparansi, dan komentar campaign (`campaign_comments`).
 
-### Akun, upload, bookmark, dan Q&A
+### Akun, upload, bookmark, dan komentar campaign
 
 - `GET/PUT /profile` membaca atau memperbarui profil dan pengaturan keamanan.
-- `POST /uploads` mengunggah file dengan parameter `type` (`ktp` disimpan di disk privat `local`, sedangkan `poster`, `item_image`, `usage_report`, `transfer_proof` di disk publik).
-- `GET/POST /bookmarks` membaca atau toggle bookmark campaign.
-- `POST /campaigns/{id}/questions` mengirim pertanyaan publik pada campaign (`campaign_questions`). *(Fitur `/comments` telah dihapus dan digantikan oleh Q&A `campaign_questions`).*
+- `POST /uploads` mengunggah file dengan parameter `type`:
+  - `ktp` disimpan di disk privat `local` (gambar `jpg,jpeg,png,webp` atau `pdf`), mengembalikan `path` dan `url: null`.
+  - `poster`, `item_image`, `avatar` disimpan di disk publik `public` (gambar `jpg,jpeg,png,webp`), mengembalikan `path` dan `url`.
+  - `usage_report`, `transfer_proof` disimpan di disk publik `public` (gambar `jpg,jpeg,png,webp` atau `pdf`), mengembalikan `path` dan `url`.
+- `GET/POST /bookmarks`, `DELETE /bookmarks/{campaignId}` membaca, menambah/toggle, atau menghapus bookmark campaign.
+- `GET/POST /campaigns/{id}/comments`, `DELETE /comments/{id}` membaca, mengirim, atau menghapus komentar campaign dengan dukungan `is_fundraiser` (boolean) dan opsional `parent_id` (balasan).
 
-### Donasi uang
+### Donasi uang (Mode Simulasi MVP)
 
-- `POST /money-donations` membuat transaksi dengan `campaign_id`, `amount`, `payment_method`, `is_anonymous`, dan `message` (mengembalikan `transaction_code`, `payment_code`, `payment_url`, dan `expired_at`).
+- `POST /money-donations` membuat transaksi simulasi MVP dengan `campaign_id`, `amount`, `payment_method`, `is_anonymous`, dan `message` (mengembalikan `transaction_code`, `payment_code`, `payment_url`, dan `expired_at`). Integrasi payment gateway produksi menunggu keputusan tim backend.
 - `GET /money-donations/history` mengambil riwayat transaksi user.
 - `POST /webhooks/payment-gateway` menerima callback atau mock callback dengan header `X-Callback-Token`.
 
@@ -107,8 +111,7 @@ Pada MVP, webhook dapat menggunakan payload simulasi. Callback yang valid mencat
 - `GET/PUT/DELETE /my-campaigns/{id}`, `GET /my-campaigns/{id}/preview`, `POST /my-campaigns/{id}/submit` mengelola, mem-preview, merevisi, dan mengajukan campaign.
 - `GET/POST/PUT/DELETE /my-campaigns/{campaign}/item-requirements[/{requirement}]` mengelola kebutuhan barang (`campaign_item_requirements`), dan `/my-campaigns/{campaign}/locations[/{location}]` mengelola lokasi penyerahan (posko master atau kustom via pivot `campaign_locations`). Rute alokasi lama fundraiser telah dihapus.
 - `GET /fundraiser/campaigns/{id}/donations` memonitor donasi uang dan progress item.
-- `PUT /fundraiser/questions/{id}/answer` menjawab pertanyaan `campaign_questions`.
-- `PUT /fundraiser/item-allocations/{id}/receive` mengonfirmasi penerimaan barang.
+- `PUT /fundraiser/item-allocations/{id}/receive` mengonfirmasi penerimaan barang (mencatat `received_by` petugas/fundraiser penerima).
 - `PUT /fundraiser/item-claims/{id}/verify` memverifikasi klaim penerima manfaat.
 - `POST/GET /fundraiser/withdrawals` mengajukan dan membaca pencairan dana.
 - `POST /fundraiser/campaigns/{id}/usage-reports` mengunggah laporan penggunaan dana (`money`) atau laporan penerimaan/penyaluran barang (`item`, dengan `amount_used` dan `receipt_image_url` bersifat `nullable`).
@@ -122,7 +125,7 @@ Pada MVP, webhook dapat menggunakan payload simulasi. Callback yang valid mencat
 - `POST/PUT/DELETE /admin/campaign-categories`, `/admin/item-categories`, dan `/admin/locations` mengelola master data.
 - `GET /admin/money-donations` dan `/admin/item-donations` memonitor transaksi.
 - `GET/PUT /admin/withdrawals` dan `/{id}/verify` memproses pencairan.
-- `GET /admin/monitoring` dan `/admin/payment-logs` mengaudit transparansi dan pembayaran.
+- `GET /admin/monitoring` dan `/admin/payment-logs` mengaudit transparansi, pembayaran, dan rencana `audit_logs` (aksi `approve`, `reject`, `revision`, `suspend`, `delete`).
 - `GET/POST /admin/notifications` mengelola notifikasi (`notifications`).
 - `GET/PUT /admin/settings` membaca dan memperbarui konfigurasi platform (`settings`).
 

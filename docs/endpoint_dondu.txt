@@ -14,8 +14,7 @@ Gunakan `Authorization: Bearer {token}` pada endpoint bertanda **Auth**. Endpoin
 | POST | `/register` | Publik; membutuhkan `registration_token` |
 | POST | `/login` | Publik |
 | GET | `/auth/google/redirect` | Publik |
-| GET | `/auth/google/callback` | Publik/callback Google |
-| POST | `/auth/google/exchange` | Publik; tukar Google token |
+| GET | `/auth/google/callback` | Publik/callback Google; redirect ke frontend dengan `?token=...&user=...` atau `?error=...` |
 | POST | `/logout` | Auth |
 | POST | `/forgot-password` | Publik |
 | POST | `/forgot-password/resend-otp` | Publik |
@@ -31,16 +30,21 @@ Gunakan `Authorization: Bearer {token}` pada endpoint bertanda **Auth**. Endpoin
 
 > Catatan: Endpoint `GET /landing` telah dihapus.
 
-## Profile, Upload, & Q&A
+## Profile, Upload, Bookmark, & Komentar Campaign
 
 | Method | Endpoint | Akses |
 |---|---|---|
 | GET | `/profile` | Auth |
 | PUT | `/profile` | Auth |
-| POST | `/uploads` | Auth; upload file (`type`: `ktp` privat, `poster`, `item_image`, `usage_report`, `transfer_proof`) |
-| POST | `/campaigns/{id}/questions` | Auth; ajukan pertanyaan Q&A (`campaign_questions`) |
+| POST | `/uploads` | Auth; upload file (`type`: `ktp` privat `url: null`, serta `poster`, `item_image`, `avatar`, `usage_report`, `transfer_proof` publik) |
+| GET | `/bookmarks` | Auth; daftar campaign yang di-bookmark user |
+| POST | `/bookmarks` | Auth; simpan/toggle bookmark campaign |
+| DELETE | `/bookmarks/{campaignId}` | Auth; hapus bookmark campaign |
+| GET | `/campaigns/{id}/comments` | Publik; daftar komentar campaign (mendukung `is_fundraiser` & `parent_id` balasan) |
+| POST | `/campaigns/{id}/comments` | Auth; kirim komentar atau balasan (`parent_id` opsional) pada campaign |
+| DELETE | `/comments/{id}` | Auth; hapus komentar milik sendiri (atau admin) |
 
-> Catatan: Endpoint `/comments` telah dihapus dan digantikan oleh fitur Q&A `campaign_questions`.
+> Catatan: Fitur Q&A (`/questions`) telah digantikan oleh Komentar Campaign (`/campaigns/{id}/comments` & `/comments/{id}`) dengan field `is_fundraiser` (boolean) dan `parent_id` (opsional untuk balasan).
 
 ## Verifikasi Penggalang Dana
 
@@ -182,13 +186,7 @@ Response `201`: `data` berisi `id`, `name`, `email`, `phone`, dan `role`.
 
 Response `data`: `id`, `name`, `email`, `role`, `is_fundraiser`, dan `token`.
 
-`GET /auth/google/redirect` mengarahkan user ke Google. Setelah callback, backend mengarahkan ke frontend dengan query `code` atau `error`.
-
-`POST /auth/google/exchange`
-
-```json
-{ "code": "google_exchange_code" }
-```
+`GET /auth/google/redirect` mengarahkan user ke Google. Setelah callback (`GET /auth/google/callback`), backend langsung menerbitkan token Sanctum berbatas waktu dan mengarahkan ke `{FRONTEND_CALLBACK_URL}?token={urlencoded_token}&user={urlencoded_json_user}` (field `user`: `id`, `name`, `email`, `role`, `is_fundraiser`, `fundraiser_status`, `avatar`), atau `{FRONTEND_CALLBACK_URL}?error=google_authentication_failed` / `account_inactive` jika gagal/nonaktif.
 
 ### Lupa Password
 
@@ -214,7 +212,7 @@ Response `data`: `id`, `name`, `email`, `role`, `is_fundraiser`, dan `token`.
 }
 ```
 
-`POST /uploads` (`multipart/form-data`) menerima `file` dan `type` (`ktp`, `poster`, `item_image`, `usage_report`, `transfer_proof`), mengembalikan `{ "path": "...", "url": "..." }`.
+`POST /uploads` (`multipart/form-data`) menerima `file` dan `type` (`ktp`, `poster`, `item_image`, `avatar`, `usage_report`, `transfer_proof`), mengembalikan `{ "type": "...", "path": "...", "url": "...|null", "visibility": "public|private" }` (`ktp` disimpan di disk privat `local` dengan `url: null`).
 
 `PUT /profile` menerima `name`, `phone`, dan `address` sesuai field yang ingin diubah.
 

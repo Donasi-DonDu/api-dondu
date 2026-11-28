@@ -9,7 +9,6 @@ use App\Repositories\Contracts\UserInterface;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 use Laravel\Socialite\Contracts\Factory as SocialiteFactory;
 use Laravel\Socialite\Two\AbstractProvider;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -18,7 +17,7 @@ class GoogleAuthService
 {
     private const STATE_TTL_MINUTES = 5;
 
-    private const EXCHANGE_CODE_TTL_SECONDS = 60;
+    private const TOKEN_TTL_DAYS = 7;
 
     public function __construct(
         private readonly SocialiteFactory $socialite,
@@ -38,7 +37,7 @@ class GoogleAuthService
     }
 
     /**
-     * @return array{user: User, code: string}
+     * @return array{user: User, token: string}
      */
     public function authenticate(?string $state): array
     {
@@ -50,9 +49,14 @@ class GoogleAuthService
         $provider = $this->socialite->driver('google');
         $googleUser = $provider->stateless()->user();
 
-        $user = $this->transactionManager->run(function () use ($googleUser): User {
-            $email = strtolower($googleUser->getEmail());
-            $googleId = $googleUser->getId();
+        $email = strtolower((string) $googleUser->getEmail());
+        $googleId = (string) $googleUser->getId();
+
+        if ($email === '' || $googleId === '') {
+            abort(400, trans('auth.google_failed'));
+        }
+
+        $user = $this->transactionManager->run(function () use ($googleUser, $email, $googleId): User {
             $user = $this->userRepo->findByGoogleId($googleId)
                 ?? $this->userRepo->findByEmail($email);
 
@@ -76,59 +80,20 @@ class GoogleAuthService
             ]);
         });
 
-        $exchangeCode = Str::random(64);
-        Cache::put(
-            $this->exchangeCodeCacheKey($exchangeCode),
-            $user->id,
-            now()->addSeconds(self::EXCHANGE_CODE_TTL_SECONDS)
+        $token = $this->userRepo->createToken(
+            $user,
+            'auth_token',
+            now()->addDays(self::TOKEN_TTL_DAYS)
         );
 
         return [
             'user' => $user,
-            'code' => $exchangeCode,
-        ];
-    }
-
-    /**
-     * @return array{user: User, token: string}
-     *
-     * @throws ValidationException
-     */
-    public function exchangeCode(string $code): array
-    {
-        $userId = Cache::pull($this->exchangeCodeCacheKey($code));
-
-        if (! is_int($userId) && ! is_numeric($userId)) {
-            throw ValidationException::withMessages([
-                'code' => trans('auth.google_invalid_code'),
-            ]);
-        }
-
-        $user = $this->userRepo->findById((int) $userId);
-
-        if (! $user) {
-            throw ValidationException::withMessages([
-                'code' => trans('auth.google_invalid_code'),
-            ]);
-        }
-
-        if ($user->account_status !== AccountStatus::ACTIVE) {
-            abort(403, trans('auth.account_inactive'));
-        }
-
-        return [
-            'user' => $user,
-            'token' => $this->userRepo->createToken($user, 'auth_token'),
+            'token' => $token,
         ];
     }
 
     private function stateCacheKey(string $state): string
     {
         return 'google_oauth_state:'.hash('sha256', $state);
-    }
-
-    private function exchangeCodeCacheKey(string $code): string
-    {
-        return 'google_oauth_code:'.hash('sha256', $code);
     }
 }
