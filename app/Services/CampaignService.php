@@ -7,7 +7,7 @@ use App\Enums\CampaignStatus;
 use App\Enums\DonationType;
 use App\Models\Campaign;
 use App\Repositories\Contracts\CampaignInterface;
-use App\Repositories\Contracts\ItemDonationInterface;
+use App\Repositories\Contracts\CampaignItemRequirementInterface;
 use App\Repositories\Contracts\LocationInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\ValidationException;
@@ -18,7 +18,7 @@ class CampaignService
 {
     public function __construct(
         private readonly CampaignInterface $campaignRepo,
-        private readonly ItemDonationInterface $itemDonationRepo,
+        private readonly CampaignItemRequirementInterface $requirementRepo,
         private readonly LocationInterface $locationRepo,
         private readonly TransactionManagerInterface $transactionManager,
     ) {}
@@ -30,14 +30,14 @@ class CampaignService
     public function create(array $data): array
     {
         return $this->transactionManager->run(function () use ($data): array {
+            $this->ensureTargetAmountMatchesDonationType($data['donation_type'] ?? null, $data['target_amount'] ?? null);
+
             $data['target_amount'] ??= 0;
             $data['collected_amount'] = 0;
             $data['donor_count'] = 0;
             $data['status'] = CampaignStatus::DRAFT->value;
 
-            $campaign = $this->campaignRepo->create($data);
-
-            return ['campaign' => $campaign];
+            return ['campaign' => $this->campaignRepo->create($data)];
         });
     }
 
@@ -73,9 +73,7 @@ class CampaignService
         $campaign = $this->campaignRepo->findById($id);
 
         if (! $campaign) {
-            throw ValidationException::withMessages([
-                'campaign' => trans('campaign.not_found'),
-            ]);
+            throw new NotFoundHttpException(trans('campaign.not_found'));
         }
 
         return ['campaign' => $campaign];
@@ -112,21 +110,20 @@ class CampaignService
         return $this->transactionManager->run(function () use ($id, $data, $userId): array {
             $campaign = $this->findOwnedCampaign($id, $userId);
 
-            if (! in_array($campaign->status, [CampaignStatus::DRAFT->value, CampaignStatus::REVISION_NEEDED->value], true)) {
+            if (! $this->isEditable($campaign)) {
                 throw ValidationException::withMessages([
                     'campaign' => trans('campaign.status_not_editable'),
                 ]);
             }
 
-            unset($data['status']);
+            unset($data['status'], $data['collected_amount'], $data['donor_count'], $data['user_id']);
 
-            if ($campaign->status === CampaignStatus::REVISION_NEEDED) {
-                $data['status'] = CampaignStatus::DRAFT->value;
-            }
+            $this->ensureTargetAmountMatchesDonationType(
+                $data['donation_type'] ?? $campaign->donation_type->value,
+                array_key_exists('target_amount', $data) ? $data['target_amount'] : $campaign->target_amount,
+            );
 
-            $campaign = $this->campaignRepo->update($campaign, $data);
-
-            return ['campaign' => $campaign];
+            return ['campaign' => $this->campaignRepo->update($campaign, $data)];
         });
     }
 
@@ -138,20 +135,20 @@ class CampaignService
         return $this->transactionManager->run(function () use ($id, $userId): array {
             $campaign = $this->findOwnedCampaign($id, $userId);
 
-            if (! in_array($campaign->status, [CampaignStatus::DRAFT->value, CampaignStatus::REJECTED->value, CampaignStatus::REVISION_NEEDED->value], true)) {
+            if (! $this->isEditable($campaign)) {
                 throw ValidationException::withMessages([
                     'campaign' => trans('campaign.not_submittable'),
                 ]);
             }
 
             if (in_array($campaign->donation_type, [DonationType::ITEM, DonationType::BOTH], true)) {
-                if ($this->itemDonationRepo->countByCampaignId($campaign->id) === 0) {
+                if ($this->requirementRepo->countByCampaignId($campaign->id) === 0) {
                     throw ValidationException::withMessages([
-                        'items' => trans('campaign.items_required_before_submit'),
+                        'item_requirements' => trans('campaign.items_required_before_submit'),
                     ]);
                 }
 
-                if ($this->locationRepo->countActiveByCampaignId($campaign->id) === 0) {
+                if ($this->locationRepo->countByCampaign($campaign) === 0) {
                     throw ValidationException::withMessages([
                         'locations' => trans('campaign.locations_required_before_submit'),
                     ]);
@@ -180,14 +177,10 @@ class CampaignService
         return $this->transactionManager->run(function () use ($id, $status, $adminNotes): array {
             $campaign = $this->findById($id)['campaign'];
 
-            if ($campaign->status !== CampaignStatus::PENDING_VERIFICATION->value) {
+            if ($campaign->status !== CampaignStatus::PENDING_VERIFICATION) {
                 throw ValidationException::withMessages([
                     'campaign' => trans('campaign.not_pending'),
                 ]);
-            }
-
-            if ($status === CampaignStatus::ACTIVE->value) {
-                $this->itemDonationRepo->markVerifiedByCampaignId($campaign->id);
             }
 
             return ['campaign' => $this->campaignRepo->review($campaign, $status, $adminNotes)];
@@ -202,7 +195,7 @@ class CampaignService
         return $this->transactionManager->run(function () use ($id, $userId): array {
             $campaign = $this->findOwnedCampaign($id, $userId);
 
-            if ($campaign->status !== CampaignStatus::DRAFT->value) {
+            if ($campaign->status !== CampaignStatus::DRAFT) {
                 throw ValidationException::withMessages([
                     'campaign' => trans('campaign.only_draft_deletable'),
                 ]);
@@ -212,6 +205,22 @@ class CampaignService
 
             return ['message' => trans('campaign.deleted')];
         });
+    }
+
+    private function isEditable(Campaign $campaign): bool
+    {
+        return in_array($campaign->status, [CampaignStatus::DRAFT, CampaignStatus::REVISION_NEEDED], true);
+    }
+
+    private function ensureTargetAmountMatchesDonationType(mixed $donationType, mixed $targetAmount): void
+    {
+        $type = $donationType instanceof DonationType ? $donationType->value : $donationType;
+
+        if (in_array($type, [DonationType::MONEY->value, DonationType::BOTH->value], true) && (float) $targetAmount <= 0) {
+            throw ValidationException::withMessages([
+                'target_amount' => trans('campaign.target_amount_required'),
+            ]);
+        }
     }
 
     private function findOwnedCampaign(int $id, int $userId): Campaign

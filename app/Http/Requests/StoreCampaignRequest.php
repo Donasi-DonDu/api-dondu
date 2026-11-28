@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Contracts\FileStorageInterface;
+use App\Enums\DonationType;
 use App\Helpers\UploadType;
 use App\Rules\OwnedUploadPath;
 use Illuminate\Foundation\Http\FormRequest;
@@ -27,6 +28,8 @@ class StoreCampaignRequest extends FormRequest
      */
     public function rules(): array
     {
+        $needsMoney = in_array($this->input('donation_type'), [DonationType::MONEY->value, DonationType::BOTH->value], true);
+
         return [
             'category_id' => ['required', 'integer', 'exists:campaign_categories,id'],
             'title' => ['required', 'string', 'max:200'],
@@ -35,15 +38,12 @@ class StoreCampaignRequest extends FormRequest
             'purpose' => ['nullable', 'string'],
             'beneficiaries' => ['nullable', 'string'],
             'fund_usage_plan' => ['nullable', 'string'],
-            'donation_type' => ['required', 'string', Rule::in(['uang', 'barang', 'keduanya'])],
-            'target_amount' => [
-                Rule::requiredIf(fn (): bool => in_array($this->input('donation_type'), ['uang', 'keduanya'], true)),
-                'nullable',
-                'numeric',
-                'min:0',
-            ],
+            'donation_type' => ['required', 'string', Rule::in(array_column(DonationType::cases(), 'value'))],
+            'target_amount' => $needsMoney
+                ? ['required', 'numeric', 'gt:0']
+                : ['nullable', 'numeric', 'min:0'],
             'start_date' => ['required', 'date', 'after_or_equal:today'],
-            'end_date' => ['required', 'date', 'after:start_date'],
+            'end_date' => ['required', 'date', 'after_or_equal:start_date'],
         ];
     }
 
@@ -64,14 +64,14 @@ class StoreCampaignRequest extends FormRequest
             'donation_type.in' => trans('campaign.donation_type_invalid'),
             'target_amount.required' => trans('campaign.target_amount_required'),
             'target_amount.numeric' => trans('campaign.target_amount_numeric'),
+            'target_amount.gt' => trans('campaign.target_amount_required'),
             'target_amount.min' => trans('campaign.target_amount_min'),
             'start_date.required' => trans('campaign.start_date_required'),
             'start_date.date' => trans('campaign.start_date_invalid'),
             'start_date.after_or_equal' => trans('campaign.start_date_future'),
             'end_date.required' => trans('campaign.end_date_required'),
             'end_date.date' => trans('campaign.end_date_invalid'),
-            'end_date.after' => trans('campaign.end_date_after_start'),
-            'status.in' => trans('campaign.status_invalid'),
+            'end_date.after_or_equal' => trans('campaign.end_date_after_start'),
         ];
     }
 }

@@ -14,8 +14,7 @@ use App\Http\Controllers\Auth\RegisterSendOtpController;
 use App\Http\Controllers\Auth\RegisterVerifyOtpController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\CampaignController;
-use App\Http\Controllers\CampaignItemAllocationController;
-use App\Http\Controllers\CampaignItemDonationController;
+use App\Http\Controllers\CampaignItemRequirementController;
 use App\Http\Controllers\CampaignLocationController;
 use App\Http\Controllers\FundraiserVerificationController;
 use App\Http\Controllers\MasterDataController;
@@ -68,22 +67,19 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/{id}/submit', [CampaignController::class, 'submit'])->whereNumber('id')->middleware('throttle:10,1');
         Route::delete('/{id}', [CampaignController::class, 'destroy'])->whereNumber('id')->middleware('throttle:10,1');
 
-        Route::get('/{campaignId}/items', [CampaignItemDonationController::class, 'index'])->whereNumber('campaignId')->middleware('throttle:60,1');
-        Route::post('/{campaignId}/items', [CampaignItemDonationController::class, 'store'])->whereNumber('campaignId')->middleware('throttle:20,1');
-        Route::get('/{campaignId}/items/{itemId}', [CampaignItemDonationController::class, 'show'])->whereNumber(['campaignId', 'itemId'])->middleware('throttle:60,1');
-        Route::put('/{campaignId}/items/{itemId}', [CampaignItemDonationController::class, 'update'])->whereNumber(['campaignId', 'itemId'])->middleware('throttle:20,1');
-        Route::delete('/{campaignId}/items/{itemId}', [CampaignItemDonationController::class, 'destroy'])->whereNumber(['campaignId', 'itemId'])->middleware('throttle:20,1');
+        Route::scopeBindings()->group(function () {
+            Route::get('/{campaign}/item-requirements', [CampaignItemRequirementController::class, 'index'])->whereNumber('campaign')->middleware('throttle:60,1');
+            Route::post('/{campaign}/item-requirements', [CampaignItemRequirementController::class, 'store'])->whereNumber('campaign')->middleware('throttle:20,1');
+            Route::get('/{campaign}/item-requirements/{requirement}', [CampaignItemRequirementController::class, 'show'])->whereNumber(['campaign', 'requirement'])->middleware('throttle:60,1');
+            Route::put('/{campaign}/item-requirements/{requirement}', [CampaignItemRequirementController::class, 'update'])->whereNumber(['campaign', 'requirement'])->middleware('throttle:20,1');
+            Route::delete('/{campaign}/item-requirements/{requirement}', [CampaignItemRequirementController::class, 'destroy'])->whereNumber(['campaign', 'requirement'])->middleware('throttle:20,1');
 
-        Route::get('/{campaignId}/locations', [CampaignLocationController::class, 'index'])->whereNumber('campaignId')->middleware('throttle:60,1');
-        Route::post('/{campaignId}/locations', [CampaignLocationController::class, 'store'])->whereNumber('campaignId')->middleware('throttle:20,1');
-        Route::get('/{campaignId}/locations/{locationId}', [CampaignLocationController::class, 'show'])->whereNumber(['campaignId', 'locationId'])->middleware('throttle:60,1');
-        Route::put('/{campaignId}/locations/{locationId}', [CampaignLocationController::class, 'update'])->whereNumber(['campaignId', 'locationId'])->middleware('throttle:20,1');
-        Route::delete('/{campaignId}/locations/{locationId}', [CampaignLocationController::class, 'destroy'])->whereNumber(['campaignId', 'locationId'])->middleware('throttle:20,1');
-
-        Route::get('/{campaignId}/locations/{locationId}/allocations', [CampaignItemAllocationController::class, 'index'])->whereNumber(['campaignId', 'locationId'])->middleware('throttle:60,1');
-        Route::post('/{campaignId}/locations/{locationId}/allocations', [CampaignItemAllocationController::class, 'store'])->whereNumber(['campaignId', 'locationId'])->middleware('throttle:20,1');
-        Route::put('/{campaignId}/locations/{locationId}/allocations/{allocationId}', [CampaignItemAllocationController::class, 'update'])->whereNumber(['campaignId', 'locationId', 'allocationId'])->middleware('throttle:20,1');
-        Route::delete('/{campaignId}/locations/{locationId}/allocations/{allocationId}', [CampaignItemAllocationController::class, 'destroy'])->whereNumber(['campaignId', 'locationId', 'allocationId'])->middleware('throttle:20,1');
+            Route::get('/{campaign}/locations', [CampaignLocationController::class, 'index'])->whereNumber('campaign')->middleware('throttle:60,1');
+            Route::post('/{campaign}/locations', [CampaignLocationController::class, 'store'])->whereNumber('campaign')->middleware('throttle:20,1');
+            Route::get('/{campaign}/locations/{location}', [CampaignLocationController::class, 'show'])->whereNumber(['campaign', 'location'])->middleware('throttle:60,1');
+            Route::put('/{campaign}/locations/{location}', [CampaignLocationController::class, 'update'])->whereNumber(['campaign', 'location'])->middleware('throttle:20,1');
+            Route::delete('/{campaign}/locations/{location}', [CampaignLocationController::class, 'destroy'])->whereNumber(['campaign', 'location'])->middleware('throttle:20,1');
+        });
     });
 
     // Profile routes

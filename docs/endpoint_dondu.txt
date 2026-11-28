@@ -63,34 +63,31 @@ Semua endpoint di bagian ini membutuhkan Auth dan status penggalang dana `approv
 | GET | `/my-campaigns/{id}/preview` | Preview campaign |
 | POST | `/my-campaigns/{id}/submit` | Ajukan campaign untuk review |
 
-### Item Donasi Barang
+### Kebutuhan Barang (`campaign_item_requirements`)
+
+Hanya untuk campaign milik user berstatus `draft`/`revision_needed` dengan `donation_type` `item`/`both`. Route memakai `scopeBindings` (requirement harus milik campaign pada URL, jika tidak 404).
 
 | Method | Endpoint |
 |---|---|
-| GET | `/my-campaigns/{campaignId}/items` |
-| POST | `/my-campaigns/{campaignId}/items` |
-| GET | `/my-campaigns/{campaignId}/items/{itemId}` |
-| PUT | `/my-campaigns/{campaignId}/items/{itemId}` |
-| DELETE | `/my-campaigns/{campaignId}/items/{itemId}` |
+| GET | `/my-campaigns/{campaign}/item-requirements` |
+| POST | `/my-campaigns/{campaign}/item-requirements` |
+| GET | `/my-campaigns/{campaign}/item-requirements/{requirement}` |
+| PUT | `/my-campaigns/{campaign}/item-requirements/{requirement}` |
+| DELETE | `/my-campaigns/{campaign}/item-requirements/{requirement}` |
 
-### Lokasi Penyerahan Barang
+### Lokasi Penyerahan Barang (pivot `campaign_locations`)
 
-| Method | Endpoint |
-|---|---|
-| GET | `/my-campaigns/{campaignId}/locations` |
-| POST | `/my-campaigns/{campaignId}/locations` |
-| GET | `/my-campaigns/{campaignId}/locations/{locationId}` |
-| PUT | `/my-campaigns/{campaignId}/locations/{locationId}` |
-| DELETE | `/my-campaigns/{campaignId}/locations/{locationId}` |
-
-### Alokasi Item ke Lokasi (`item_donation_locations` / ERD `DIALOKASIKAN_KE`)
+`POST` menerima posko master (`{ "location_id": 1 }`) atau lokasi kustom (`name`, `address`, `city`, `latitude`, `longitude`, `pic_name`, `pic_phone`, `operational_hours`). Posko master tidak dapat diubah (`PUT` → 403) dan `DELETE` hanya melepas relasi pivot; lokasi kustom ikut di-soft-delete.
 
 | Method | Endpoint |
 |---|---|
-| GET | `/my-campaigns/{campaignId}/locations/{locationId}/allocations` |
-| POST | `/my-campaigns/{campaignId}/locations/{locationId}/allocations` |
-| PUT | `/my-campaigns/{campaignId}/locations/{locationId}/allocations/{allocationId}` |
-| DELETE | `/my-campaigns/{campaignId}/locations/{locationId}/allocations/{allocationId}` |
+| GET | `/my-campaigns/{campaign}/locations` |
+| POST | `/my-campaigns/{campaign}/locations` |
+| GET | `/my-campaigns/{campaign}/locations/{location}` |
+| PUT | `/my-campaigns/{campaign}/locations/{location}` |
+| DELETE | `/my-campaigns/{campaign}/locations/{location}` |
+
+> Catatan: rute alokasi lama fundraiser (`/locations/{locationId}/allocations*`) dan `/items*` telah dihapus. Alokasi barang dibuat oleh pendonasi saat membuat donasi barang.
 
 ## Admin
 
@@ -229,13 +226,13 @@ Response `data`: `id`, `name`, `email`, `role`, `is_fundraiser`, dan `token`.
 { "ktp_number": "317xxxxxxxxxxxxx", "ktp_image_url": "private/kyc/ktp-123.jpg" }
 ```
 
-`POST /my-campaigns/{campaignId}/items`
+`POST /my-campaigns/{campaign}/item-requirements`
 
 ```json
-{ "item_name": "Beras", "total_quantity": 100, "unit": "kg", "condition": "new" }
+{ "item_category_id": 1, "item_name": "Beras", "specification": "Kualitas medium", "accepted_conditions": ["new"], "unit": "kg", "target_quantity": 100 }
 ```
 
-`POST /my-campaigns/{campaignId}/locations`
+`POST /my-campaigns/{campaign}/locations`
 
 ```json
 {
@@ -247,10 +244,10 @@ Response `data`: `id`, `name`, `email`, `role`, `is_fundraiser`, dan `token`.
 }
 ```
 
-`POST /my-campaigns/{campaignId}/locations/{locationId}/allocations`
+`POST /my-campaigns/{campaign}/locations` (posko master)
 
 ```json
-{ "item_donation_id": 1, "allocated_quantity": 20, "status": "waiting_delivery" }
+{ "location_id": 1 }
 ```
 
 ### Admin

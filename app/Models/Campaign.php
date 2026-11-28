@@ -75,6 +75,11 @@ class Campaign extends Model
         return $this->hasMany(CampaignItemRequirement::class);
     }
 
+    public function requirements(): HasMany
+    {
+        return $this->itemRequirements();
+    }
+
     public function bookmarks(): HasMany
     {
         return $this->hasMany(Bookmark::class);

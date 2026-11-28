@@ -2,6 +2,9 @@
 
 namespace App\Repositories\Eloquents;
 
+use App\Enums\CampaignStatus;
+use App\Enums\FundraiserStatus;
+use App\Enums\ItemDonationStatus;
 use App\Models\Campaign;
 use App\Models\FundraiserApplication;
 use App\Models\ItemDonation;
@@ -18,12 +21,12 @@ class AdminDashboardEloquent implements AdminDashboardInterface
 
     public function getVerifiedFundraisers(): int
     {
-        return FundraiserApplication::where('status', 'approved')->count();
+        return FundraiserApplication::where('status', FundraiserStatus::APPROVED->value)->count();
     }
 
     public function getActiveCampaigns(): int
     {
-        return Campaign::where('status', 'aktif')->count();
+        return Campaign::where('status', CampaignStatus::ACTIVE->value)->count();
     }
 
     public function getTotalMoneyCollected(): int
@@ -34,16 +37,20 @@ class AdminDashboardEloquent implements AdminDashboardInterface
 
     public function getTotalItemsDonated(): int
     {
-        return ItemDonation::sum('total_quantity');
+        return (int) ItemDonation::whereIn('status', [
+            ItemDonationStatus::RECEIVED->value,
+            ItemDonationStatus::InDistribution->value,
+            ItemDonationStatus::Distributed->value,
+        ])->sum('total_quantity');
     }
 
     public function getPendingCampaignVerifications(): int
     {
-        return Campaign::where('status', 'menunggu_verifikasi')->count();
+        return Campaign::where('status', CampaignStatus::PENDING_VERIFICATION->value)->count();
     }
 
     public function getPendingFundraiserApplications(): int
     {
-        return FundraiserApplication::where('status', 'menunggu_verifikasi')->count();
+        return FundraiserApplication::where('status', FundraiserStatus::PENDING_VERIFICATION->value)->count();
     }
 }

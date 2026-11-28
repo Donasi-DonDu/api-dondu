@@ -2,6 +2,7 @@
 
 namespace App\Repositories\Contracts;
 
+use App\Models\Campaign;
 use App\Models\Location;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -10,11 +11,15 @@ interface LocationInterface
     /**
      * @return Collection<int, Location>
      */
-    public function getByCampaignId(int $campaignId, bool $onlyActive = false): Collection;
+    public function getByCampaign(Campaign $campaign): Collection;
 
-    public function findByIdAndCampaignId(int $id, int $campaignId): ?Location;
+    public function countByCampaign(Campaign $campaign): int;
 
-    public function countActiveByCampaignId(int $campaignId): int;
+    public function findActiveMasterById(int $id): ?Location;
+
+    public function attachToCampaign(Campaign $campaign, int $locationId): void;
+
+    public function detachFromCampaign(Campaign $campaign, int $locationId): void;
 
     /**
      * @param  array<string, mixed>  $data

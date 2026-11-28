@@ -6,122 +6,61 @@ use App\Helpers\ResponseHelper;
 use App\Http\Requests\StoreCampaignLocationRequest;
 use App\Http\Requests\UpdateCampaignLocationRequest;
 use App\Http\Resources\LocationResource;
+use App\Models\Campaign;
+use App\Models\Location;
 use App\Services\CampaignLocationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Validation\ValidationException;
-use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
-use Throwable;
 
 class CampaignLocationController extends Controller
 {
     public function __construct(private readonly CampaignLocationService $locationService) {}
 
-    public function index(Request $request, int $campaignId): JsonResponse
+    public function index(Request $request, Campaign $campaign): JsonResponse
     {
-        try {
-            $locations = $this->locationService->listByCampaign($campaignId, (int) $request->user()->id);
+        $locations = $this->locationService->list($campaign, (int) $request->user()->id);
 
-            return ResponseHelper::success(
-                LocationResource::collection($locations),
-                trans('campaign.location_list_success')
-            );
-        } catch (ValidationException $e) {
-            return ResponseHelper::error(null, $e->getMessage(), 422, $e->errors());
-        } catch (HttpExceptionInterface $e) {
-            return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
-        } catch (Throwable $th) {
-            Log::error('Failed to list campaign locations.', ['campaign_id' => $campaignId, 'exception' => $th]);
-
-            return ResponseHelper::error(null, trans('campaign.location_list_failed'), 500);
-        }
+        return ResponseHelper::success(
+            LocationResource::collection($locations),
+            trans('campaign.location_list_success')
+        );
     }
 
-    public function store(StoreCampaignLocationRequest $request, int $campaignId): JsonResponse
+    public function store(StoreCampaignLocationRequest $request, Campaign $campaign): JsonResponse
     {
-        try {
-            $location = $this->locationService->create(
-                $campaignId,
-                (int) $request->user()->id,
-                $request->validated()
-            );
+        $location = $this->locationService->attachOrCreate($campaign, (int) $request->user()->id, $request->validated());
 
-            return ResponseHelper::success(
-                new LocationResource($location),
-                trans('campaign.location_created'),
-                201
-            );
-        } catch (ValidationException $e) {
-            return ResponseHelper::error(null, $e->getMessage(), 422, $e->errors());
-        } catch (HttpExceptionInterface $e) {
-            return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
-        } catch (Throwable $th) {
-            Log::error('Failed to create campaign location.', ['campaign_id' => $campaignId, 'exception' => $th]);
-
-            return ResponseHelper::error(null, trans('campaign.location_create_failed'), 500);
-        }
+        return ResponseHelper::success(
+            new LocationResource($location),
+            trans('campaign.location_created'),
+            201
+        );
     }
 
-    public function show(Request $request, int $campaignId, int $locationId): JsonResponse
+    public function show(Request $request, Campaign $campaign, Location $location): JsonResponse
     {
-        try {
-            $location = $this->locationService->findForCampaign($campaignId, $locationId, (int) $request->user()->id);
+        $found = $this->locationService->find($campaign, $location, (int) $request->user()->id);
 
-            return ResponseHelper::success(
-                new LocationResource($location),
-                trans('campaign.location_detail_success')
-            );
-        } catch (ValidationException $e) {
-            return ResponseHelper::error(null, $e->getMessage(), 422, $e->errors());
-        } catch (HttpExceptionInterface $e) {
-            return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
-        } catch (Throwable $th) {
-            Log::error('Failed to retrieve campaign location.', ['campaign_id' => $campaignId, 'location_id' => $locationId, 'exception' => $th]);
-
-            return ResponseHelper::error(null, trans('campaign.location_detail_failed'), 500);
-        }
+        return ResponseHelper::success(
+            new LocationResource($found),
+            trans('campaign.location_detail_success')
+        );
     }
 
-    public function update(UpdateCampaignLocationRequest $request, int $campaignId, int $locationId): JsonResponse
+    public function update(UpdateCampaignLocationRequest $request, Campaign $campaign, Location $location): JsonResponse
     {
-        try {
-            $location = $this->locationService->update(
-                $campaignId,
-                $locationId,
-                (int) $request->user()->id,
-                $request->validated()
-            );
+        $updated = $this->locationService->update($campaign, $location, (int) $request->user()->id, $request->validated());
 
-            return ResponseHelper::success(
-                new LocationResource($location),
-                trans('campaign.location_updated')
-            );
-        } catch (ValidationException $e) {
-            return ResponseHelper::error(null, $e->getMessage(), 422, $e->errors());
-        } catch (HttpExceptionInterface $e) {
-            return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
-        } catch (Throwable $th) {
-            Log::error('Failed to update campaign location.', ['campaign_id' => $campaignId, 'location_id' => $locationId, 'exception' => $th]);
-
-            return ResponseHelper::error(null, trans('campaign.location_update_failed'), 500);
-        }
+        return ResponseHelper::success(
+            new LocationResource($updated),
+            trans('campaign.location_updated')
+        );
     }
 
-    public function destroy(Request $request, int $campaignId, int $locationId): JsonResponse
+    public function destroy(Request $request, Campaign $campaign, Location $location): JsonResponse
     {
-        try {
-            $this->locationService->delete($campaignId, $locationId, (int) $request->user()->id);
+        $this->locationService->delete($campaign, $location, (int) $request->user()->id);
 
-            return ResponseHelper::success(null, trans('campaign.location_deleted'));
-        } catch (ValidationException $e) {
-            return ResponseHelper::error(null, $e->getMessage(), 422, $e->errors());
-        } catch (HttpExceptionInterface $e) {
-            return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
-        } catch (Throwable $th) {
-            Log::error('Failed to delete campaign location.', ['campaign_id' => $campaignId, 'location_id' => $locationId, 'exception' => $th]);
-
-            return ResponseHelper::error(null, trans('campaign.location_delete_failed'), 500);
-        }
+        return ResponseHelper::success(null, trans('campaign.location_deleted'));
     }
 }

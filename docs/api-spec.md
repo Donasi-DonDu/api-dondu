@@ -105,7 +105,7 @@ Pada MVP, webhook dapat menggunakan payload simulasi. Callback yang valid mencat
 - `POST/GET /fundraiser-verification` dan `/fundraiser-verification/status` mengajukan (mengirim path KTP privat hasil `POST /uploads`) atau membaca status verifikasi KYC.
 - `GET/POST /my-campaigns` membaca dan membuat campaign milik fundraiser terverifikasi (`approved`).
 - `GET/PUT/DELETE /my-campaigns/{id}`, `GET /my-campaigns/{id}/preview`, `POST /my-campaigns/{id}/submit` mengelola, mem-preview, merevisi, dan mengajukan campaign.
-- `GET/POST/PUT/DELETE /my-campaigns/{campaignId}/items`, `/locations`, dan `/locations/{locationId}/allocations` mengelola item, lokasi penyerahan, dan alokasi.
+- `GET/POST/PUT/DELETE /my-campaigns/{campaign}/item-requirements[/{requirement}]` mengelola kebutuhan barang (`campaign_item_requirements`), dan `/my-campaigns/{campaign}/locations[/{location}]` mengelola lokasi penyerahan (posko master atau kustom via pivot `campaign_locations`). Rute alokasi lama fundraiser telah dihapus.
 - `GET /fundraiser/campaigns/{id}/donations` memonitor donasi uang dan progress item.
 - `PUT /fundraiser/questions/{id}/answer` menjawab pertanyaan `campaign_questions`.
 - `PUT /fundraiser/item-allocations/{id}/receive` mengonfirmasi penerimaan barang.

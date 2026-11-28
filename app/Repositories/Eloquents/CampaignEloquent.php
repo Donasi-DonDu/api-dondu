@@ -24,8 +24,8 @@ class CampaignEloquent implements CampaignInterface
         return Campaign::with([
             'category',
             'user',
-            'itemDonations' => fn ($query) => $query->orderBy('id')->with(['itemCategory', 'itemDonationLocations.location']),
-            'locations' => fn ($query) => $query->orderBy('id')->with(['itemDonationLocations.itemDonation']),
+            'itemRequirements' => fn ($query) => $query->orderBy('id'),
+            'locations' => fn ($query) => $query->orderBy('locations.id'),
         ])->find($id);
     }
 
@@ -43,8 +43,6 @@ class CampaignEloquent implements CampaignInterface
             ->where('status', CampaignStatus::ACTIVE->value)
             ->find($id);
     }
-
-    private const PUBLIC_STATUSES = [CampaignStatus::ACTIVE->value, CampaignStatus::COMPLETED->value];
 
     private const MAX_PER_PAGE = 50;
 
@@ -153,8 +151,8 @@ class CampaignEloquent implements CampaignInterface
         return $campaign->load([
             'category',
             'user',
-            'itemDonations' => fn ($query) => $query->orderBy('id')->with(['itemCategory', 'itemDonationLocations.location']),
-            'locations' => fn ($query) => $query->orderBy('id')->with(['itemDonationLocations.itemDonation']),
+            'itemRequirements' => fn ($query) => $query->orderBy('id'),
+            'locations' => fn ($query) => $query->orderBy('locations.id'),
         ]);
     }
 }

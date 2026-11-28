@@ -21,7 +21,7 @@ class UserSeeder extends Seeder
                 'password' => Hash::make('password'),
                 'role' => 'admin',
                 'fundraiser_status' => null,
-                'account_status' => 'aktif',
+                'account_status' => 'active',
                 'email_verified_at' => now(),
             ],
             [
@@ -31,7 +31,7 @@ class UserSeeder extends Seeder
                 'password' => Hash::make('password'),
                 'role' => 'user',
                 'fundraiser_status' => null,
-                'account_status' => 'aktif',
+                'account_status' => 'active',
                 'email_verified_at' => now(),
             ],
             [
@@ -41,7 +41,7 @@ class UserSeeder extends Seeder
                 'password' => Hash::make('password'),
                 'role' => 'user',
                 'fundraiser_status' => 'approved',
-                'account_status' => 'aktif',
+                'account_status' => 'active',
                 'email_verified_at' => now(),
             ],
         ];
