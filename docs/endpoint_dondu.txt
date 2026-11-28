@@ -37,6 +37,8 @@ Gunakan `Authorization: Bearer {token}` pada endpoint bertanda **Auth**. Endpoin
 |---|---|---|
 | GET | `/profile` | Auth |
 | PUT | `/profile` | Auth |
+| GET | `/notifications` | Auth; daftar notifikasi milik user (`unread_count` & paginasi) |
+| PUT | `/notifications/{id}/read` | Auth; tandai notifikasi telah dibaca |
 | POST | `/uploads` | Auth; upload file (`type`: `ktp` privat `url: null`, serta `poster`, `item_image`, `avatar`, `usage_report`, `transfer_proof` publik) |
 | GET | `/bookmarks` | Auth; daftar campaign aktif yang di-bookmark user (paginasi) |
 | POST | `/bookmarks` | Auth; simpan bookmark campaign (`{ "campaign_id": 12 }`, idempotent) |
@@ -126,6 +128,29 @@ Semua endpoint di bagian ini membutuhkan Auth dengan role `admin`.
 | Method | Endpoint | Keterangan |
 |---|---|---|
 | GET | `/admin/dashboard` | Metrik platform dan antrean verifikasi |
+| GET | `/admin/users` | Daftar pengguna berpaginasi (filter `role`, `account_status`, `fundraiser_status`, `search`) |
+| GET | `/admin/users/{id}` | Detail pengguna beserta ringkasan jumlah campaign & donasi |
+| PUT | `/admin/users/{id}/status` | Ubah status akun (`active`, `inactive`, `under_review`), cabut token saat `inactive`, catat `audit_logs` |
+| GET | `/admin/campaign-categories` | Daftar kategori campaign |
+| POST | `/admin/campaign-categories` | Tambah kategori campaign |
+| PUT | `/admin/campaign-categories/{id}` | Ubah kategori campaign |
+| DELETE | `/admin/campaign-categories/{id}` | Hapus kategori campaign (`422` jika masih dipakai) |
+| GET | `/admin/item-categories` | Daftar kategori barang |
+| POST | `/admin/item-categories` | Tambah kategori barang |
+| PUT | `/admin/item-categories/{id}` | Ubah kategori barang |
+| DELETE | `/admin/item-categories/{id}` | Hapus kategori barang (`422` jika masih dipakai) |
+| GET | `/admin/locations` | Daftar posko master (`campaign_id IS NULL`) |
+| POST | `/admin/locations` | Tambah posko master |
+| PUT | `/admin/locations/{id}` | Ubah posko master |
+| DELETE | `/admin/locations/{id}` | Hapus posko master (`422` jika masih dipakai) |
+| GET | `/admin/item-donations` | Daftar donasi barang berpaginasi (filter `status`, `campaign_id`, `search`) |
+| GET | `/admin/money-donations` | Daftar donasi uang berpaginasi (filter `payment_status`, `campaign_id`, `search`) |
+| GET | `/admin/monitoring` | Rekap transparansi platform & ringkasan per campaign |
+| GET | `/admin/payment-logs` | Daftar log webhook pembayaran (filter `webhook_status`, `transaction_code`) |
+| GET | `/admin/notifications` | Daftar notifikasi sistem |
+| POST | `/admin/notifications` | Kirim notifikasi (`target_role` atau `user_id`) |
+| GET | `/admin/settings` | Ambil seluruh pengaturan platform (`key => value`) |
+| PUT | `/admin/settings` | Perbarui pengaturan platform (`audit_logs`) |
 | GET | `/admin/fundraiser-verifications` | Daftar pengajuan; query: `per_page` |
 | GET | `/admin/fundraiser-verifications/{id}` | Detail pengajuan |
 | GET | `/admin/fundraiser-verifications/{id}/ktp` | Streaming file KTP dari storage privat |

@@ -64,7 +64,12 @@ class CampaignReviewController extends Controller
     private function review(ReviewCampaignRequest $request, int $id, string $status): JsonResponse
     {
         try {
-            $result = $this->campaignService->review($id, $status, $request->validated('admin_notes'));
+            $result = $this->campaignService->review(
+                $id,
+                $status,
+                $request->validated('admin_notes'),
+                $request->user()?->id
+            );
 
             return ResponseHelper::success(
                 new CampaignResource($result['campaign']),

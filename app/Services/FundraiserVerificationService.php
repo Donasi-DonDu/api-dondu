@@ -18,6 +18,7 @@ class FundraiserVerificationService
         private readonly FundraiserApplicationInterface $applicationRepository,
         private readonly UserInterface $userRepository,
         private readonly TransactionManagerInterface $transactionManager,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     public function getStatus(User $user): ?FundraiserApplication
@@ -91,7 +92,7 @@ class FundraiserVerificationService
         return $application;
     }
 
-    public function review(int $id, string $status, ?string $adminNotes = null): FundraiserApplication
+    public function review(int $id, string $status, ?string $adminNotes = null, ?int $adminId = null): FundraiserApplication
     {
         if (! in_array($status, [
             FundraiserStatus::APPROVED->value,
@@ -103,7 +104,7 @@ class FundraiserVerificationService
             ]);
         }
 
-        return $this->transactionManager->run(function () use ($id, $status, $adminNotes): FundraiserApplication {
+        return $this->transactionManager->run(function () use ($id, $status, $adminNotes, $adminId): FundraiserApplication {
             $application = $this->find($id);
 
             if ($application->status !== FundraiserStatus::PENDING_VERIFICATION) {
@@ -112,6 +113,8 @@ class FundraiserVerificationService
                 ]);
             }
 
+            $oldStatus = $application->status->value;
+
             $application = $this->applicationRepository->update($application, [
                 'status' => $status,
                 'admin_notes' => $adminNotes,
@@ -119,6 +122,22 @@ class FundraiserVerificationService
             ]);
 
             $this->userRepository->updateFundraiserStatus($application->user, $status);
+
+            $action = match ($status) {
+                FundraiserStatus::APPROVED->value => 'approve',
+                FundraiserStatus::REJECTED->value => 'reject',
+                default => 'revision',
+            };
+
+            $this->auditLogService->record(
+                $adminId,
+                $action,
+                FundraiserApplication::class,
+                $application->id,
+                ['status' => $oldStatus],
+                ['status' => $status],
+                $adminNotes
+            );
 
             return $application;
         });

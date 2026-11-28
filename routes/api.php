@@ -3,6 +3,11 @@
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\CampaignReviewController;
 use App\Http\Controllers\Admin\FundraiserVerificationController as AdminFundraiserVerificationController;
+use App\Http\Controllers\Admin\MasterDataManagementController;
+use App\Http\Controllers\Admin\MonitoringController;
+use App\Http\Controllers\Admin\NotificationController as AdminNotificationController;
+use App\Http\Controllers\Admin\SettingController;
+use App\Http\Controllers\Admin\UserManagementController;
 use App\Http\Controllers\Admin\WithdrawalReviewController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\ForgotPasswordVerifyOtpController;
@@ -24,6 +29,7 @@ use App\Http\Controllers\FundraiserVerificationController;
 use App\Http\Controllers\ItemDonationController;
 use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\MoneyDonationController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PaymentWebhookController;
 use App\Http\Controllers\PublicCampaignController;
 use App\Http\Controllers\UploadController;
@@ -80,6 +86,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/money-donations', [MoneyDonationController::class, 'store'])->middleware('throttle:30,1');
         Route::get('/money-donations/history', [MoneyDonationController::class, 'history'])->middleware('throttle:60,1');
         Route::get('/money-donations/{id}', [MoneyDonationController::class, 'show'])->whereNumber('id')->middleware('throttle:60,1');
+
+        Route::get('/notifications', [NotificationController::class, 'index'])->middleware('throttle:60,1');
+        Route::put('/notifications/{id}/read', [NotificationController::class, 'markAsRead'])->whereNumber('id')->middleware('throttle:30,1');
     });
 
     Route::prefix('fundraiser')->middleware(['fundraiser', 'account.active'])->group(function () {
@@ -128,22 +137,52 @@ Route::middleware('auth:sanctum')->group(function () {
 });
 
 // Admin routes
-Route::middleware(['auth:sanctum', 'admin'])->group(function () {
+Route::middleware(['auth:sanctum', 'account.active', 'admin'])->group(function () {
     Route::get('/admin/dashboard', AdminDashboardController::class)->middleware('throttle:60,1');
+
+    Route::get('/admin/users', [UserManagementController::class, 'index'])->middleware('throttle:60,1');
+    Route::get('/admin/users/{id}', [UserManagementController::class, 'show'])->whereNumber('id')->middleware('throttle:60,1');
+    Route::put('/admin/users/{id}/status', [UserManagementController::class, 'updateStatus'])->whereNumber('id')->middleware('throttle:30,1');
+
+    Route::get('/admin/campaign-categories', [MasterDataManagementController::class, 'indexCampaignCategories'])->middleware('throttle:60,1');
+    Route::post('/admin/campaign-categories', [MasterDataManagementController::class, 'storeCampaignCategory'])->middleware('throttle:30,1');
+    Route::put('/admin/campaign-categories/{id}', [MasterDataManagementController::class, 'updateCampaignCategory'])->whereNumber('id')->middleware('throttle:30,1');
+    Route::delete('/admin/campaign-categories/{id}', [MasterDataManagementController::class, 'destroyCampaignCategory'])->whereNumber('id')->middleware('throttle:30,1');
+
+    Route::get('/admin/item-categories', [MasterDataManagementController::class, 'indexItemCategories'])->middleware('throttle:60,1');
+    Route::post('/admin/item-categories', [MasterDataManagementController::class, 'storeItemCategory'])->middleware('throttle:30,1');
+    Route::put('/admin/item-categories/{id}', [MasterDataManagementController::class, 'updateItemCategory'])->whereNumber('id')->middleware('throttle:30,1');
+    Route::delete('/admin/item-categories/{id}', [MasterDataManagementController::class, 'destroyItemCategory'])->whereNumber('id')->middleware('throttle:30,1');
+
+    Route::get('/admin/locations', [MasterDataManagementController::class, 'indexLocations'])->middleware('throttle:60,1');
+    Route::post('/admin/locations', [MasterDataManagementController::class, 'storeLocation'])->middleware('throttle:30,1');
+    Route::put('/admin/locations/{id}', [MasterDataManagementController::class, 'updateLocation'])->whereNumber('id')->middleware('throttle:30,1');
+    Route::delete('/admin/locations/{id}', [MasterDataManagementController::class, 'destroyLocation'])->whereNumber('id')->middleware('throttle:30,1');
+
+    Route::get('/admin/item-donations', [MonitoringController::class, 'itemDonations'])->middleware('throttle:60,1');
+    Route::get('/admin/money-donations', [MonitoringController::class, 'moneyDonations'])->middleware('throttle:60,1');
+    Route::get('/admin/monitoring', [MonitoringController::class, 'monitoring'])->middleware('throttle:60,1');
+    Route::get('/admin/payment-logs', [MonitoringController::class, 'paymentLogs'])->middleware('throttle:60,1');
+
+    Route::get('/admin/notifications', [AdminNotificationController::class, 'index'])->middleware('throttle:60,1');
+    Route::post('/admin/notifications', [AdminNotificationController::class, 'store'])->middleware('throttle:30,1');
+
+    Route::get('/admin/settings', [SettingController::class, 'index'])->middleware('throttle:60,1');
+    Route::put('/admin/settings', [SettingController::class, 'update'])->middleware('throttle:30,1');
 
     Route::get('/admin/fundraiser-verifications', [AdminFundraiserVerificationController::class, 'index'])->middleware('throttle:60,1');
     Route::get('/admin/fundraiser-verifications/{id}', [AdminFundraiserVerificationController::class, 'show'])->whereNumber('id')->middleware('throttle:60,1');
-    Route::get('/admin/fundraiser-verifications/{id}/ktp', [AdminFundraiserVerificationController::class, 'ktp'])->whereNumber('id')->middleware(['account.active', 'throttle:60,1']);
-    Route::post('/admin/fundraiser-verifications/{id}/approve', [AdminFundraiserVerificationController::class, 'approve'])->whereNumber('id')->middleware('throttle:20,1');
-    Route::post('/admin/fundraiser-verifications/{id}/reject', [AdminFundraiserVerificationController::class, 'reject'])->whereNumber('id')->middleware('throttle:20,1');
-    Route::post('/admin/fundraiser-verifications/{id}/revision', [AdminFundraiserVerificationController::class, 'revision'])->whereNumber('id')->middleware('throttle:20,1');
+    Route::get('/admin/fundraiser-verifications/{id}/ktp', [AdminFundraiserVerificationController::class, 'ktp'])->whereNumber('id')->middleware('throttle:60,1');
+    Route::post('/admin/fundraiser-verifications/{id}/approve', [AdminFundraiserVerificationController::class, 'approve'])->whereNumber('id')->middleware('throttle:30,1');
+    Route::post('/admin/fundraiser-verifications/{id}/reject', [AdminFundraiserVerificationController::class, 'reject'])->whereNumber('id')->middleware('throttle:30,1');
+    Route::post('/admin/fundraiser-verifications/{id}/revision', [AdminFundraiserVerificationController::class, 'revision'])->whereNumber('id')->middleware('throttle:30,1');
 
     Route::get('/admin/campaigns', [CampaignReviewController::class, 'index'])->middleware('throttle:60,1');
     Route::get('/admin/campaigns/{id}', [CampaignReviewController::class, 'show'])->whereNumber('id')->middleware('throttle:60,1');
-    Route::post('/admin/campaigns/{id}/approve', [CampaignReviewController::class, 'approve'])->whereNumber('id')->middleware('throttle:20,1');
-    Route::post('/admin/campaigns/{id}/reject', [CampaignReviewController::class, 'reject'])->whereNumber('id')->middleware('throttle:20,1');
-    Route::post('/admin/campaigns/{id}/revision', [CampaignReviewController::class, 'revision'])->whereNumber('id')->middleware('throttle:20,1');
+    Route::post('/admin/campaigns/{id}/approve', [CampaignReviewController::class, 'approve'])->whereNumber('id')->middleware('throttle:30,1');
+    Route::post('/admin/campaigns/{id}/reject', [CampaignReviewController::class, 'reject'])->whereNumber('id')->middleware('throttle:30,1');
+    Route::post('/admin/campaigns/{id}/revision', [CampaignReviewController::class, 'revision'])->whereNumber('id')->middleware('throttle:30,1');
 
-    Route::get('/admin/withdrawals', [WithdrawalReviewController::class, 'index'])->middleware(['account.active', 'throttle:60,1']);
-    Route::put('/admin/withdrawals/{id}/verify', [WithdrawalReviewController::class, 'verify'])->whereNumber('id')->middleware(['account.active', 'throttle:20,1']);
+    Route::get('/admin/withdrawals', [WithdrawalReviewController::class, 'index'])->middleware('throttle:60,1');
+    Route::put('/admin/withdrawals/{id}/verify', [WithdrawalReviewController::class, 'verify'])->whereNumber('id')->middleware('throttle:30,1');
 });

@@ -83,6 +83,7 @@ Response sukses maupun error mengikuti envelope `meta`, `data`, dan `success`.
 ### Akun, upload, bookmark, dan komentar campaign
 
 - `GET/PUT /profile` membaca atau memperbarui profil dan pengaturan keamanan.
+- `GET /notifications`, `PUT /notifications/{id}/read` membaca notifikasi user (`unread_count`) dan menandai telah dibaca.
 - `POST /uploads` mengunggah file dengan parameter `type`:
   - `ktp` disimpan di disk privat `local` (gambar `jpg,jpeg,png,webp` atau `pdf`), mengembalikan `path` dan `url: null`.
   - `poster`, `item_image`, `avatar` disimpan di disk publik `public` (gambar `jpg,jpeg,png,webp`), mengembalikan `path` dan `url`.
@@ -119,13 +120,11 @@ Pada MVP, webhook dapat menggunakan payload simulasi. Callback yang valid mencat
 ### Admin
 
 - `GET /admin/dashboard` mengambil metrik pengguna, fundraiser, campaign, donasi, dan antrean verifikasi.
-- `GET/PUT /admin/users` dan `/admin/users/{id}/status` mengelola akun.
-- `GET /admin/fundraiser-verifications`, `GET /admin/fundraiser-verifications/{id}`, `GET /admin/fundraiser-verifications/{id}/ktp` (streaming gambar KTP dari storage privat), `POST /admin/fundraiser-verifications/{id}/approve`, `POST /admin/fundraiser-verifications/{id}/reject`, dan `POST /admin/fundraiser-verifications/{id}/revision` memproses verifikasi fundraiser.
-- `GET /admin/campaigns`, `GET /admin/campaigns/{id}`, `POST /admin/campaigns/{id}/approve`, `POST /admin/campaigns/{id}/reject`, `POST /admin/campaigns/{id}/revision` memoderasi campaign.
-- `POST/PUT/DELETE /admin/campaign-categories`, `/admin/item-categories`, dan `/admin/locations` mengelola master data.
-- `GET /admin/money-donations` dan `/admin/item-donations` memonitor transaksi.
+- `GET /admin/users`, `GET /admin/users/{id}`, `PUT /admin/users/{id}/status` mengelola akun pengguna (pencabutan token saat `inactive` + pencatatan `audit_logs`).
+- `GET/POST/PUT/DELETE /admin/campaign-categories[/{id}]`, `/admin/item-categories[/{id}]`, dan `/admin/locations[/{id}]` mengelola master data dengan proteksi relasi (`422` jika masih dipakai) serta pencatatan `audit_logs`.
+- `GET /admin/money-donations` dan `GET /admin/item-donations` memonitor transaksi berpaginasi.
 - `GET /admin/withdrawals` dan `PUT /admin/withdrawals/{id}/verify` memonitor dan memproses pencairan (`disbursed` / `rejected`) serta mencatat `audit_logs`.
-- `GET /admin/monitoring` dan `/admin/payment-logs` mengaudit transparansi, pembayaran, dan rencana `audit_logs` (aksi `approve`, `reject`, `revision`, `suspend`, `delete`).
+- `GET /admin/monitoring` dan `GET /admin/payment-logs` mengaudit transparansi platform dan log webhook pembayaran.
 - `GET/POST /admin/notifications` mengelola notifikasi (`notifications`).
 - `GET/PUT /admin/settings` membaca dan memperbarui konfigurasi platform (`settings`).
 

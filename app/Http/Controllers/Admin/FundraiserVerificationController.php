@@ -74,7 +74,12 @@ class FundraiserVerificationController extends Controller
     private function review(ReviewFundraiserApplicationRequest $request, int $id, string $status): JsonResponse
     {
         try {
-            $application = $this->verificationService->review($id, $status, $request->validated('admin_notes'));
+            $application = $this->verificationService->review(
+                $id,
+                $status,
+                $request->validated('admin_notes'),
+                $request->user()?->id
+            );
 
             return ResponseHelper::success(
                 new AdminFundraiserApplicationResource($application),

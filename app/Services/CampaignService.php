@@ -21,6 +21,7 @@ class CampaignService
         private readonly CampaignItemRequirementInterface $requirementRepo,
         private readonly LocationInterface $locationRepo,
         private readonly TransactionManagerInterface $transactionManager,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     /**
@@ -166,7 +167,7 @@ class CampaignService
     /**
      * @return array{campaign: Campaign}
      */
-    public function review(int $id, string $status, ?string $adminNotes = null): array
+    public function review(int $id, string $status, ?string $adminNotes = null, ?int $adminId = null): array
     {
         if (! in_array($status, [CampaignStatus::ACTIVE->value, CampaignStatus::REJECTED->value, CampaignStatus::REVISION_NEEDED->value], true)) {
             throw ValidationException::withMessages([
@@ -174,7 +175,7 @@ class CampaignService
             ]);
         }
 
-        return $this->transactionManager->run(function () use ($id, $status, $adminNotes): array {
+        return $this->transactionManager->run(function () use ($id, $status, $adminNotes, $adminId): array {
             $campaign = $this->findById($id)['campaign'];
 
             if ($campaign->status !== CampaignStatus::PENDING_VERIFICATION) {
@@ -183,7 +184,26 @@ class CampaignService
                 ]);
             }
 
-            return ['campaign' => $this->campaignRepo->review($campaign, $status, $adminNotes)];
+            $oldStatus = $campaign->status->value;
+            $reviewed = $this->campaignRepo->review($campaign, $status, $adminNotes);
+
+            $action = match ($status) {
+                CampaignStatus::ACTIVE->value => 'approve',
+                CampaignStatus::REJECTED->value => 'reject',
+                default => 'revision',
+            };
+
+            $this->auditLogService->record(
+                $adminId,
+                $action,
+                Campaign::class,
+                $reviewed->id,
+                ['status' => $oldStatus],
+                ['status' => $status],
+                $adminNotes
+            );
+
+            return ['campaign' => $reviewed];
         });
     }
 
