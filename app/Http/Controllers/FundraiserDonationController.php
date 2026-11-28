@@ -39,6 +39,8 @@ class FundraiserDonationController extends Controller
             $paginator = $result['allocations'];
 
             return ResponseHelper::success([
+                'money_summary' => $result['money_summary'],
+                'money_donations' => $result['money_donations'],
                 'item_progress' => $result['item_progress'],
                 'item_donations' => FundraiserItemAllocationResource::collection($paginator->items())->resolve($request),
                 'pagination' => [

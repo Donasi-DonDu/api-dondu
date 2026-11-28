@@ -81,19 +81,40 @@ class PublicCampaignResource extends JsonResource
             ])->values());
             $data['comments_count'] = (int) ($this->comments_count ?? 0);
             $data['comments'] = $this->whenLoaded('comments', fn () => CampaignCommentResource::collection($this->comments));
-            $data['recent_donations'] = $this->whenLoaded('itemDonations', fn () => $this->itemDonations->map(function ($donation): array {
-                $allocation = $donation->donationLocations->first();
 
-                return [
-                    'type' => 'item',
-                    'donor_name' => $donation->user?->name,
-                    'quantity' => (int) ($allocation?->allocated_quantity ?? $donation->total_quantity),
-                    'unit' => $donation->unit,
-                    'item_name' => $donation->item_name,
-                    'location_name' => $allocation?->location?->name,
-                    'received_at' => $allocation?->received_at?->toISOString(),
-                ];
-            })->values());
+            if ($this->resource->relationLoaded('itemDonations') || $this->resource->relationLoaded('moneyDonations')) {
+                $itemFeed = $this->resource->relationLoaded('itemDonations')
+                    ? $this->itemDonations->map(function ($donation): array {
+                        $allocation = $donation->donationLocations->first();
+
+                        return [
+                            'type' => 'item',
+                            'donor_name' => $donation->user?->name,
+                            'quantity' => (int) ($allocation?->allocated_quantity ?? $donation->total_quantity),
+                            'unit' => $donation->unit,
+                            'item_name' => $donation->item_name,
+                            'location_name' => $allocation?->location?->name,
+                            'received_at' => ($allocation?->received_at ?? $donation->created_at)?->toISOString(),
+                        ];
+                    })
+                    : collect();
+
+                $moneyFeed = $this->resource->relationLoaded('moneyDonations')
+                    ? $this->moneyDonations->map(fn ($donation): array => [
+                        'type' => 'money',
+                        'donor_name' => $donation->is_anonymous ? 'Hamba Allah' : ($donation->donor_name ?? $donation->user?->name),
+                        'amount' => (float) $donation->amount,
+                        'message' => $donation->message,
+                        'received_at' => ($donation->paid_at ?? $donation->created_at)?->toISOString(),
+                    ])
+                    : collect();
+
+                $data['recent_donations'] = $itemFeed
+                    ->concat($moneyFeed)
+                    ->sortByDesc('received_at')
+                    ->take(10)
+                    ->values();
+            }
         }
 
         return $data;

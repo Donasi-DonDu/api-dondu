@@ -22,6 +22,8 @@ use App\Http\Controllers\FundraiserDonationController;
 use App\Http\Controllers\FundraiserVerificationController;
 use App\Http\Controllers\ItemDonationController;
 use App\Http\Controllers\MasterDataController;
+use App\Http\Controllers\MoneyDonationController;
+use App\Http\Controllers\PaymentWebhookController;
 use App\Http\Controllers\PublicCampaignController;
 use App\Http\Controllers\UploadController;
 use Illuminate\Support\Facades\Route;
@@ -45,6 +47,7 @@ Route::post('/reset-password', ResetPasswordController::class)->middleware('thro
 
 // Public Master Data & Campaign routes (no auth required)
 Route::get('/master-data', MasterDataController::class)->middleware('throttle:60,1');
+Route::post('/webhooks/payment-gateway', PaymentWebhookController::class)->middleware(['callback.token', 'throttle:60,1']);
 
 Route::prefix('campaigns')->group(function () {
     Route::get('/', [PublicCampaignController::class, 'index'])->middleware('throttle:60,1');
@@ -69,6 +72,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/item-donations/history', [ItemDonationController::class, 'history'])->middleware('throttle:60,1');
         Route::get('/item-donations/{id}', [ItemDonationController::class, 'show'])->whereNumber('id')->middleware('throttle:60,1');
         Route::patch('/item-donations/{id}/cancel', [ItemDonationController::class, 'cancel'])->whereNumber('id')->middleware('throttle:20,1');
+
+        Route::post('/money-donations', [MoneyDonationController::class, 'store'])->middleware('throttle:30,1');
+        Route::get('/money-donations/history', [MoneyDonationController::class, 'history'])->middleware('throttle:60,1');
+        Route::get('/money-donations/{id}', [MoneyDonationController::class, 'show'])->whereNumber('id')->middleware('throttle:60,1');
     });
 
     Route::prefix('fundraiser')->middleware(['fundraiser', 'account.active'])->group(function () {

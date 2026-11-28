@@ -93,6 +93,15 @@ Hanya untuk campaign milik user berstatus `draft`/`revision_needed` dengan `dona
 
 > Catatan: rute alokasi lama fundraiser (`/locations/{locationId}/allocations*`) dan `/items*` telah dihapus. Alokasi barang dibuat oleh pendonasi saat membuat donasi barang.
 
+## Donasi Uang (Mode Simulasi MVP)
+
+| Method | Endpoint | Akses & Keterangan |
+|---|---|---|
+| POST | `/money-donations` | Auth; buat transaksi donasi uang (`amount >= 10000`, `payment_method` dinormalisasi ke lowercase) |
+| GET | `/money-donations/history` | Auth; riwayat donasi uang user (paginasi) |
+| GET | `/money-donations/{id}` | Auth; detail donasi uang (pemilik, fundraiser campaign, atau admin) |
+| POST | `/webhooks/payment-gateway` | Webhook simulasi dengan header `X-Callback-Token` (`401` jika tidak valid) |
+
 ## Donasi Barang (Pendonasi & Fundraiser)
 
 | Method | Endpoint | Akses & Keterangan |

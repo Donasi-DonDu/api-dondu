@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Repositories\Contracts\CampaignInterface;
 use App\Repositories\Contracts\ItemDonationInterface;
 use App\Repositories\Contracts\ItemDonationLocationInterface;
+use App\Repositories\Contracts\MoneyDonationInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -22,6 +23,7 @@ class ItemDonationService
     public function __construct(
         private readonly ItemDonationInterface $itemDonationRepo,
         private readonly ItemDonationLocationInterface $allocationRepo,
+        private readonly MoneyDonationInterface $moneyDonationRepo,
         private readonly CampaignInterface $campaignRepo,
         private readonly TransactionManagerInterface $transactionManager,
     ) {}
@@ -175,7 +177,12 @@ class ItemDonationService
 
     /**
      * @param  array<string, mixed>  $filters
-     * @return array{item_progress: array<int, array<string, mixed>>, allocations: LengthAwarePaginator}
+     * @return array{
+     *     money_summary: array{target_amount: float, collected_amount: float},
+     *     money_donations: array<int, array<string, mixed>>,
+     *     item_progress: array<int, array<string, mixed>>,
+     *     allocations: LengthAwarePaginator
+     * }
      */
     public function getFundraiserCampaignDonations(int $campaignId, int $fundraiserId, array $filters = [], int $perPage = 15): array
     {
@@ -188,6 +195,19 @@ class ItemDonationService
         if ($campaign->user_id !== $fundraiserId) {
             throw new AccessDeniedHttpException(trans('campaign.unauthorized'));
         }
+
+        $moneyDonations = $this->moneyDonationRepo->getByCampaignId($campaign->id)->map(fn ($donation): array => [
+            'id' => $donation->id,
+            'transaction_code' => $donation->transaction_code,
+            'donor_name' => $donation->is_anonymous ? 'Hamba Allah' : ($donation->donor_name ?? $donation->user?->name),
+            'amount' => (float) $donation->amount,
+            'payment_method' => $donation->payment_method,
+            'payment_status' => $donation->payment_status,
+            'is_anonymous' => (bool) $donation->is_anonymous,
+            'message' => $donation->message,
+            'paid_at' => $donation->paid_at?->toISOString(),
+            'created_at' => $donation->created_at?->toISOString(),
+        ])->values()->all();
 
         $itemProgress = $campaign->itemRequirements->map(fn ($requirement): array => [
             'id' => $requirement->id,
@@ -203,6 +223,11 @@ class ItemDonationService
         $allocations = $this->allocationRepo->getByCampaignIdPaginated($campaign->id, $filters, $perPage);
 
         return [
+            'money_summary' => [
+                'target_amount' => (float) $campaign->target_amount,
+                'collected_amount' => (float) $campaign->collected_amount,
+            ],
+            'money_donations' => $moneyDonations,
             'item_progress' => $itemProgress,
             'allocations' => $allocations,
         ];

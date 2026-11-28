@@ -4,6 +4,7 @@ use App\Helpers\ResponseHelper;
 use App\Http\Middleware\EnsureAccountActive;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureApprovedFundraiser;
+use App\Http\Middleware\VerifyCallbackToken;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -30,6 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => EnsureAdmin::class,
             'fundraiser' => EnsureApprovedFundraiser::class,
             'account.active' => EnsureAccountActive::class,
+            'callback.token' => VerifyCallbackToken::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

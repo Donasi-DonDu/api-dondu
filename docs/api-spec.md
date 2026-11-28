@@ -91,8 +91,8 @@ Response sukses maupun error mengikuti envelope `meta`, `data`, dan `success`.
 
 ### Donasi uang (Mode Simulasi MVP)
 
-- `POST /money-donations` membuat transaksi simulasi MVP dengan `campaign_id`, `amount`, `payment_method`, `is_anonymous`, dan `message` (mengembalikan `transaction_code`, `payment_code`, `payment_url`, dan `expired_at`). Integrasi payment gateway produksi menunggu keputusan tim backend.
-- `GET /money-donations/history` mengambil riwayat transaksi user.
+- `POST /money-donations` membuat transaksi simulasi MVP dengan `campaign_id`, `amount` (`>= 10000`), `payment_method` (`qris`, `va_bri`, `va_bca`, `va_mandiri`, `va_bni`, `gopay`, `ovo`, `dana`, `credit_card`), `is_anonymous`, dan `message` (mengembalikan `transaction_code` `DONDU-YYYYMMDD-XXXXXX`, `payment_code`, `payment_url`, dan `expired_at` melalui adapter `PaymentGatewayInterface`).
+- `GET /money-donations/history` mengambil riwayat transaksi user dan `GET /money-donations/{id}` mengambil detail transaksi (pemilik, fundraiser campaign, atau admin).
 - `POST /webhooks/payment-gateway` menerima callback atau mock callback dengan header `X-Callback-Token`.
 
 Pada MVP, webhook dapat menggunakan payload simulasi. Callback yang valid mencatat `payment_logs`, mengubah `payment_status` menjadi `paid`, dan menambah `collected_amount` serta `donor_count` pada campaign secara atomik; transaksi gagal atau kedaluwarsa tidak menambah saldo campaign.

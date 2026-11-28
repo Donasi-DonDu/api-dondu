@@ -1,0 +1,28 @@
+<?php
+
+return [
+    'not_found' => 'Transaksi donasi uang tidak ditemukan.',
+    'unauthorized' => 'Anda tidak memiliki akses ke transaksi donasi ini.',
+    'created' => 'Transaksi donasi uang berhasil dibuat.',
+    'create_failed' => 'Gagal membuat transaksi donasi uang.',
+    'history_success' => 'Riwayat donasi uang berhasil diambil.',
+    'history_failed' => 'Gagal mengambil riwayat donasi uang.',
+    'detail_success' => 'Detail donasi uang berhasil diambil.',
+    'detail_failed' => 'Gagal mengambil detail donasi uang.',
+    'campaign_not_eligible' => 'Campaign tidak aktif atau tidak menerima donasi uang.',
+    'invalid_callback_token' => 'Token callback pembayaran tidak valid.',
+    'gross_amount_mismatch' => 'Nominal pembayaran tidak sesuai dengan transaksi.',
+    'webhook_processed' => 'Callback pembayaran berhasil diproses.',
+    'webhook_failed' => 'Gagal memproses callback pembayaran.',
+    'campaign_id_required' => 'Campaign wajib dipilih.',
+    'campaign_id_exists' => 'Campaign tidak ditemukan.',
+    'amount_required' => 'Nominal donasi wajib diisi.',
+    'amount_numeric' => 'Nominal donasi harus berupa angka.',
+    'amount_min' => 'Nominal donasi minimal Rp10.000.',
+    'payment_method_required' => 'Metode pembayaran wajib dipilih.',
+    'payment_method_invalid' => 'Metode pembayaran tidak didukung.',
+    'message_max' => 'Pesan doa maksimal 500 karakter.',
+    'per_page_integer' => 'Jumlah data per halaman harus berupa angka.',
+    'per_page_min' => 'Jumlah data per halaman minimal 1.',
+    'per_page_max' => 'Jumlah data per halaman maksimal 50.',
+];

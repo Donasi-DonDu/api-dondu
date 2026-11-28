@@ -4,6 +4,7 @@ namespace App\Repositories\Eloquents;
 
 use App\Enums\CampaignStatus;
 use App\Enums\ItemDonationStatus;
+use App\Enums\MoneyDonationStatus;
 use App\Models\Campaign;
 use App\Repositories\Contracts\CampaignInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -66,6 +67,12 @@ class CampaignEloquent implements CampaignInterface
                         ->orderByDesc('received_at'),
                 ])
                 ->latest()
+                ->limit(10),
+            'moneyDonations' => fn ($query) => $query
+                ->where('payment_status', MoneyDonationStatus::Paid->value)
+                ->with('user:id,name')
+                ->orderByDesc('paid_at')
+                ->orderByDesc('id')
                 ->limit(10),
         ])
             ->withCount('comments')
