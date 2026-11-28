@@ -59,7 +59,7 @@ Response sukses maupun error mengikuti envelope `meta`, `data`, dan `success`.
 | Campaign status | `draft`, `pending_verification`, `revision_needed`, `active`, `completed`, `rejected` |
 | Donation type | `money`, `item`, `both` |
 | Item category type | `food`, `goods` |
-| Item condition | `new`, `like_new`, `good`, `fair`, `used` |
+| Item condition | `new`, `good_used`, `sealed` |
 | Money donation | `pending`, `paid`, `failed`, `expired` |
 | Item donation / allocation | `scheduled`, `waiting_delivery`, `received`, `cancelled`, `in_distribution`, `distributed` |
 | Item claim | `pending_approval`, `approved`, `picked_up`, `rejected` |
@@ -99,8 +99,8 @@ Pada MVP, webhook dapat menggunakan payload simulasi. Callback yang valid mencat
 
 ### Donasi barang
 
-- `POST /item-donations` mencatat donasi barang berdasarkan `requirement_id`, kondisi, jumlah, foto, `metadata`, alokasi lokasi (`item_donation_locations` / relasi ERD `DIALOKASIKAN_KE`), dan jadwal antar (`dropoff_schedule` opsional/nullable), serta menghasilkan `donation_code`.
-- `GET /item-donations/history` mengambil riwayat donasi barang dan status penerimaan.
+- `POST /item-donations` mencatat donasi barang berdasarkan `requirement_id`, `quantity`, `condition` (`new`, `good_used`, `sealed`), `image_path`, `metadata`, `expired_at`, `notes`, `location_id`, dan `dropoff_schedule`, serta menghasilkan `donation_code` (`DND-YY-XXXXXX`).
+- `GET /item-donations/history` mengambil riwayat donasi barang user, `GET /item-donations/{id}` melihat detail donasi, dan `PATCH /item-donations/{id}/cancel` membatalkan donasi saat masih `scheduled`/`waiting_delivery`.
 - `POST /item-claims` mengajukan klaim barang.
 - `GET /item-claims/my` mengambil riwayat klaim user.
 
@@ -110,9 +110,8 @@ Pada MVP, webhook dapat menggunakan payload simulasi. Callback yang valid mencat
 - `GET/POST /my-campaigns` membaca dan membuat campaign milik fundraiser terverifikasi (`approved`).
 - `GET/PUT/DELETE /my-campaigns/{id}`, `GET /my-campaigns/{id}/preview`, `POST /my-campaigns/{id}/submit` mengelola, mem-preview, merevisi, dan mengajukan campaign.
 - `GET/POST/PUT/DELETE /my-campaigns/{campaign}/item-requirements[/{requirement}]` mengelola kebutuhan barang (`campaign_item_requirements`), dan `/my-campaigns/{campaign}/locations[/{location}]` mengelola lokasi penyerahan (posko master atau kustom via pivot `campaign_locations`). Rute alokasi lama fundraiser telah dihapus.
-- `GET /fundraiser/campaigns/{id}/donations` memonitor donasi uang dan progress item.
-- `PUT /fundraiser/item-allocations/{id}/receive` mengonfirmasi penerimaan barang (mencatat `received_by` petugas/fundraiser penerima).
-- `PUT /fundraiser/item-claims/{id}/verify` memverifikasi klaim penerima manfaat.
+- `GET /fundraiser/campaigns/{id}/donations` memonitor progress kebutuhan barang dan daftar alokasi donasi masuk (filter `status`, `code`, `location_id`, `per_page`).
+- `PUT /fundraiser/item-allocations/{id}/receive` mengonfirmasi penerimaan barang (mencatat `received_at`, `received_by`, menambah `collected_quantity` dan `donor_count`), dan `PUT /fundraiser/item-allocations/{id}/status` memperbarui tahap berurutan `received` → `in_distribution` → `distributed`.
 - `POST/GET /fundraiser/withdrawals` mengajukan dan membaca pencairan dana.
 - `POST /fundraiser/campaigns/{id}/usage-reports` mengunggah laporan penggunaan dana (`money`) atau laporan penerimaan/penyaluran barang (`item`, dengan `amount_used` dan `receipt_image_url` bersifat `nullable`).
 

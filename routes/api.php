@@ -18,7 +18,9 @@ use App\Http\Controllers\CampaignCommentController;
 use App\Http\Controllers\CampaignController;
 use App\Http\Controllers\CampaignItemRequirementController;
 use App\Http\Controllers\CampaignLocationController;
+use App\Http\Controllers\FundraiserDonationController;
 use App\Http\Controllers\FundraiserVerificationController;
+use App\Http\Controllers\ItemDonationController;
 use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\PublicCampaignController;
 use App\Http\Controllers\UploadController;
@@ -62,6 +64,17 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/bookmarks', [BookmarkController::class, 'index'])->middleware('throttle:60,1');
         Route::post('/bookmarks', [BookmarkController::class, 'store'])->middleware('throttle:30,1');
         Route::delete('/bookmarks/{campaignId}', [BookmarkController::class, 'destroy'])->whereNumber('campaignId')->middleware('throttle:30,1');
+
+        Route::post('/item-donations', [ItemDonationController::class, 'store'])->middleware('throttle:30,1');
+        Route::get('/item-donations/history', [ItemDonationController::class, 'history'])->middleware('throttle:60,1');
+        Route::get('/item-donations/{id}', [ItemDonationController::class, 'show'])->whereNumber('id')->middleware('throttle:60,1');
+        Route::patch('/item-donations/{id}/cancel', [ItemDonationController::class, 'cancel'])->whereNumber('id')->middleware('throttle:20,1');
+    });
+
+    Route::prefix('fundraiser')->middleware(['fundraiser', 'account.active'])->group(function () {
+        Route::get('/campaigns/{id}/donations', [FundraiserDonationController::class, 'index'])->whereNumber('id')->middleware('throttle:60,1');
+        Route::put('/item-allocations/{id}/receive', [FundraiserDonationController::class, 'receive'])->whereNumber('id')->middleware('throttle:30,1');
+        Route::put('/item-allocations/{id}/status', [FundraiserDonationController::class, 'updateStatus'])->whereNumber('id')->middleware('throttle:30,1');
     });
 
     Route::prefix('fundraiser-verification')->middleware('account.active')->group(function () {

@@ -140,7 +140,7 @@ class FundraiserCampaignRefactorTest extends TestCase
             'item_category_id' => $itemCategory->id,
             'item_name' => 'Selimut',
             'specification' => 'Bahan wol',
-            'accepted_conditions' => ['new', 'good'],
+            'accepted_conditions' => ['new', 'good_used'],
             'unit' => 'pcs',
             'target_quantity' => 30,
             'collected_quantity' => 999,

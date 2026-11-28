@@ -66,6 +66,11 @@ class ItemDonation extends Model
         return $this->hasMany(ItemDonationLocation::class);
     }
 
+    public function allocations(): HasMany
+    {
+        return $this->donationLocations();
+    }
+
     public function images(): HasMany
     {
         return $this->hasMany(ItemImage::class);

@@ -26,7 +26,7 @@ class CampaignItemRequirementFactory extends Factory
             'item_category_id' => ItemCategory::factory(),
             'item_name' => fake()->words(3, true),
             'specification' => fake()->sentence(),
-            'accepted_conditions' => ['baru', 'bekas_layak'],
+            'accepted_conditions' => ['new', 'good_used'],
             'unit' => fake()->randomElement(['pcs', 'kg', 'liter', 'box', 'pack']),
             'target_quantity' => fake()->numberBetween(10, 500),
             'collected_quantity' => 0,

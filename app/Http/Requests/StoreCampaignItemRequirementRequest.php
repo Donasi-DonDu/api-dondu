@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\ItemCondition;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreCampaignItemRequirementRequest extends FormRequest
 {
@@ -21,7 +23,7 @@ class StoreCampaignItemRequirementRequest extends FormRequest
             'item_name' => ['required', 'string', 'max:200'],
             'specification' => ['required', 'string'],
             'accepted_conditions' => ['required', 'array', 'min:1'],
-            'accepted_conditions.*' => ['required', 'string', 'max:50', 'distinct'],
+            'accepted_conditions.*' => ['required', 'string', Rule::enum(ItemCondition::class), 'distinct'],
             'unit' => ['required', 'string', 'max:50'],
             'target_quantity' => ['required', 'integer', 'min:1'],
         ];

@@ -3,6 +3,7 @@
 namespace App\Repositories\Eloquents;
 
 use App\Enums\CampaignStatus;
+use App\Enums\ItemDonationStatus;
 use App\Models\Campaign;
 use App\Repositories\Contracts\CampaignInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -44,6 +45,25 @@ class CampaignEloquent implements CampaignInterface
                     'replies' => fn ($replyQuery) => $replyQuery
                         ->with(['user', 'campaign:id,user_id'])
                         ->orderBy('created_at', 'asc'),
+                ])
+                ->latest()
+                ->limit(10),
+            'itemDonations' => fn ($query) => $query
+                ->whereIn('status', [
+                    ItemDonationStatus::RECEIVED->value,
+                    ItemDonationStatus::InDistribution->value,
+                    ItemDonationStatus::Distributed->value,
+                ])
+                ->with([
+                    'user:id,name',
+                    'donationLocations' => fn ($locQuery) => $locQuery
+                        ->whereIn('status', [
+                            ItemDonationStatus::RECEIVED->value,
+                            ItemDonationStatus::InDistribution->value,
+                            ItemDonationStatus::Distributed->value,
+                        ])
+                        ->with('location:id,name')
+                        ->orderByDesc('received_at'),
                 ])
                 ->latest()
                 ->limit(10),

@@ -26,7 +26,7 @@ Gunakan `Authorization: Bearer {token}` pada endpoint bertanda **Auth**. Endpoin
 | Method | Endpoint | Keterangan |
 |---|---|---|
 | GET | `/campaigns` | Daftar campaign aktif; query: `category_id`, `status`, `search`, `per_page` |
-| GET | `/campaigns/{id}` | Detail campaign publik (menggunakan `id`, tanpa `slug`; menyertakan `comments_count` & maks. 10 `comments` terbaru beserta `replies`) |
+| GET | `/campaigns/{id}` | Detail campaign publik (menggunakan `id`, tanpa `slug`; menyertakan `comments_count`, maks. 10 `comments` terbaru beserta `replies`, serta `recent_donations`) |
 
 > Catatan: Endpoint `GET /landing` telah dihapus.
 
@@ -92,6 +92,18 @@ Hanya untuk campaign milik user berstatus `draft`/`revision_needed` dengan `dona
 | DELETE | `/my-campaigns/{campaign}/locations/{location}` |
 
 > Catatan: rute alokasi lama fundraiser (`/locations/{locationId}/allocations*`) dan `/items*` telah dihapus. Alokasi barang dibuat oleh pendonasi saat membuat donasi barang.
+
+## Donasi Barang (Pendonasi & Fundraiser)
+
+| Method | Endpoint | Akses & Keterangan |
+|---|---|---|
+| POST | `/item-donations` | Auth; buat donasi barang berdasarkan `requirement_id` & `location_id` |
+| GET | `/item-donations/history` | Auth; riwayat donasi barang user |
+| GET | `/item-donations/{id}` | Auth; detail donasi barang (pemilik, fundraiser campaign, atau admin) |
+| PATCH | `/item-donations/{id}/cancel` | Auth; batalkan donasi barang saat `scheduled`/`waiting_delivery` |
+| GET | `/fundraiser/campaigns/{id}/donations` | Auth (Fundraiser pemilik); monitoring progress & alokasi barang masuk |
+| PUT | `/fundraiser/item-allocations/{id}/receive` | Auth (Fundraiser pemilik); konfirmasi penerimaan barang |
+| PUT | `/fundraiser/item-allocations/{id}/status` | Auth (Fundraiser pemilik); transisi berurutan `received` → `in_distribution` → `distributed` |
 
 ## Admin
 

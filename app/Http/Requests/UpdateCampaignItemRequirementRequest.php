@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\ItemCondition;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateCampaignItemRequirementRequest extends FormRequest
 {
@@ -21,7 +23,7 @@ class UpdateCampaignItemRequirementRequest extends FormRequest
             'item_name' => ['sometimes', 'string', 'max:200'],
             'specification' => ['sometimes', 'string'],
             'accepted_conditions' => ['sometimes', 'array', 'min:1'],
-            'accepted_conditions.*' => ['required', 'string', 'max:50', 'distinct'],
+            'accepted_conditions.*' => ['required', 'string', Rule::enum(ItemCondition::class), 'distinct'],
             'unit' => ['sometimes', 'string', 'max:50'],
             'target_quantity' => ['sometimes', 'integer', 'min:1'],
         ];

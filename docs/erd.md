@@ -47,7 +47,7 @@ Satu user dapat membuat banyak campaign. Setiap campaign berada pada satu katego
 | Entitas (Tabel) | Kolom Utama |
 |---|---|
 | `locations` | `id`, `campaign_id` (nullable), `name`, `address`, `city`, `latitude`, `longitude`, `pic_name`, `pic_phone`, `operational_hours`, `is_active` |
-| `item_donation_locations` (Relasi ERD `DIALOKASIKAN_KE`) | `id`, `item_donation_id`, `location_id`, `allocated_quantity`, `dropoff_schedule` (nullable), `status`, `received_by` (rencana FK `users.id`, nullable), `received_at` |
+| `item_donation_locations` (Relasi ERD `DIALOKASIKAN_KE`) | `id`, `item_donation_id`, `location_id`, `allocated_quantity`, `dropoff_schedule` (nullable), `status`, `received_by` (FK `users.id`, nullable), `received_at` |
 
 Satu campaign dapat terhubung ke banyak lokasi master maupun lokasi khusus melalui pivot `campaign_locations` (`locations.campaign_id` bersifat `nullable`). Donasi barang dapat dialokasikan ke beberapa lokasi melalui `item_donation_locations` (`DIALOKASIKAN_KE`), membawa atribut jumlah alokasi, jadwal pengantaran (`dropoff_schedule`, nullable), status penerimaan, dan waktu penerimaan.
 
