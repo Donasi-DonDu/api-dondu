@@ -26,7 +26,7 @@ Gunakan `Authorization: Bearer {token}` pada endpoint bertanda **Auth**. Endpoin
 | Method | Endpoint | Keterangan |
 |---|---|---|
 | GET | `/campaigns` | Daftar campaign aktif; query: `category_id`, `status`, `search`, `per_page` |
-| GET | `/campaigns/{id}` | Detail campaign publik (menggunakan `id`, tanpa `slug`) |
+| GET | `/campaigns/{id}` | Detail campaign publik (menggunakan `id`, tanpa `slug`; menyertakan `comments_count` & maks. 10 `comments` terbaru beserta `replies`) |
 
 > Catatan: Endpoint `GET /landing` telah dihapus.
 
@@ -37,12 +37,12 @@ Gunakan `Authorization: Bearer {token}` pada endpoint bertanda **Auth**. Endpoin
 | GET | `/profile` | Auth |
 | PUT | `/profile` | Auth |
 | POST | `/uploads` | Auth; upload file (`type`: `ktp` privat `url: null`, serta `poster`, `item_image`, `avatar`, `usage_report`, `transfer_proof` publik) |
-| GET | `/bookmarks` | Auth; daftar campaign yang di-bookmark user |
-| POST | `/bookmarks` | Auth; simpan/toggle bookmark campaign |
-| DELETE | `/bookmarks/{campaignId}` | Auth; hapus bookmark campaign |
-| GET | `/campaigns/{id}/comments` | Publik; daftar komentar campaign (mendukung `is_fundraiser` & `parent_id` balasan) |
-| POST | `/campaigns/{id}/comments` | Auth; kirim komentar atau balasan (`parent_id` opsional) pada campaign |
-| DELETE | `/comments/{id}` | Auth; hapus komentar milik sendiri (atau admin) |
+| GET | `/bookmarks` | Auth; daftar campaign aktif yang di-bookmark user (paginasi) |
+| POST | `/bookmarks` | Auth; simpan bookmark campaign (`{ "campaign_id": 12 }`, idempotent) |
+| DELETE | `/bookmarks/{campaignId}` | Auth; hapus bookmark campaign (idempotent) |
+| GET | `/campaigns/{id}/comments` | Publik; daftar komentar utama campaign berpaginasi (mendukung `is_fundraiser` & `replies`) |
+| POST | `/campaigns/{id}/comments` | Auth; kirim komentar atau balasan (`parent_id` opsional) pada campaign aktif |
+| DELETE | `/comments/{id}` | Auth; soft-delete komentar milik sendiri (atau admin) |
 
 > Catatan: Fitur Q&A (`/questions`) telah digantikan oleh Komentar Campaign (`/campaigns/{id}/comments` & `/comments/{id}`) dengan field `is_fundraiser` (boolean) dan `parent_id` (opsional untuk balasan).
 

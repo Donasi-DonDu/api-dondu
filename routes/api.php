@@ -13,6 +13,8 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\RegisterSendOtpController;
 use App\Http\Controllers\Auth\RegisterVerifyOtpController;
 use App\Http\Controllers\Auth\ResetPasswordController;
+use App\Http\Controllers\BookmarkController;
+use App\Http\Controllers\CampaignCommentController;
 use App\Http\Controllers\CampaignController;
 use App\Http\Controllers\CampaignItemRequirementController;
 use App\Http\Controllers\CampaignLocationController;
@@ -45,12 +47,22 @@ Route::get('/master-data', MasterDataController::class)->middleware('throttle:60
 Route::prefix('campaigns')->group(function () {
     Route::get('/', [PublicCampaignController::class, 'index'])->middleware('throttle:60,1');
     Route::get('/{id}', [PublicCampaignController::class, 'show'])->whereNumber('id')->middleware('throttle:60,1');
+    Route::get('/{id}/comments', [CampaignCommentController::class, 'index'])->whereNumber('id')->middleware('throttle:60,1');
 });
 
 // Authenticated Campaign routes
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', LogoutController::class);
     Route::post('/uploads', UploadController::class)->middleware('throttle:20,1');
+
+    Route::middleware('account.active')->group(function () {
+        Route::post('/campaigns/{id}/comments', [CampaignCommentController::class, 'store'])->whereNumber('id')->middleware('throttle:30,1');
+        Route::delete('/comments/{id}', [CampaignCommentController::class, 'destroy'])->whereNumber('id')->middleware('throttle:30,1');
+
+        Route::get('/bookmarks', [BookmarkController::class, 'index'])->middleware('throttle:60,1');
+        Route::post('/bookmarks', [BookmarkController::class, 'store'])->middleware('throttle:30,1');
+        Route::delete('/bookmarks/{campaignId}', [BookmarkController::class, 'destroy'])->whereNumber('campaignId')->middleware('throttle:30,1');
+    });
 
     Route::prefix('fundraiser-verification')->middleware('account.active')->group(function () {
         Route::get('/status', [FundraiserVerificationController::class, 'status']);

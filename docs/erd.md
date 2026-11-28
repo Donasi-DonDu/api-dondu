@@ -26,10 +26,10 @@ Dokumen ini merangkum ERD konseptual dan struktur entitas implementasi aplikasi 
 | `campaign_categories` | `id`, `name`, `slug`, `icon` |
 | `campaign_item_requirements` | `id`, `campaign_id`, `item_category_id`, `item_name`, `specification`, `accepted_conditions`, `unit`, `target_quantity`, `collected_quantity` |
 | `campaign_locations` | `id`, `campaign_id`, `location_id` |
-| `bookmarks` | `id`, `user_id`, `campaign_id`, `bookmarked_at` |
-| `campaign_comments` | `id`, `user_id`, `campaign_id`, `parent_id` (nullable), `is_fundraiser` (boolean), `comment_text`, `created_at` |
+| `bookmarks` | `id`, `user_id`, `campaign_id`, `deleted_at`, `created_at`, `updated_at` |
+| `campaign_comments` | `id`, `campaign_id`, `user_id`, `parent_id` (nullable), `content`, `deleted_at`, `created_at`, `updated_at` |
 
-Satu user dapat membuat banyak campaign. Setiap campaign berada pada satu kategori, sedangkan satu kategori dapat digunakan banyak campaign. Campaign tidak menggunakan kolom `slug`; identifikasi publik menggunakan `id`. Relasi user–campaign pada bookmark bersifat many-to-many melalui `bookmarks`. Komentar publik dan balasan disimpan pada `campaign_comments` (dengan `is_fundraiser` dan opsional `parent_id`).
+Satu user dapat membuat banyak campaign. Setiap campaign berada pada satu kategori, sedangkan satu kategori dapat digunakan banyak campaign. Campaign tidak menggunakan kolom `slug`; identifikasi publik menggunakan `id`. Relasi user–campaign pada bookmark bersifat many-to-many melalui `bookmarks`. Komentar publik dan balasan disimpan pada `campaign_comments` (dengan `parent_id` opsional untuk balasan dan status `is_fundraiser` diturunkan dari kepemilikan campaign).
 
 ### Donasi barang dan klaim
 

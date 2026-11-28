@@ -77,7 +77,7 @@ Response sukses maupun error mengikuti envelope `meta`, `data`, dan `success`.
 - `POST /logout` mencabut token aktif.
 - `GET /master-data` mengambil data master (kategori campaign, kategori barang, dan lokasi posko aktif). *(Endpoint `GET /landing` telah dihapus).*
 - `GET /campaigns` menampilkan campaign `active` dengan pencarian, kategori, dan jenis donasi (`campaigns` menyimpan `donor_count`, tanpa `slug`).
-- `GET /campaigns/{id}` menampilkan detail campaign, fundraiser, kebutuhan item (`campaign_item_requirements`), lokasi drop-off (`campaign_locations`), transparansi, dan komentar campaign (`campaign_comments`).
+- `GET /campaigns/{id}` menampilkan detail campaign, fundraiser, kebutuhan item (`campaign_item_requirements`), lokasi drop-off (`campaign_locations`), transparansi, `comments_count`, dan 10 komentar terbaru (`campaign_comments`).
 
 ### Akun, upload, bookmark, dan komentar campaign
 
@@ -86,8 +86,8 @@ Response sukses maupun error mengikuti envelope `meta`, `data`, dan `success`.
   - `ktp` disimpan di disk privat `local` (gambar `jpg,jpeg,png,webp` atau `pdf`), mengembalikan `path` dan `url: null`.
   - `poster`, `item_image`, `avatar` disimpan di disk publik `public` (gambar `jpg,jpeg,png,webp`), mengembalikan `path` dan `url`.
   - `usage_report`, `transfer_proof` disimpan di disk publik `public` (gambar `jpg,jpeg,png,webp` atau `pdf`), mengembalikan `path` dan `url`.
-- `GET/POST /bookmarks`, `DELETE /bookmarks/{campaignId}` membaca, menambah/toggle, atau menghapus bookmark campaign.
-- `GET/POST /campaigns/{id}/comments`, `DELETE /comments/{id}` membaca, mengirim, atau menghapus komentar campaign dengan dukungan `is_fundraiser` (boolean) dan opsional `parent_id` (balasan).
+- `GET/POST /bookmarks`, `DELETE /bookmarks/{campaignId}` membaca daftar campaign aktif yang di-bookmark, menambah secara idempotent (`{ "campaign_id": 12 }`), atau menghapus bookmark secara idempotent.
+- `GET/POST /campaigns/{id}/comments`, `DELETE /comments/{id}` membaca komentar berpaginasi, mengirim komentar/balasan (`parent_id` opsional, sanitasi HTML) dengan `is_fundraiser` (boolean), atau soft-delete komentar (pemilik atau admin).
 
 ### Donasi uang (Mode Simulasi MVP)
 

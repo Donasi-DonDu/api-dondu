@@ -79,6 +79,8 @@ class PublicCampaignResource extends JsonResource
                 'pic_phone' => $location->pic_phone,
                 'operational_hours' => $location->operational_hours,
             ])->values());
+            $data['comments_count'] = (int) ($this->comments_count ?? 0);
+            $data['comments'] = $this->whenLoaded('comments', fn () => CampaignCommentResource::collection($this->comments));
         }
 
         return $data;

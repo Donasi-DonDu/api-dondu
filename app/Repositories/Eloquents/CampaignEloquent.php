@@ -36,7 +36,19 @@ class CampaignEloquent implements CampaignInterface
             'user' => fn ($query) => $query->withCount('campaigns'),
             'itemRequirements' => fn ($query) => $query->orderBy('id'),
             'locations' => fn ($query) => $query->orderBy('id'),
+            'comments' => fn ($query) => $query
+                ->whereNull('parent_id')
+                ->with([
+                    'user',
+                    'campaign:id,user_id',
+                    'replies' => fn ($replyQuery) => $replyQuery
+                        ->with(['user', 'campaign:id,user_id'])
+                        ->orderBy('created_at', 'asc'),
+                ])
+                ->latest()
+                ->limit(10),
         ])
+            ->withCount('comments')
             ->when($userId !== null, fn ($query) => $query->withExists([
                 'bookmarks as is_bookmarked' => fn ($bookmarkQuery) => $bookmarkQuery->where('user_id', $userId),
             ]))
