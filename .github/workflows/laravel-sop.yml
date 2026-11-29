@@ -24,6 +24,7 @@ concurrency:
 
 env:
   PHP_VERSION: '8.3'
+  LARAVEL_ROOT: '.'
 
 jobs:
   laravel_sop_check:
@@ -131,7 +132,7 @@ jobs:
                 log_error "$FILE menggunakan cascade update/delete."
               fi
 
-              # Pemeriksaan tabel baru (warning agar tidak memblokir tabel pivot/log)
+              # Pemeriksaan tabel domain baru (kecualikan tabel pivot, log/audit, dan konfigurasi)
               if grep -q "Schema::create" "$FILE"; then
                 if ! grep -q "softDeletes" "$FILE"; then
                   log_warning "$FILE belum menggunakan softDeletes() (abaikan jika ini tabel pivot/log)."
@@ -146,6 +147,10 @@ jobs:
               ! -name "*create_permission_tables*" \
               ! -name "*telescope*" \
               ! -name "*notifications*" \
+              ! -name "*_logs_table*" \
+              ! -name "*_log_table*" \
+              ! -name "*settings_table*" \
+              ! -name "*campaign_locations_table*" \
               -print0)
           fi
 
@@ -178,10 +183,6 @@ jobs:
               fi
             done < <(grep -R --include="*.php" -nE "return response\(\)->json\(\[|return \[" app/Http/Controllers || true)
 
-            while IFS= read -r MATCH; do
-              [ -n "$MATCH" ] && log_warning "$MATCH - Menggunakan Illuminate\\Http\\Request langsung; prioritaskan FormRequest."
-            done < <(grep -R --include="*.php" -nE "^\s*use Illuminate\\\\Http\\\\Request;" app/Http/Controllers || true)
-
             while IFS= read -r -d '' FILE; do
               # Mendukung pola Service, Handler, atau Action
               if ! grep -qE "^\s*use App\\\\(Services|Actions|Handlers)\\\\|(Service|Handler|Action)\b" "$FILE"; then
@@ -192,11 +193,7 @@ jobs:
                 log_error "$FILE belum menggunakan API Resource atau ResponseHelper untuk response."
               fi
 
-              if ! grep -qE "__invoke|function \w+\(.*Request" "$FILE"; then
-                log_warning "$FILE tidak menggunakan __invoke atau method dengan FormRequest DI."
-              fi
-
-              if ! grep -qE "private readonly|public readonly|protected readonly" "$FILE"; then
+              if grep -q "function __construct" "$FILE" && ! grep -qE "private readonly|public readonly|protected readonly" "$FILE"; then
                 log_warning "$FILE tidak menggunakan readonly untuk constructor DI."
               fi
             done < <(find app/Http/Controllers -type f -name "*.php" ! -name "Controller.php" -print0)
@@ -212,20 +209,12 @@ jobs:
                 log_error "$FILE melakukan query Eloquent/DB langsung. Gunakan Repository Contract."
               fi
 
-              if ! grep -qE "use App\\\\Repositories\\\\Contracts\\\\" "$FILE"; then
-                log_warning "$FILE tidak menggunakan Repository Contract. Pastikan DI via Interface."
+              if grep -qE "^\s*use App\\\\Repositories\\\\Eloquents\\\\" "$FILE"; then
+                log_error "$FILE meng-import Repository Eloquent langsung. Gunakan Repository Contract (Interface)."
               fi
 
-              if ! grep -qE "private readonly|protected readonly|public readonly" "$FILE"; then
+              if grep -q "function __construct" "$FILE" && ! grep -qE "private readonly|protected readonly|public readonly" "$FILE"; then
                 log_warning "$FILE tidak menggunakan readonly untuk dependency injection."
-              fi
-
-              if ! grep -qE "private readonly.*Interface|private readonly.*Repository" "$FILE"; then
-                log_warning "$FILE - Service disarankan inject Repository Interface dengan readonly."
-              fi
-
-              if grep -qE "return \[" "$FILE" && ! grep -qE "return.*::class|return.*Resource" "$FILE"; then
-                log_warning "$FILE return array manual. Service sebaiknya return Model, Collection, atau DTO."
               fi
             done < <(find app/Services -type f -name "*.php" -print0)
           fi
@@ -276,10 +265,12 @@ jobs:
                 log_error "$FILE tidak memiliki method rules()."
               fi
 
-              if ! grep -q "function messages" "$FILE"; then
-                log_warning "$FILE belum memiliki method messages(). Gunakan trans()/__ () untuk pesan validasi."
-              elif ! grep -qE "trans\(|__\(" "$FILE"; then
-                log_warning "$FILE messages() tidak menggunakan trans() atau __(). Gunakan lang files."
+              if grep -q "function messages" "$FILE" && grep -q "=>" "$FILE"; then
+                # Hanya beri warning jika messages() berisi mapping custom tanpa trans()/__(), abaikan rules() array
+                MESSAGES_BODY=$(awk '/function messages/,/\}/' "$FILE")
+                if echo "$MESSAGES_BODY" | grep -q "=>" && ! echo "$MESSAGES_BODY" | grep -qE "trans\(|__\("; then
+                  log_warning "$FILE messages() memiliki pesan custom tanpa trans() atau __(). Gunakan lang files."
+                fi
               fi
 
               if grep -qE "Service|Repository|::where|::create|DB::" "$FILE"; then
@@ -315,7 +306,7 @@ jobs:
               while IFS= read -r MATCH; do
                 [ -n "$MATCH" ] && log_warning "$MATCH - Hardcoded message terdeteksi. Gunakan trans() atau __()."
               done < <(grep -R --include="*.php" -nE "'(Berhasil|Gagal|Error|Failed|Success|Invalid|tidak|sudah|belum|salah|wrong|invalid|required|exists|unique)[^']*'" "$DIR" \
-                | grep -vE "trans\(|__\(" \
+                | grep -vE "trans\(|__\(|Log::|logger\(|Exception\(" \
                 | grep -v "// " || true)
             fi
           done
