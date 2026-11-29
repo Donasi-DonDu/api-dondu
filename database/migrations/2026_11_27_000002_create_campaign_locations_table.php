@@ -14,8 +14,8 @@ return new class extends Migration
         if (! Schema::hasTable('campaign_locations')) {
             Schema::create('campaign_locations', function (Blueprint $table) {
                 $table->id();
-                $table->foreignId('campaign_id')->constrained()->cascadeOnDelete();
-                $table->foreignId('location_id')->constrained('locations')->cascadeOnDelete();
+                $table->foreignId('campaign_id')->constrained()->restrictOnDelete();
+                $table->foreignId('location_id')->constrained('locations')->restrictOnDelete();
                 $table->timestamps();
 
                 $table->unique(['campaign_id', 'location_id']);

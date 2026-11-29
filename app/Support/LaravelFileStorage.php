@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Contracts\FileStorageInterface;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -34,6 +35,7 @@ class LaravelFileStorage implements FileStorageInterface
 
     public function url(string $path, string $visibility): string
     {
+        /** @var FilesystemAdapter $disk */
         $disk = Storage::disk($this->disk($visibility));
 
         return $visibility === 'private'
@@ -43,7 +45,10 @@ class LaravelFileStorage implements FileStorageInterface
 
     public function response(string $path, string $visibility): StreamedResponse
     {
-        return Storage::disk($this->disk($visibility))->response($path);
+        /** @var FilesystemAdapter $disk */
+        $disk = Storage::disk($this->disk($visibility));
+
+        return $disk->response($path);
     }
 
     public function delete(string $path, string $visibility): bool

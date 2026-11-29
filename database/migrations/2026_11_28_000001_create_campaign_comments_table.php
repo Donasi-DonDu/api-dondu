@@ -14,9 +14,9 @@ return new class extends Migration
         if (! Schema::hasTable('campaign_comments')) {
             Schema::create('campaign_comments', function (Blueprint $table) {
                 $table->id();
-                $table->foreignId('campaign_id')->constrained('campaigns')->cascadeOnDelete();
-                $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
-                $table->foreignId('parent_id')->nullable()->constrained('campaign_comments')->cascadeOnDelete();
+                $table->foreignId('campaign_id')->constrained('campaigns')->restrictOnDelete();
+                $table->foreignId('user_id')->constrained('users')->restrictOnDelete();
+                $table->foreignId('parent_id')->nullable()->constrained('campaign_comments')->restrictOnDelete();
                 $table->text('content');
                 $table->softDeletes();
                 $table->timestamps();

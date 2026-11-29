@@ -92,6 +92,30 @@ class GoogleAuthService
         ];
     }
 
+    /**
+     * @return array{token: string, user: string}
+     */
+    public function buildCallbackRedirectQuery(?string $state): array
+    {
+        $result = $this->authenticate($state);
+        $user = $result['user'];
+
+        $userPayload = [
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'role' => $user->role,
+            'is_fundraiser' => $user->isFundraiser(),
+            'fundraiser_status' => $user->fundraiser_status?->value ?? $user->fundraiser_status,
+            'avatar' => $user->avatar,
+        ];
+
+        return [
+            'token' => $result['token'],
+            'user' => json_encode($userPayload, JSON_THROW_ON_ERROR),
+        ];
+    }
+
     private function stateCacheKey(string $state): string
     {
         return 'google_oauth_state:'.hash('sha256', $state);

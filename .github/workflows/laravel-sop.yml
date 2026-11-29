@@ -153,10 +153,7 @@ jobs:
           echo "=== 3. Controller SOP Check ==="
 
           if [ -d app/Http/Controllers ]; then
-            if grep -R --include="*.php" -nE "^\s*use App\\\\Models\\\\" app/Http/Controllers; then
-              log_error "Controller meng-import Model langsung (use App\\Models\\). Gunakan Service + Repository Contract."
-            fi
-
+            # Izinkan import App\Models\* hanya untuk Route Model Binding / type-hint; larang query Eloquent/DB langsung
             if grep -R --include="*.php" -nE "^\s*use App\\\\Repositories\\\\Eloquents\\\\" app/Http/Controllers; then
               log_error "Controller meng-import Repository Eloquent langsung. Gunakan Repository Interface (Contract)."
             fi
@@ -191,7 +188,7 @@ jobs:
                 log_error "$FILE belum menggunakan Service, Action, atau Handler."
               fi
 
-              if ! grep -qE "Resource|Collection|ResponseHelper" "$FILE"; then
+              if ! grep -qE "Resource|Collection|ResponseHelper" "$FILE" && ! grep -qE "RedirectResponse|StreamedResponse|BinaryFileResponse" "$FILE"; then
                 log_error "$FILE belum menggunakan API Resource atau ResponseHelper untuk response."
               fi
 

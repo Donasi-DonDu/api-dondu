@@ -22,23 +22,9 @@ class GoogleAuthController extends Controller
     public function callback(Request $request): RedirectResponse
     {
         try {
-            $result = $this->googleAuthService->authenticate($request->query('state'));
-            $user = $result['user'];
+            $query = $this->googleAuthService->buildCallbackRedirectQuery($request->query('state'));
 
-            $userPayload = [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-                'role' => $user->role,
-                'is_fundraiser' => $user->isFundraiser(),
-                'fundraiser_status' => $user->fundraiser_status?->value ?? $user->fundraiser_status,
-                'avatar' => $user->avatar,
-            ];
-
-            return $this->redirectToFrontend([
-                'token' => $result['token'],
-                'user' => json_encode($userPayload, JSON_THROW_ON_ERROR),
-            ]);
+            return $this->redirectToFrontend($query);
         } catch (HttpExceptionInterface $e) {
             $errorCode = $e->getStatusCode() === 403
                 ? 'account_inactive'

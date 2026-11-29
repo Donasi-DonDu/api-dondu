@@ -14,7 +14,7 @@ return new class extends Migration
         if (! Schema::hasTable('campaign_item_requirements')) {
             Schema::create('campaign_item_requirements', function (Blueprint $table) {
                 $table->id();
-                $table->foreignId('campaign_id')->constrained()->cascadeOnDelete();
+                $table->foreignId('campaign_id')->constrained()->restrictOnDelete();
                 $table->foreignId('item_category_id')->constrained('item_categories')->restrictOnDelete();
                 $table->string('item_name');
                 $table->text('specification');
