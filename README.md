@@ -86,7 +86,7 @@ Koleksi menyertakan environment dasar dengan variabel berikut:
 |----------|-----------|--------|
 | `url-local` | Alamat base URL pengembangan | `http://localhost:8000` |
 | `url` | Base URL produksi | `https://api.dondu.id` |
-| `access_token` | Token Sanctum (diisi otomatis setelah login) | `1|abc123...` |
+| `access_token` | Token Sanctum (diisi otomatis setelah login) | `1│abcd...` |
 | `user_id` | ID pengguna terotentikasi (diisi otomatis) | `1` |
 
 Setelah diimpor, pilih environment **API_DONDU** dari dropdown environment (kanan atas) sebelum mengirim request.
