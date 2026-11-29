@@ -1,34 +1,50 @@
-*.log
-.DS_Store
+# Dependencies
+/vendor
+/node_modules
+
+# Laravel
 .env
 .env.backup
 .env.production
-.phpactor.json
-.phpunit.result.cache
-/.codex
-/.cursor/
-/.idea
-/.nova
-/.phpunit.cache
-/.vscode
-/.zed
+.env.testing
 /auth.json
-/node_modules
+/bootstrap/cache/*.php
 /public/build
-/public/fonts-manifest.dev.json
 /public/hot
 /public/storage
 /storage/*.key
 /storage/pail
-/vendor
+
+# IDE & Editors
+.idea
+.vscode
+.phpactor.json
+.phpunit.result.cache
+.phpunit.cache
 _ide_helper.php
 Homestead.json
 Homestead.yaml
+/.codex
+/.cursor/
+/.nova
+/.zed
+
+# OS & Runtime
+.DS_Store
 Thumbs.db
-.claude
-ngrok.exe
+*.log
 *.exe
-.agents
+ngrok.exe
+
+# Testing & Cache
+/.phpunit.cache
+.phpunit.result.cache
+
+# Project Specific
 graphify-out
+.claude
+.agents
 .opencode
-.env.testing
+
+# Public generated assets
+/public/fonts-manifest.dev.json
