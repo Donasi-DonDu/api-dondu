@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\AccountStatus;
 use App\Models\User;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Laravel\Sanctum\PersonalAccessToken;
 use Laravel\Socialite\Contracts\Factory as SocialiteFactory;
@@ -16,7 +16,7 @@ use Tests\TestCase;
 
 class GoogleAuthTest extends TestCase
 {
-    use DatabaseTransactions;
+    use RefreshDatabase;
 
     private function mockSocialiteUser(string $id, string $email, string $name, ?string $avatar = null): void
     {

@@ -10,13 +10,13 @@ use App\Models\CampaignItemRequirement;
 use App\Models\ItemCategory;
 use App\Models\Location;
 use App\Models\User;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class FundraiserCampaignEdgeCasesTest extends TestCase
 {
-    use DatabaseTransactions;
+    use RefreshDatabase;
 
     private function itemCampaign(User $owner, array $attributes = []): Campaign
     {

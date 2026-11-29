@@ -8,7 +8,7 @@ use App\Models\Campaign;
 use App\Models\FundraiserApplication;
 use App\Models\User;
 use App\Repositories\Contracts\CampaignInterface;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
@@ -20,7 +20,7 @@ use Tests\TestCase;
 
 class SecurityHardeningTest extends TestCase
 {
-    use DatabaseTransactions;
+    use RefreshDatabase;
 
     public function test_public_campaigns_rejects_non_public_status_and_hides_sensitive_fields(): void
     {

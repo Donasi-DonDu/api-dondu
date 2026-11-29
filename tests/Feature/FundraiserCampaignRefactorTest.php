@@ -10,14 +10,14 @@ use App\Models\CampaignItemRequirement;
 use App\Models\ItemCategory;
 use App\Models\Location;
 use App\Models\User;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class FundraiserCampaignRefactorTest extends TestCase
 {
-    use DatabaseTransactions;
+    use RefreshDatabase;
 
     public function test_create_and_update_campaign_validation_and_ignores_client_status(): void
     {

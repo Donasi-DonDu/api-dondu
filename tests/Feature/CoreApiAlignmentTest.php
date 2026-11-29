@@ -15,7 +15,7 @@ use App\Models\FundraiserApplication;
 use App\Models\ItemCategory;
 use App\Models\Location;
 use App\Models\User;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -24,7 +24,7 @@ use Tests\TestCase;
 
 class CoreApiAlignmentTest extends TestCase
 {
-    use DatabaseTransactions;
+    use RefreshDatabase;
 
     public function test_master_data_returns_categories_active_master_locations_and_cities(): void
     {
