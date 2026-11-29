@@ -2,6 +2,8 @@
 
 namespace Database\Factories;
 
+use App\Enums\AccountStatus;
+use App\Enums\FundraiserStatus;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -29,7 +31,8 @@ class UserFactory extends Factory
             'email' => fake()->unique()->safeEmail(),
             'phone' => fake()->phoneNumber(),
             'role' => 'user',
-            'account_status' => 'aktif',
+            'account_status' => AccountStatus::ACTIVE,
+            'fundraiser_status' => FundraiserStatus::NONE,
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
@@ -52,17 +55,17 @@ class UserFactory extends Factory
     public function fundraiser(): static
     {
         return $this->state(fn (array $attributes) => [
-            'fundraiser_status' => 'approved',
+            'fundraiser_status' => FundraiserStatus::APPROVED,
         ]);
     }
 
     /**
-     * Indicate that the user's account is deactivated.
+     * Indicate that the user's account is inactive.
      */
     public function inactive(): static
     {
         return $this->state(fn (array $attributes) => [
-            'account_status' => 'tidak_aktif',
+            'account_status' => AccountStatus::INACTIVE,
         ]);
     }
 

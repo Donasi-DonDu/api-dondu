@@ -21,11 +21,11 @@ class StoreFundraiserApplicationRequest extends FormRequest
             'phone' => ['sometimes', 'string', 'max:20'],
             'address' => ['sometimes', 'string'],
             'ktp_number' => ['required', 'digits:16'],
-            'ktp_image_url' => ['required', 'string', 'max:255', new OwnedUploadPath(UploadType::KycKtp, app(FileStorageInterface::class))],
+            'ktp_image_url' => ['required', 'string', 'max:255', new OwnedUploadPath(UploadType::Ktp, app(FileStorageInterface::class))],
             'bank_name' => ['sometimes', 'nullable', 'string', 'max:100'],
             'bank_account_number' => ['sometimes', 'nullable', 'string', 'max:50'],
             'bank_account_name' => ['sometimes', 'nullable', 'string', 'max:150'],
-            'agreed_terms' => ['sometimes', 'accepted'],
+            'agreed_terms' => ['required', 'accepted'],
         ];
     }
 

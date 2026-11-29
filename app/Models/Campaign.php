@@ -2,9 +2,12 @@
 
 namespace App\Models;
 
+use App\Enums\CampaignStatus;
+use App\Enums\DonationType;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -16,7 +19,6 @@ class Campaign extends Model
         'user_id',
         'category_id',
         'title',
-        'slug',
         'description',
         'poster_url',
         'purpose',
@@ -25,6 +27,7 @@ class Campaign extends Model
         'donation_type',
         'target_amount',
         'collected_amount',
+        'donor_count',
         'start_date',
         'end_date',
         'status',
@@ -37,9 +40,12 @@ class Campaign extends Model
         return [
             'target_amount' => 'decimal:2',
             'collected_amount' => 'decimal:2',
+            'donor_count' => 'integer',
             'start_date' => 'date',
             'end_date' => 'date',
             'reviewed_at' => 'datetime',
+            'donation_type' => DonationType::class,
+            'status' => CampaignStatus::class,
         ];
     }
 
@@ -58,14 +64,30 @@ class Campaign extends Model
         return $this->belongsTo(CampaignCategory::class, 'category_id');
     }
 
-    public function locations(): HasMany
+    public function locations(): BelongsToMany
     {
-        return $this->hasMany(Location::class);
+        return $this->belongsToMany(Location::class, 'campaign_locations')
+            ->withTimestamps();
+    }
+
+    public function itemRequirements(): HasMany
+    {
+        return $this->hasMany(CampaignItemRequirement::class);
+    }
+
+    public function requirements(): HasMany
+    {
+        return $this->itemRequirements();
     }
 
     public function bookmarks(): HasMany
     {
         return $this->hasMany(Bookmark::class);
+    }
+
+    public function comments(): HasMany
+    {
+        return $this->hasMany(CampaignComment::class);
     }
 
     public function questions(): HasMany

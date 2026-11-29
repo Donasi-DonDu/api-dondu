@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\CampaignStatus;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -19,7 +20,7 @@ class IndexMyCampaignRequest extends FormRequest
     {
         return [
             'category_id' => ['nullable', 'integer', 'min:1'],
-            'status' => ['nullable', 'string', Rule::in(['draft', 'menunggu_verifikasi', 'perlu_perbaikan', 'aktif', 'selesai', 'ditolak'])],
+            'status' => ['nullable', 'string', Rule::in(array_column(CampaignStatus::cases(), 'value'))],
             'search' => ['nullable', 'string', 'max:200'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
         ];

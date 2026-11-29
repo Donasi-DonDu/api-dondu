@@ -2,6 +2,10 @@
 
 namespace App\Repositories\Eloquents;
 
+use App\Enums\CampaignStatus;
+use App\Enums\ItemDonationStatus;
+use App\Enums\MoneyDonationStatus;
+use App\Enums\WithdrawalStatus;
 use App\Models\Campaign;
 use App\Repositories\Contracts\CampaignInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -23,30 +27,71 @@ class CampaignEloquent implements CampaignInterface
         return Campaign::with([
             'category',
             'user',
-            'itemDonations' => fn ($query) => $query->orderBy('id')->with(['itemCategory', 'itemDonationLocations.location']),
-            'locations' => fn ($query) => $query->orderBy('id')->with(['itemDonationLocations.itemDonation']),
+            'itemRequirements' => fn ($query) => $query->orderBy('id'),
+            'locations' => fn ($query) => $query->orderBy('locations.id'),
         ])->find($id);
     }
 
-    public function findBySlug(string $slug): ?Campaign
+    public function findPublicById(int $id, ?int $userId = null): ?Campaign
     {
         return Campaign::with([
             'category',
-            'user',
-            'itemDonations' => fn ($query) => $query->orderBy('id')->with([
-                'itemCategory',
-                'itemDonationLocations' => fn ($allocationQuery) => $allocationQuery
-                    ->whereHas('location', fn ($locationQuery) => $locationQuery->where('is_active', true))
-                    ->with('location'),
-            ]),
-            'locations' => fn ($query) => $query
-                ->where('is_active', true)
-                ->orderBy('id')
-                ->with(['itemDonationLocations.itemDonation']),
-        ])->where('slug', $slug)->first();
+            'user' => fn ($query) => $query->withCount('campaigns'),
+            'itemRequirements' => fn ($query) => $query->orderBy('id'),
+            'locations' => fn ($query) => $query->orderBy('id'),
+            'comments' => fn ($query) => $query
+                ->whereNull('parent_id')
+                ->with([
+                    'user',
+                    'campaign:id,user_id',
+                    'replies' => fn ($replyQuery) => $replyQuery
+                        ->with(['user', 'campaign:id,user_id'])
+                        ->orderBy('created_at', 'asc'),
+                ])
+                ->latest()
+                ->limit(10),
+            'itemDonations' => fn ($query) => $query
+                ->whereIn('status', [
+                    ItemDonationStatus::RECEIVED->value,
+                    ItemDonationStatus::InDistribution->value,
+                    ItemDonationStatus::Distributed->value,
+                ])
+                ->with([
+                    'user:id,name',
+                    'donationLocations' => fn ($locQuery) => $locQuery
+                        ->whereIn('status', [
+                            ItemDonationStatus::RECEIVED->value,
+                            ItemDonationStatus::InDistribution->value,
+                            ItemDonationStatus::Distributed->value,
+                        ])
+                        ->with('location:id,name')
+                        ->orderByDesc('received_at'),
+                ])
+                ->latest()
+                ->limit(10),
+            'moneyDonations' => fn ($query) => $query
+                ->where('payment_status', MoneyDonationStatus::Paid->value)
+                ->with('user:id,name')
+                ->orderByDesc('paid_at')
+                ->orderByDesc('id')
+                ->limit(10),
+            'withdrawals' => fn ($query) => $query
+                ->where('status', WithdrawalStatus::DISBURSED->value)
+                ->orderByDesc('processed_at')
+                ->orderByDesc('id')
+                ->limit(10),
+            'usageReports' => fn ($query) => $query
+                ->orderByDesc('reported_at')
+                ->orderByDesc('id')
+                ->limit(10),
+        ])
+            ->withCount('comments')
+            ->when($userId !== null, fn ($query) => $query->withExists([
+                'bookmarks as is_bookmarked' => fn ($bookmarkQuery) => $bookmarkQuery->where('user_id', $userId),
+            ]))
+            ->where('status', CampaignStatus::ACTIVE->value)
+            ->find($id);
     }
-
-    private const PUBLIC_STATUSES = ['aktif', 'selesai'];
 
     private const MAX_PER_PAGE = 50;
 
@@ -76,21 +121,30 @@ class CampaignEloquent implements CampaignInterface
     public function getPublic(array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
         $perPage = max(1, min($perPage, self::MAX_PER_PAGE));
-        $requestedStatus = $filters['status'] ?? null;
-        $status = is_string($requestedStatus) && in_array($requestedStatus, self::PUBLIC_STATUSES, true)
-            ? $requestedStatus
-            : 'aktif';
+        $userId = isset($filters['user_id']) ? (int) $filters['user_id'] : null;
+        $sort = $filters['sort'] ?? 'latest';
 
         $query = Campaign::with(['category', 'user'])
-            ->whereIn('status', self::PUBLIC_STATUSES)
-            ->where('status', $status)
+            ->when($userId !== null, fn ($q) => $q->withExists([
+                'bookmarks as is_bookmarked' => fn ($bookmarkQuery) => $bookmarkQuery->where('user_id', $userId),
+            ]))
+            ->where('status', CampaignStatus::ACTIVE->value)
             ->when($filters['category_id'] ?? null, fn ($q, $v) => $q->where('category_id', $v))
+            ->when($filters['donation_type'] ?? null, fn ($q, $v) => $q->where('donation_type', $v))
+            ->when($filters['city'] ?? null, fn ($q, $v) => $q->whereHas('locations', fn ($loc) => $loc->where('city', $v)))
+            ->when($filters['location_id'] ?? null, fn ($q, $v) => $q->whereHas('locations', fn ($loc) => $loc->where('locations.id', $v)))
+            ->when($filters['exclude_id'] ?? null, fn ($q, $v) => $q->where('id', '!=', $v))
             ->when($filters['search'] ?? null, fn ($q, $v) => $q->where(function ($sub) use ($v): void {
                 $sub->where('title', 'like', "%{$v}%")
-                    ->orWhere('description', 'like', "%{$v}%")
-                    ->orWhere('purpose', 'like', "%{$v}%");
-            }))
-            ->latest();
+                    ->orWhere('description', 'like', "%{$v}%");
+            }));
+
+        match ($sort) {
+            'ending_soon' => $query->whereDate('end_date', '>=', now()->toDateString())->orderBy('end_date', 'asc'),
+            'most_funded' => $query->orderByDesc('collected_amount'),
+            'most_donors' => $query->orderByDesc('donor_count'),
+            default => $query->latest(),
+        };
 
         return $query->paginate($perPage);
     }
@@ -146,8 +200,8 @@ class CampaignEloquent implements CampaignInterface
         return $campaign->load([
             'category',
             'user',
-            'itemDonations' => fn ($query) => $query->orderBy('id')->with(['itemCategory', 'itemDonationLocations.location']),
-            'locations' => fn ($query) => $query->orderBy('id')->with(['itemDonationLocations.itemDonation']),
+            'itemRequirements' => fn ($query) => $query->orderBy('id'),
+            'locations' => fn ($query) => $query->orderBy('locations.id'),
         ]);
     }
 }

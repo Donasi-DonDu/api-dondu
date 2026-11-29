@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\AccountStatus;
+use App\Enums\FundraiserStatus;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -16,7 +18,8 @@ class User extends Authenticatable
 
     protected $attributes = [
         'role' => 'user',
-        'account_status' => 'aktif',
+        'account_status' => AccountStatus::ACTIVE,
+        'fundraiser_status' => FundraiserStatus::NONE,
     ];
 
     protected $fillable = [
@@ -43,12 +46,14 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'account_status' => AccountStatus::class,
+            'fundraiser_status' => FundraiserStatus::class,
         ];
     }
 
     public function isActive(): bool
     {
-        return $this->account_status === 'aktif';
+        return $this->account_status === AccountStatus::ACTIVE;
     }
 
     public function isAdmin(): bool
@@ -58,7 +63,7 @@ class User extends Authenticatable
 
     public function isFundraiser(): bool
     {
-        return $this->fundraiser_status === 'approved';
+        return $this->fundraiser_status === FundraiserStatus::APPROVED;
     }
 
     public function fundraiserApplications(): HasMany
@@ -81,11 +86,6 @@ class User extends Authenticatable
         return $this->hasMany(CampaignQuestion::class);
     }
 
-    public function catalogComments(): HasMany
-    {
-        return $this->hasMany(CatalogComment::class);
-    }
-
     public function withdrawals(): HasMany
     {
         return $this->hasMany(Withdrawal::class);
@@ -104,5 +104,10 @@ class User extends Authenticatable
     public function moneyDonations(): HasMany
     {
         return $this->hasMany(MoneyDonation::class);
+    }
+
+    public function notifications(): HasMany
+    {
+        return $this->hasMany(Notification::class);
     }
 }

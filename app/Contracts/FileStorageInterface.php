@@ -3,6 +3,7 @@
 namespace App\Contracts;
 
 use Illuminate\Http\UploadedFile;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 interface FileStorageInterface
 {
@@ -11,6 +12,8 @@ interface FileStorageInterface
     public function exists(string $path, string $visibility): bool;
 
     public function url(string $path, string $visibility): string;
+
+    public function response(string $path, string $visibility): StreamedResponse;
 
     public function delete(string $path, string $visibility): bool;
 }

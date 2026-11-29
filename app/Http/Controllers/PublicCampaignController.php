@@ -8,6 +8,7 @@ use App\Http\Resources\PublicCampaignCollection;
 use App\Http\Resources\PublicCampaignResource;
 use App\Services\CampaignService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -23,8 +24,13 @@ class PublicCampaignController extends Controller
             $validated = $request->validated();
             $filters = array_filter([
                 'category_id' => $validated['category_id'] ?? null,
-                'status' => $validated['status'] ?? 'aktif',
+                'donation_type' => $validated['donation_type'] ?? null,
+                'city' => $validated['city'] ?? null,
+                'location_id' => $validated['location_id'] ?? null,
                 'search' => $validated['search'] ?? null,
+                'exclude_id' => $validated['exclude_id'] ?? null,
+                'sort' => $validated['sort'] ?? 'latest',
+                'user_id' => $request->user('sanctum')?->id,
             ], fn (mixed $value): bool => $value !== null && $value !== '');
             $perPage = (int) ($validated['per_page'] ?? 15);
 
@@ -35,7 +41,7 @@ class PublicCampaignController extends Controller
                 trans('campaign.list_success')
             );
         } catch (ValidationException $e) {
-            return ResponseHelper::error(null, $e->getMessage(), 422);
+            return ResponseHelper::error(null, $e->getMessage(), 422, $e->errors());
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
@@ -45,21 +51,22 @@ class PublicCampaignController extends Controller
         }
     }
 
-    public function show(string $slug): JsonResponse
+    public function show(Request $request, int $id): JsonResponse
     {
         try {
-            $result = $this->campaignService->findPublicBySlug($slug);
+            $userId = $request->user('sanctum')?->id;
+            $result = $this->campaignService->findPublicById($id, $userId);
 
             return ResponseHelper::success(
                 new PublicCampaignResource($result['campaign']),
                 trans('campaign.detail_success')
             );
         } catch (ValidationException $e) {
-            return ResponseHelper::error(null, $e->getMessage(), 422);
+            return ResponseHelper::error(null, $e->getMessage(), 422, $e->errors());
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
-            Log::error('Failed to retrieve public campaign detail.', ['slug' => $slug, 'exception' => $th]);
+            Log::error('Failed to retrieve public campaign detail.', ['id' => $id, 'exception' => $th]);
 
             return ResponseHelper::error(null, trans('campaign.detail_failed'), 500);
         }

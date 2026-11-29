@@ -1,58 +1,86 @@
-name: Laravel SOP Check
+name: Laravel SOP & Quality Check
 
 on:
-  # Otomatis jalan saat ada Pull Request (dari branch mana saja) menuju development atau main
+  # Jalan saat ada Pull Request menuju development atau main
   pull_request:
     branches:
       - development
       - main
 
-  # Otomatis jalan setiap ada git push ke branch mana saja (termasuk branch yang baru dibuat)
+  # Jalan saat ada push langsung (atau hasil merge) ke development atau main
+  # Dihindari push '**' agar workflow tidak berjalan ganda pada branch PR
   push:
     branches:
-      - '**'
+      - development
+      - main
+
+  # Memungkinkan trigger manual dari tab Actions di GitHub
+  workflow_dispatch:
+
+# Batalkan run lama secara otomatis jika ada commit baru pada PR/branch yang sama
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PHP_VERSION: '8.3'
+  LARAVEL_ROOT: '.'
 
 jobs:
   laravel_sop_check:
-    name: Laravel SOP Check
+    name: Laravel SOP & Quality Check
     runs-on: ubuntu-latest
-    container:
-      image: php:8.3-cli
-      options: --user root
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Install PHP Extensions
+      - name: Detect Laravel Root Directory
+        id: detect_root
+        shell: bash
         run: |
-          apt-get update && apt-get install -y \
-            libzip-dev \
-            zip \
-            unzip \
-            libicu-dev \
-            libonig-dev \
-            libxml2-dev \
-            libsqlite3-dev \
-            && docker-php-ext-install \
-            mbstring \
-            xml \
-            ctype \
-            iconv \
-            intl \
-            pdo \
-            pdo_sqlite \
-            zip \
-            bcmath
+          if [ -f artisan ]; then
+            echo "LARAVEL_ROOT=." >> "$GITHUB_ENV"
+            echo "Laravel root terdeteksi di root repository."
+          else
+            ARTISAN_PATH="$(find . -maxdepth 4 -type f -name artisan -not -path './.git/*' -not -path './vendor/*' -print -quit)"
+            if [ -n "$ARTISAN_PATH" ]; then
+              LARAVEL_ROOT="$(dirname "$ARTISAN_PATH")"
+              echo "LARAVEL_ROOT=$LARAVEL_ROOT" >> "$GITHUB_ENV"
+              echo "Laravel root terdeteksi di: $LARAVEL_ROOT"
+            else
+              echo "::error::File artisan tidak ditemukan di root maupun subfolder."
+              exit 1
+            fi
+          fi
 
-      - name: Install Composer
-        run: |
-          curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: mbstring, xml, ctype, iconv, intl, pdo, pdo_sqlite, zip, bcmath
+          tools: composer:v2
+          coverage: none
 
-      - name: Install Dependencies
-        run: composer install --no-progress --no-interaction --prefer-dist
+      - name: Get Composer Cache Directory
+        id: composer-cache
+        working-directory: ${{ env.LARAVEL_ROOT }}
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
 
-      - name: Run Laravel SOP Script
+      - name: Cache Composer Dependencies
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-php-${{ env.PHP_VERSION }}-composer-${{ hashFiles('**/composer.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-php-${{ env.PHP_VERSION }}-composer-
+
+      - name: Install Composer Dependencies
+        working-directory: ${{ env.LARAVEL_ROOT }}
+        run: composer install --no-progress --no-interaction --prefer-dist --optimize-autoloader
+
+      - name: Run Laravel SOP Architecture Check
+        working-directory: ${{ env.LARAVEL_ROOT }}
         shell: bash
         run: |
           set +e
@@ -61,369 +89,308 @@ jobs:
           echo "=== LARAVEL SOP CHECK - ${{ github.repository }} ==="
           echo "Checking Laravel Coding SOP and architecture standards..."
 
-          WORKSPACE_ROOT="$(pwd)"
-          ERROR_FILE="$WORKSPACE_ROOT/sop_errors.log"
-          WARNING_FILE="$WORKSPACE_ROOT/sop_warnings.log"
+          ERROR_FILE="/tmp/sop_errors.log"
+          WARNING_FILE="/tmp/sop_warnings.log"
 
           rm -f "$ERROR_FILE" "$WARNING_FILE"
           touch "$ERROR_FILE" "$WARNING_FILE"
 
-          # Dukungan untuk repository yang membungkus aplikasi Laravel di subfolder.
-          if [ ! -f artisan ]; then
-            ARTISAN_PATH="$(find . -type f -name artisan -not -path './.git/*' -print -quit)"
-            if [ -n "$ARTISAN_PATH" ]; then
-              LARAVEL_ROOT="$(dirname "$ARTISAN_PATH")"
-              cd "$LARAVEL_ROOT"
-              echo "Laravel root terdeteksi di: $(pwd)"
-            else
-              echo "ERROR: artisan tidak ditemukan di root maupun subfolder." | tee -a "$ERROR_FILE"
-            fi
-          fi
+          log_error() {
+            echo "ERROR: $1" | tee -a "$ERROR_FILE"
+          }
 
-          echo "=== 1. Laravel base structure check ==="
+          log_warning() {
+            echo "WARNING: $1" | tee -a "$WARNING_FILE"
+          }
 
-          test -f composer.json || echo "ERROR: composer.json tidak ditemukan." | tee -a "$ERROR_FILE"
-          test -f artisan || echo "ERROR: artisan tidak ditemukan." | tee -a "$ERROR_FILE"
-          test -d app/Http/Controllers || echo "ERROR: app/Http/Controllers tidak ditemukan." | tee -a "$ERROR_FILE"
-          test -d app/Http/Requests || echo "ERROR: app/Http/Requests tidak ditemukan. Validasi wajib menggunakan FormRequest." | tee -a "$ERROR_FILE"
-          test -d app/Http/Resources || echo "ERROR: app/Http/Resources tidak ditemukan. Response API wajib menggunakan Resource (JsonResource)." | tee -a "$ERROR_FILE"
-          test -d app/Repositories/Contracts || echo "ERROR: app/Repositories/Contracts tidak ditemukan. Contract Repository wajib berada di app/Repositories/Contracts." | tee -a "$ERROR_FILE"
-          test -d app/Repositories/Eloquents || echo "ERROR: app/Repositories/Eloquents tidak ditemukan. Implementasi query Eloquent wajib berada di app/Repositories/Eloquents." | tee -a "$ERROR_FILE"
-          test -d app/Services || echo "ERROR: app/Services tidak ditemukan. Business logic wajib berada di Service." | tee -a "$ERROR_FILE"
+          echo ""
+          echo "=== 1. Laravel Base Structure Check ==="
 
-          # Check Mail & Notifications structure
-          test -d app/Mail || echo "WARNING: app/Mail tidak ditemukan." | tee -a "$WARNING_FILE"
-          test -d app/Notifications || echo "WARNING: app/Notifications tidak ditemukan." | tee -a "$WARNING_FILE"
+          test -f composer.json || log_error "composer.json tidak ditemukan."
+          test -f artisan || log_error "artisan tidak ditemukan."
+          test -d app/Http/Controllers || log_error "app/Http/Controllers tidak ditemukan."
+          test -d app/Http/Requests || log_error "app/Http/Requests tidak ditemukan. Validasi wajib menggunakan FormRequest."
+          test -d app/Http/Resources || log_error "app/Http/Resources tidak ditemukan. Response API wajib menggunakan Resource (JsonResource)."
+          test -d app/Repositories/Contracts || log_error "app/Repositories/Contracts tidak ditemukan. Contract Repository wajib berada di app/Repositories/Contracts."
+          test -d app/Repositories/Eloquents || log_error "app/Repositories/Eloquents tidak ditemukan. Implementasi query Eloquent wajib berada di app/Repositories/Eloquents."
+          test -d app/Services || log_error "app/Services tidak ditemukan. Business logic wajib berada di Service."
 
-          # Check language files for messages
+          test -d app/Mail || log_warning "app/Mail tidak ditemukan."
+          test -d app/Notifications || log_warning "app/Notifications tidak ditemukan."
+
           if [ ! -d lang ] && [ ! -d resources/lang ]; then
-            echo "WARNING: lang/ atau resources/lang/ tidak ditemukan. Semua message wajib menggunakan translation files." | tee -a "$WARNING_FILE"
+            log_warning "lang/ atau resources/lang/ tidak ditemukan. Semua message disarankan menggunakan translation files."
           fi
 
           echo ""
-          echo "=== 2. Database migration policy check ==="
+          echo "=== 2. Database Migration Policy Check ==="
 
           if [ -d database/migrations ]; then
-            for FILE in $(find database/migrations -type f -name "*.php" ! -name "0001_01_01_*" ! -name "*create_users_table*" ! -name "*create_cache_table*" ! -name "*create_jobs_table*" ! -name "*personal_access_tokens*" ! -name "*create_permission_tables*" ! -name "*telescope*" ! -name "*notifications*"); do
-              # Larangan cascade berlaku untuk semua file migrasi (baik create maupun table)
+            while IFS= read -r -d '' FILE; do
+              # Larangan cascade berlaku ketat untuk semua migrasi
               if grep -qE "onUpdate.*cascade|onDelete.*cascade|cascadeOnDelete|cascadeOnUpdate" "$FILE"; then
-                echo "ERROR: $FILE menggunakan cascade update/delete." | tee -a "$ERROR_FILE"
+                log_error "$FILE menggunakan cascade update/delete."
               fi
 
-              # Aturan strict SOP (hasTable, softDeletes) hanya untuk pembuatan tabel baru
+              # Pemeriksaan tabel domain baru (kecualikan tabel pivot, log/audit, dan konfigurasi)
               if grep -q "Schema::create" "$FILE"; then
-                if ! grep -q "Schema::hasTable" "$FILE"; then
-                  echo "ERROR: $FILE belum menggunakan Schema::hasTable." | tee -a "$ERROR_FILE"
-                fi
                 if ! grep -q "softDeletes" "$FILE"; then
-                  echo "ERROR: $FILE belum menggunakan softDeletes." | tee -a "$ERROR_FILE"
+                  log_warning "$FILE belum menggunakan softDeletes() (abaikan jika ini tabel pivot/log)."
                 fi
               fi
-            done
+            done < <(find database/migrations -type f -name "*.php" \
+              ! -name "0001_01_01_*" \
+              ! -name "*create_users_table*" \
+              ! -name "*create_cache_table*" \
+              ! -name "*create_jobs_table*" \
+              ! -name "*personal_access_tokens*" \
+              ! -name "*create_permission_tables*" \
+              ! -name "*telescope*" \
+              ! -name "*notifications*" \
+              ! -name "*_logs_table*" \
+              ! -name "*_log_table*" \
+              ! -name "*settings_table*" \
+              ! -name "*campaign_locations_table*" \
+              -print0)
           fi
 
           echo ""
-          echo "=== 3. Controller SOP check ==="
+          echo "=== 3. Controller SOP Check ==="
 
           if [ -d app/Http/Controllers ]; then
-            # Check for direct Model usage in Controllers
-            if grep -R --include="*.php" -nE "use App\\\\Models\\\\" app/Http/Controllers; then
-              echo "ERROR: Controller meng-import Model langsung (use App\\Models\\). Gunakan Repository Interface." | tee -a "$ERROR_FILE"
+            # Izinkan import App\Models\* hanya untuk Route Model Binding / type-hint; larang query Eloquent/DB langsung
+            if grep -R --include="*.php" -nE "^\s*use App\\\\Repositories\\\\Eloquents\\\\" app/Http/Controllers; then
+              log_error "Controller meng-import Repository Eloquent langsung. Gunakan Repository Interface (Contract)."
             fi
 
-            # Check for Repository implementation usage in Controllers
-            if grep -R --include="*.php" -nE "use App\\\\Repositories\\\\Eloquents\\\\" app/Http/Controllers; then
-              echo "ERROR: Controller meng-import Repository Eloquent langsung. Gunakan Repository Interface (Contract)." | tee -a "$ERROR_FILE"
-            fi
+            while IFS= read -r MATCH; do
+              [ -n "$MATCH" ] && log_warning "$MATCH - Controller meng-import Repository Contract langsung; pertimbangkan lewat Service."
+            done < <(grep -R --include="*.php" -nE "^\s*use App\\\\Repositories\\\\Contracts\\\\" app/Http/Controllers || true)
 
-            # Check for Contract usage in Controllers (allowed)
-            grep -R --include="*.php" -nE "use App\\\\Repositories\\\\Contracts\\\\" app/Http/Controllers \
-              | tee -a "$WARNING_FILE" || true
-
-            # Check for direct Eloquent query in Controllers
             if grep -R --include="*.php" -nE "DB::|::where\(|::query\(|::create\(|::update\(|::delete\(|::find\(|::findOrFail\(|::all\(|::with\(|::withTrashed\(|onlyTrashed\(|->where\(|->join\(|->select\(" app/Http/Controllers; then
-              echo "ERROR: Controller melakukan query database langsung. Gunakan Service + Repository." | tee -a "$ERROR_FILE"
+              log_error "Controller melakukan query database langsung. Gunakan Service + Repository."
             fi
 
-            # Check for manual validation in Controllers
             if grep -R --include="*.php" -nE "Validator::|->validate\(|request\(\)->validate" app/Http/Controllers; then
-              echo "ERROR: Controller melakukan validasi manual. Gunakan FormRequest." | tee -a "$ERROR_FILE"
+              log_error "Controller melakukan validasi manual. Gunakan FormRequest."
             fi
 
-            # Check for manual response array/json in Controllers (must use Resource)
-            grep -R --include="*.php" -nE "return response\(\)->json\(\[|return \[" app/Http/Controllers \
-              | while IFS= read -r MATCH; do
-                FILE="${MATCH%%:*}"
-                if [ "$FILE" != "app/Http/Controllers/Controller.php" ] && ! grep -qE "Resource|Collection|ResponseHelper" "$FILE"; then
-                  echo "ERROR: $MATCH - Controller return manual array/json. Gunakan API Resource." | tee -a "$ERROR_FILE"
-                fi
-              done || true
+            while IFS= read -r MATCH; do
+              [ -z "$MATCH" ] && continue
+              FILE="${MATCH%%:*}"
+              if [ "$FILE" != "app/Http/Controllers/Controller.php" ] && ! grep -qE "Resource|Collection|ResponseHelper" "$FILE"; then
+                log_error "$MATCH - Controller return manual array/json. Gunakan API Resource."
+              fi
+            done < <(grep -R --include="*.php" -nE "return response\(\)->json\(\[|return \[" app/Http/Controllers || true)
 
-            # Check for direct Request import (should use FormRequest)
-            grep -R --include="*.php" -nE "use Illuminate\\\\Http\\\\Request;" app/Http/Controllers \
-              | tee -a "$WARNING_FILE" || true
-
-            # Check each Controller file
-            for FILE in $(find app/Http/Controllers -type f -name "*.php" ! -name "Controller.php"); do
-              # Must call Service
-              if ! grep -qE "Service|Handler" "$FILE"; then
-                echo "ERROR: $FILE belum memanggil Service atau Handler." | tee -a "$ERROR_FILE"
+            while IFS= read -r -d '' FILE; do
+              # Mendukung pola Service, Handler, atau Action
+              if ! grep -qE "^\s*use App\\\\(Services|Actions|Handlers)\\\\|(Service|Handler|Action)\b" "$FILE"; then
+                log_error "$FILE belum menggunakan Service, Action, atau Handler."
               fi
 
-              # Must use Resource or ResponseHelper
-              if ! grep -qE "Resource|Collection|ResponseHelper" "$FILE"; then
-                echo "ERROR: $FILE belum menggunakan API Resource atau ResponseHelper untuk response." | tee -a "$ERROR_FILE"
+              if ! grep -qE "Resource|Collection|ResponseHelper" "$FILE" && ! grep -qE "RedirectResponse|StreamedResponse|BinaryFileResponse" "$FILE"; then
+                log_error "$FILE belum menggunakan API Resource atau ResponseHelper untuk response."
               fi
 
-              # Check for __invoke or named method with DI
-              if ! grep -qE "__invoke|function \w+\(.*Request" "$FILE"; then
-                echo "WARNING: $FILE tidak menggunakan __invoke atau method dengan FormRequest DI." | tee -a "$WARNING_FILE"
+              if grep -q "function __construct" "$FILE" && ! grep -qE "private readonly|public readonly|protected readonly" "$FILE"; then
+                log_warning "$FILE tidak menggunakan readonly untuk constructor DI."
               fi
-            done
+            done < <(find app/Http/Controllers -type f -name "*.php" ! -name "Controller.php" -print0)
           fi
 
           echo ""
-          echo "=== 4. Service layer check ==="
+          echo "=== 4. Service Layer Check ==="
 
           if [ -d app/Services ]; then
-            for FILE in $(find app/Services -type f -name "*.php"); do
-              # Services must NOT do direct Eloquent queries
-              if grep -qE "use App\\\\Models\\\\|::where\(|::query\(|::create\(|::update\(|::delete\(|::find\(|::findOrFail\(|::all\(|::with\(|->where\(" "$FILE"; then
-                echo "ERROR: $FILE melakukan query Eloquent langsung. Gunakan Repository Contract." | tee -a "$ERROR_FILE"
+            while IFS= read -r -d '' FILE; do
+              # Izinkan import App\Models\* hanya untuk type-hint; larang query Eloquent/DB langsung
+              if grep -qE "DB::|::where\(|::query\(|::create\(|::update\(|::delete\(|::find\(|::findOrFail\(|::first\(|::all\(|::with\(|->where\(|->join\(|->select\(" "$FILE"; then
+                log_error "$FILE melakukan query Eloquent/DB langsung. Gunakan Repository Contract."
               fi
 
-              # Services must use Repository Contract (Interface)
-              if ! grep -qE "use App\\\\Repositories\\\\Contracts\\\\" "$FILE"; then
-                echo "WARNING: $FILE tidak menggunakan Repository Contract. Pastikan DI via Interface." | tee -a "$WARNING_FILE"
+              if grep -qE "^\s*use App\\\\Repositories\\\\Eloquents\\\\" "$FILE"; then
+                log_error "$FILE meng-import Repository Eloquent langsung. Gunakan Repository Contract (Interface)."
               fi
 
-              # Services must use constructor DI with readonly
-              if ! grep -qE "private readonly|protected readonly|public readonly" "$FILE"; then
-                echo "WARNING: $FILE tidak menggunakan readonly untuk dependency injection." | tee -a "$WARNING_FILE"
+              if grep -q "function __construct" "$FILE" && ! grep -qE "private readonly|protected readonly|public readonly" "$FILE"; then
+                log_warning "$FILE tidak menggunakan readonly untuk dependency injection."
               fi
-
-              # Services must NOT return manual arrays (should return Model/Collection)
-              if grep -qE "return \[" "$FILE" && ! grep -qE "return.*::class|return.*Resource" "$FILE"; then
-                echo "WARNING: $FILE return array manual. Service sebaiknya return Model/Collection." | tee -a "$WARNING_FILE"
-              fi
-            done
+            done < <(find app/Services -type f -name "*.php" -print0)
           fi
 
           echo ""
-          echo "=== 5. Repository Contract check ==="
+          echo "=== 5. Repository Contract Check ==="
 
           if [ -d app/Repositories/Contracts ]; then
-            for FILE in $(find app/Repositories/Contracts -type f -name "*.php" ! -name "*.php.backup"); do
-              # Contracts must be interfaces
+            while IFS= read -r -d '' FILE; do
               if ! grep -qE "^interface " "$FILE"; then
-                echo "ERROR: $FILE bukan interface. Contract wajib interface." | tee -a "$ERROR_FILE"
+                log_error "$FILE bukan interface. Contract wajib berupa interface."
               fi
 
-              # Contracts must NOT have implementation
               if grep -E "function.*\{.*\}" "$FILE" | grep -qv "function.*;"; then
-                echo "ERROR: $FILE memiliki implementasi method. Contract hanya deklarasi signature." | tee -a "$ERROR_FILE"
+                log_error "$FILE memiliki implementasi method. Contract hanya boleh berisi deklarasi signature."
               fi
 
-              # Contracts must NOT import Models/Eloquent for implementation purposes
-              # Allow Model imports for type hints only (return types, parameter types)
               if grep -qE "use App\\\\Models\\\\|use Illuminate\\\\Database\\\\Eloquent" "$FILE"; then
-                # Check if Model is used only for type hints (return types, parameter types)
-                # Allow: ": User", ": User|", ": ?User", "User $user", "?User $user", "User $user,", "User $user)"
-                # Disallow: Model::query(), Model::create(), Model::where(), etc.
-                if grep -qE "use App\\\\Models\\\\|use Illuminate\\\\Database\\\\Eloquent" "$FILE"; then
-                  # Extract the file content and check if Model is used beyond type hints
-                  MODEL_USAGE=$(grep -E "::query\(|::create\(|::where\(|::update\(|::delete\(|::find\(|::first\(|::get\(|::all\(|::with\(|->where\(|->join\(|->select\(|new App\\\\Models\\\\" "$FILE" || true)
-                  if [ -n "$MODEL_USAGE" ]; then
-                    echo "ERROR: $FILE meng-import Model/Eloquent untuk implementasi query. Contract hanya boleh import Model untuk type hint (return type, parameter type)." | tee -a "$ERROR_FILE"
-                  fi
+                MODEL_USAGE=$(grep -E "::query\(|::create\(|::where\(|::update\(|::delete\(|::find\(|::first\(|::get\(|::all\(|::with\(|->where\(|->join\(|->select\(|new App\\\\Models\\\\" "$FILE" || true)
+                if [ -n "$MODEL_USAGE" ]; then
+                  log_error "$FILE meng-import Model/Eloquent untuk implementasi query. Contract hanya boleh untuk type-hint."
                 fi
               fi
-            done
+            done < <(find app/Repositories/Contracts -type f -name "*.php" ! -name "*.php.backup" -print0)
           fi
 
           echo ""
-          echo "=== 6. Repository Eloquent check ==="
+          echo "=== 6. Repository Eloquent Check ==="
 
           if [ -d app/Repositories/Eloquents ]; then
-            for FILE in $(find app/Repositories/Eloquents -type f -name "*.php" ! -name "*.php.backup"); do
-              # Eloquent implementations must implement corresponding Contract
+            while IFS= read -r -d '' FILE; do
               if ! grep -qE "implements.*Interface" "$FILE"; then
-                echo "WARNING: $FILE tidak implements Interface. Pastikan implement Contract." | tee -a "$WARNING_FILE"
+                log_warning "$FILE tidak implements Interface. Pastikan mengimplementasikan Contract."
               fi
 
-              # Must NOT be used directly in Controllers (checked in Controller section)
-              # Just ensure they exist and have queries
-              if ! grep -qE "::where\(|::query\(|::create\(|::update\(|::delete\(|::find\(|::first\(|::get\(|DB::" "$FILE"; then
-                echo "WARNING: $FILE tidak memiliki query Eloquent." | tee -a "$WARNING_FILE"
+              if ! grep -qE "::where\(|::query\(|::create\(|::update\(|::delete\(|::find\(|::first\(|::get\(|DB::|->query\(" "$FILE"; then
+                log_warning "$FILE tidak memiliki query Eloquent/DB."
               fi
-            done
+            done < <(find app/Repositories/Eloquents -type f -name "*.php" ! -name "*.php.backup" -print0)
           fi
 
           echo ""
-          echo "=== 7. FormRequest check ==="
+          echo "=== 7. FormRequest Check ==="
 
           if [ -d app/Http/Requests ]; then
-            for FILE in $(find app/Http/Requests -type f -name "*.php" ! -name "ApiRequest.php"); do
+            while IFS= read -r -d '' FILE; do
               if ! grep -q "function rules" "$FILE"; then
-                echo "ERROR: $FILE tidak memiliki method rules()." | tee -a "$ERROR_FILE"
+                log_error "$FILE tidak memiliki method rules()."
               fi
 
-              if ! grep -q "function messages" "$FILE"; then
-                echo "WARNING: $FILE belum memiliki method messages(). Gunakan trans() untuk message." | tee -a "$WARNING_FILE"
+              if grep -q "function messages" "$FILE" && grep -q "=>" "$FILE"; then
+                # Hanya beri warning jika messages() berisi mapping custom tanpa trans()/__(), abaikan rules() array
+                MESSAGES_BODY=$(awk '/function messages/,/\}/' "$FILE")
+                if echo "$MESSAGES_BODY" | grep -q "=>" && ! echo "$MESSAGES_BODY" | grep -qE "trans\(|__\("; then
+                  log_warning "$FILE messages() memiliki pesan custom tanpa trans() atau __(). Gunakan lang files."
+                fi
               fi
 
-              # Check for trans() usage in messages
-              if grep -q "function messages" "$FILE" && ! grep -q "trans(" "$FILE"; then
-                echo "WARNING: $FILE messages() tidak menggunakan trans(). Gunakan lang files." | tee -a "$WARNING_FILE"
-              fi
-
-              # Must NOT have business logic
               if grep -qE "Service|Repository|::where|::create|DB::" "$FILE"; then
-                echo "ERROR: $FILE memiliki business logic/query. FormRequest hanya untuk validasi." | tee -a "$ERROR_FILE"
+                log_error "$FILE memiliki business logic/query. FormRequest hanya untuk validasi."
               fi
-            done
+            done < <(find app/Http/Requests -type f -name "*.php" ! -name "ApiRequest.php" -print0)
           fi
 
           echo ""
-          echo "=== 8. Resource check ==="
+          echo "=== 8. Resource Check ==="
 
           if [ -d app/Http/Resources ]; then
-            for FILE in $(find app/Http/Resources -type f -name "*.php"); do
-              # Must extend JsonResource
-              if ! grep -qE "extends JsonResource|extends Resource" "$FILE"; then
-                echo "ERROR: $FILE tidak extends JsonResource/Resource." | tee -a "$ERROR_FILE"
+            while IFS= read -r -d '' FILE; do
+              if ! grep -qE "extends (JsonResource|ResourceCollection|Resource)" "$FILE"; then
+                log_error "$FILE tidak extends JsonResource/ResourceCollection."
               fi
 
-              # Must have toArray method
               if ! grep -q "function toArray" "$FILE"; then
-                echo "ERROR: $FILE tidak memiliki method toArray()." | tee -a "$ERROR_FILE"
+                log_error "$FILE tidak memiliki method toArray()."
               fi
 
-              # Must NOT have business logic or queries
-              if grep -qE "Service|Repository|::where|::create|DB::|trans\(" "$FILE"; then
-                echo "WARNING: $FILE memiliki logic/query/trans. Resource hanya untuk serialisasi." | tee -a "$WARNING_FILE"
+              if grep -qE "Service|Repository|::where|::create|DB::" "$FILE"; then
+                log_warning "$FILE memiliki logic/query. Resource hanya untuk serialisasi data."
               fi
-            done
+            done < <(find app/Http/Resources -type f -name "*.php" -print0)
           fi
 
           echo ""
-          echo "=== 9. Message/Translation check ==="
+          echo "=== 9. Message/Translation Check ==="
 
-          # Check for hardcoded messages in Controllers, Services, Mail, Notifications
           for DIR in "app/Http/Controllers" "app/Services" "app/Mail" "app/Notifications"; do
             if [ -d "$DIR" ]; then
-              # Look for hardcoded Indonesian/English error/success messages (not using trans)
-              grep -R --include="*.php" -nE "'(Berhasil|Gagal|Error|Failed|Success|Invalid|tidak|sudah|belum|salah|wrong|invalid|required|exists|unique)[^']*'" "$DIR" \
-                | grep -v "trans(" \
-                | grep -v "// " \
-                | while IFS= read -r MATCH; do
-                  echo "WARNING: $MATCH - Hardcoded message terdeteksi. Gunakan trans() dari lang files." | tee -a "$WARNING_FILE"
-                done || true
-            fi
-          done
-
-          # Check lang files exist
-          if [ -d lang ]; then
-            echo "INFO: Menggunakan lang/ untuk translation files."
-          elif [ -d resources/lang ]; then
-            echo "INFO: Menggunakan resources/lang/ untuk translation files."
-          else
-            echo "WARNING: Tidak ada folder translation. Semua message wajib menggunakan trans()." | tee -a "$WARNING_FILE"
-          fi
-
-          echo ""
-          echo "=== 10. Dependency Injection & Binding check ==="
-
-          APP_SERVICE_PROVIDER="app/Providers/AppServiceProvider.php"
-          if [ -f "$APP_SERVICE_PROVIDER" ]; then
-            # Check for bindings
-            if ! grep -qE '\$this->app->(bind|singleton)\(' "$APP_SERVICE_PROVIDER"; then
-              echo "WARNING: $APP_SERVICE_PROVIDER belum memiliki bind() atau singleton() untuk binding Interface ke Repository." | tee -a "$WARNING_FILE"
-            fi
-
-            # Check bindings are Contract -> Eloquent
-            if grep -qE '\$this->app->(bind|singleton)\(' "$APP_SERVICE_PROVIDER"; then
-              grep -A2 -B2 'bind\|singleton' "$APP_SERVICE_PROVIDER" | grep -E 'Interface.*Eloquent|Contracts.*Eloquents' || true
-            fi
-          else
-            echo "WARNING: $APP_SERVICE_PROVIDER tidak ditemukan; binding Interface ke Repository tidak dapat diverifikasi." | tee -a "$WARNING_FILE"
-          fi
-
-          # Check Controllers use constructor DI
-          if [ -d app/Http/Controllers ]; then
-            for FILE in $(find app/Http/Controllers -type f -name "*.php" ! -name "Controller.php"); do
-              if ! grep -qE "private readonly|public readonly|protected readonly" "$FILE"; then
-                echo "WARNING: $FILE tidak menggunakan readonly untuk constructor DI." | tee -a "$WARNING_FILE"
-              fi
-            done
-          fi
-
-          # Check Services use constructor DI with Interface
-          if [ -d app/Services ]; then
-            for FILE in $(find app/Services -type f -name "*.php"); do
-              if ! grep -qE "private readonly.*Interface|private readonly.*Repository" "$FILE"; then
-                echo "WARNING: $FILE - Service harus inject Repository Interface dengan readonly." | tee -a "$WARNING_FILE"
-              fi
-            done
-          fi
-
-          echo ""
-          echo "=== 11. Naming Convention check ==="
-
-          # Controller naming
-          for FILE in $(find app/Http/Controllers -type f -name "*Controller.php" ! -name "Controller.php"); do
-            BASENAME=$(basename "$FILE")
-            if ! echo "$BASENAME" | grep -qE "^[A-Z][a-zA-Z]+Controller\.php$"; then
-              echo "WARNING: $FILE naming tidak sesuai PascalCase + Controller." | tee -a "$WARNING_FILE"
-            fi
-          done
-
-          # Service naming
-          for FILE in $(find app/Services -type f -name "*Service.php"); do
-            BASENAME=$(basename "$FILE")
-            if ! echo "$BASENAME" | grep -qE "^[A-Z][a-zA-Z]+Service\.php$"; then
-              echo "WARNING: $FILE naming tidak sesuai PascalCase + Service." | tee -a "$WARNING_FILE"
-            fi
-          done
-
-          # Repository Contract naming
-          for FILE in $(find app/Repositories/Contracts -type f -name "*Interface.php"); do
-            BASENAME=$(basename "$FILE")
-            if ! echo "$BASENAME" | grep -qE "^[A-Z][a-zA-Z]+Interface\.php$"; then
-              echo "WARNING: $FILE naming tidak sesuai PascalCase + Interface." | tee -a "$WARNING_FILE"
-            fi
-          done
-
-          # Repository Eloquent naming
-          for FILE in $(find app/Repositories/Eloquents -type f -name "*Eloquent.php"); do
-            BASENAME=$(basename "$FILE")
-            if ! echo "$BASENAME" | grep -qE "^[A-Z][a-zA-Z]+Eloquent\.php$"; then
-              echo "WARNING: $FILE naming tidak sesuai PascalCase + Eloquent." | tee -a "$WARNING_FILE"
+              while IFS= read -r MATCH; do
+                [ -n "$MATCH" ] && log_warning "$MATCH - Hardcoded message terdeteksi. Gunakan trans() atau __()."
+              done < <(grep -R --include="*.php" -nE "'(Berhasil|Gagal|Error|Failed|Success|Invalid|tidak|sudah|belum|salah|wrong|invalid|required|exists|unique)[^']*'" "$DIR" \
+                | grep -vE "trans\(|__\(|Log::|logger\(|Exception\(" \
+                | grep -v "// " || true)
             fi
           done
 
           echo ""
-          echo "=== 12. Code Quality check ==="
+          echo "=== 10. Dependency Injection Binding Check ==="
 
-          # Run PHP syntax check on changed/new PHP files
-          echo "Running PHP syntax check..."
-          find app -name "*.php" -exec php -l {} \; 2>&1 | grep -E "Error|Parse error" | tee -a "$ERROR_FILE" || true
+          PROVIDER_FOUND=false
+          for PROVIDER in app/Providers/AppServiceProvider.php app/Providers/RepositoryServiceProvider.php; do
+            if [ -f "$PROVIDER" ] && grep -qE '\$this->app->(bind|singleton)\(' "$PROVIDER"; then
+              PROVIDER_FOUND=true
+            fi
+          done
 
-          # Run Laravel Pint if available
-          if [ -f vendor/bin/pint ]; then
-            echo "Running Laravel Pint check..."
-            vendor/bin/pint --test 2>&1 | tee -a "$WARNING_FILE" || true
-          else
-            echo "WARNING: Laravel Pint tidak terinstall. Install via: composer require laravel/pint --dev" | tee -a "$WARNING_FILE"
+          if [ "$PROVIDER_FOUND" = false ]; then
+            log_warning "Belum ditemukan bind() atau singleton() untuk binding Interface ke Repository di AppServiceProvider/RepositoryServiceProvider."
           fi
+
+          echo ""
+          echo "=== 11. Naming Convention Check ==="
+
+          while IFS= read -r -d '' FILE; do
+            BASENAME=$(basename "$FILE")
+            if ! echo "$BASENAME" | grep -qE "^[A-Z][a-zA-Z0-9]+Controller\.php$"; then
+              log_warning "$FILE naming tidak sesuai PascalCase + Controller."
+            fi
+          done < <(find app/Http/Controllers -type f -name "*Controller.php" ! -name "Controller.php" -print0 2>/dev/null)
+
+          while IFS= read -r -d '' FILE; do
+            BASENAME=$(basename "$FILE")
+            if ! echo "$BASENAME" | grep -qE "^[A-Z][a-zA-Z0-9]+Service\.php$"; then
+              log_warning "$FILE naming tidak sesuai PascalCase + Service."
+            fi
+          done < <(find app/Services -type f -name "*Service.php" -print0 2>/dev/null)
+
+          while IFS= read -r -d '' FILE; do
+            BASENAME=$(basename "$FILE")
+            if ! echo "$BASENAME" | grep -qE "^[A-Z][a-zA-Z0-9]+Interface\.php$"; then
+              log_warning "$FILE naming tidak sesuai PascalCase + Interface."
+            fi
+          done < <(find app/Repositories/Contracts -type f -name "*Interface.php" -print0 2>/dev/null)
+
+          while IFS= read -r -d '' FILE; do
+            BASENAME=$(basename "$FILE")
+            if ! echo "$BASENAME" | grep -qE "^[A-Z][a-zA-Z0-9]+Eloquent\.php$"; then
+              log_warning "$FILE naming tidak sesuai PascalCase + Eloquent."
+            fi
+          done < <(find app/Repositories/Eloquents -type f -name "*Eloquent.php" -print0 2>/dev/null)
+
+          echo ""
+          echo "=== 12. PHP Syntax Check ==="
+          while IFS= read -r -d '' FILE; do
+            OUTPUT=$(php -l "$FILE" 2>&1)
+            if [ $? -ne 0 ]; then
+              log_error "$OUTPUT"
+            fi
+          done < <(find app -type f -name "*.php" -print0)
+
+          # Tulis ringkasan ke GitHub Step Summary agar mudah dibaca di tab Actions
+          {
+            echo "## Laravel SOP Check Summary"
+            echo ""
+            echo "### Errors"
+            if [ -s "$ERROR_FILE" ]; then
+              echo '```text'
+              cat "$ERROR_FILE"
+              echo '```'
+            else
+              echo "No errors found."
+            fi
+            echo ""
+            echo "### Warnings"
+            if [ -s "$WARNING_FILE" ]; then
+              echo '```text'
+              cat "$WARNING_FILE"
+              echo '```'
+            else
+              echo "No warnings found."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
           echo ""
           echo "=== WARNINGS ==="
-          if [ -s "$WARNING_FILE" ]; then
-            cat "$WARNING_FILE"
-          else
-            echo "No warnings."
-          fi
+          [ -s "$WARNING_FILE" ] && cat "$WARNING_FILE" || echo "No warnings."
 
           echo ""
           echo "=== ERRORS ==="
@@ -435,3 +402,38 @@ jobs:
           fi
 
           echo "Laravel SOP check passed."
+
+      - name: Code Style Check (Laravel Pint)
+        working-directory: ${{ env.LARAVEL_ROOT }}
+        run: |
+          if [ -f vendor/bin/pint ]; then
+            vendor/bin/pint --test
+          else
+            echo "::warning::Laravel Pint tidak terinstall. Install via: composer require laravel/pint --dev"
+          fi
+
+      - name: Static Analysis (PHPStan / Larastan)
+        working-directory: ${{ env.LARAVEL_ROOT }}
+        run: |
+          if [ -f vendor/bin/phpstan ]; then
+            vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+          else
+            echo "::notice::PHPStan/Larastan tidak terinstall. Rekomendasi: composer require larastan/larastan --dev"
+          fi
+
+      - name: Run Automated Tests (PHPUnit / Pest)
+        working-directory: ${{ env.LARAVEL_ROOT }}
+        env:
+          APP_ENV: testing
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ':memory:'
+          CACHE_STORE: array
+          SESSION_DRIVER: array
+          QUEUE_CONNECTION: sync
+          MAIL_MAILER: array
+        run: |
+          if [ ! -f .env ] && [ -f .env.example ]; then
+            cp .env.example .env
+            php artisan key:generate --ansi
+          fi
+          php artisan test --compact

@@ -3,6 +3,7 @@
 namespace App\Repositories\Contracts;
 
 use App\Models\User;
+use DateTimeInterface;
 
 interface UserInterface
 {
@@ -28,5 +29,5 @@ interface UserInterface
 
     public function revokeAllSessions(User $user): int;
 
-    public function createToken(User $user, string $name): string;
+    public function createToken(User $user, string $name, ?DateTimeInterface $expiresAt = null): string;
 }

@@ -46,4 +46,8 @@ return [
         'auth_callback_path' => env('FRONTEND_AUTH_CALLBACK_PATH', '/auth/google/callback'),
     ],
 
+    'payment_gateway' => [
+        'callback_token' => env('PAYMENT_CALLBACK_TOKEN'),
+    ],
+
 ];

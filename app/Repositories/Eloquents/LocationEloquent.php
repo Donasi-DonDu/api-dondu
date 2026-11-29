@@ -2,59 +2,51 @@
 
 namespace App\Repositories\Eloquents;
 
+use App\Models\Campaign;
 use App\Models\Location;
 use App\Repositories\Contracts\LocationInterface;
 use Illuminate\Database\Eloquent\Collection;
 
 class LocationEloquent implements LocationInterface
 {
-    /**
-     * @return Collection<int, Location>
-     */
-    public function getByCampaignId(int $campaignId, bool $onlyActive = false): Collection
+    public function getByCampaign(Campaign $campaign): Collection
     {
-        return Location::query()
-            ->with(['itemDonationLocations.itemDonation'])
-            ->where('campaign_id', $campaignId)
-            ->when($onlyActive, fn ($query) => $query->where('is_active', true))
-            ->orderBy('id')
-            ->get();
+        return $campaign->locations()->orderBy('locations.id')->get();
     }
 
-    public function findByIdAndCampaignId(int $id, int $campaignId): ?Location
+    public function countByCampaign(Campaign $campaign): int
+    {
+        return $campaign->locations()->count();
+    }
+
+    public function findActiveMasterById(int $id): ?Location
     {
         return Location::query()
-            ->with(['itemDonationLocations.itemDonation'])
-            ->where('campaign_id', $campaignId)
+            ->whereNull('campaign_id')
+            ->where('is_active', true)
             ->find($id);
     }
 
-    public function countActiveByCampaignId(int $campaignId): int
+    public function attachToCampaign(Campaign $campaign, int $locationId): void
     {
-        return Location::query()
-            ->where('campaign_id', $campaignId)
-            ->where('is_active', true)
-            ->count();
+        $campaign->locations()->syncWithoutDetaching([$locationId]);
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     */
+    public function detachFromCampaign(Campaign $campaign, int $locationId): void
+    {
+        $campaign->locations()->detach($locationId);
+    }
+
     public function create(array $data): Location
     {
-        $location = Location::create($data);
-
-        return $location->load(['itemDonationLocations.itemDonation']);
+        return Location::create($data)->refresh();
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     */
     public function update(Location $location, array $data): Location
     {
         $location->update($data);
 
-        return $location->refresh()->load(['itemDonationLocations.itemDonation']);
+        return $location->refresh();
     }
 
     public function delete(Location $location): bool

@@ -13,38 +13,135 @@ class PublicCampaignResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        return [
+        $isDetail = $this->resource->relationLoaded('itemRequirements') || $this->resource->relationLoaded('locations');
+
+        $data = [
             'id' => $this->id,
-            'category_id' => $this->category_id,
-            'title' => $this->title,
-            'slug' => $this->slug,
-            'description' => $this->description,
             'poster_url' => $this->posterUrl(),
-            'purpose' => $this->purpose,
-            'beneficiaries' => $this->beneficiaries,
-            'fund_usage_plan' => $this->fund_usage_plan,
-            'donation_type' => $this->donation_type,
-            'target_amount' => $this->target_amount,
-            'collected_amount' => $this->collected_amount,
-            'start_date' => $this->start_date?->toISOString(),
-            'end_date' => $this->end_date?->toISOString(),
-            'status' => $this->status,
-            'category' => $this->whenLoaded('category', fn () => [
+            'title' => $this->title,
+            'description' => $this->description,
+            'category' => $this->whenLoaded('category', fn (): array => [
                 'id' => $this->category->id,
                 'name' => $this->category->name,
                 'slug' => $this->category->slug,
                 'icon' => $this->category->icon,
             ]),
-            'user' => $this->whenLoaded('user', fn () => [
-                'id' => $this->user->id,
-                'name' => $this->user->name,
-                'avatar' => $this->user->avatar,
-            ]),
-            'item_donations' => ItemDonationResource::collection($this->whenLoaded('itemDonations')),
-            'locations' => LocationResource::collection($this->whenLoaded('locations')),
-            'created_at' => $this->created_at?->toISOString(),
-            'updated_at' => $this->updated_at?->toISOString(),
+            'donation_type' => $this->donation_type?->value ?? $this->donation_type,
+            'target_amount' => $this->target_amount,
+            'collected_amount' => $this->collected_amount,
+            'progress_percentage' => $this->progressPercentage(),
+            'donor_count' => (int) ($this->donor_count ?? 0),
+            'start_date' => $this->start_date?->toISOString(),
+            'end_date' => $this->end_date?->toISOString(),
+            'days_remaining' => $this->daysRemaining(),
+            'is_bookmarked' => (bool) ($this->is_bookmarked ?? false),
+            'fundraiser' => $this->whenLoaded('user', function () use ($isDetail): array {
+                $fundraiser = [
+                    'id' => $this->user->id,
+                    'name' => $this->user->name,
+                    'verified' => $this->user->isFundraiser(),
+                ];
+
+                if ($isDetail) {
+                    $fundraiser['phone'] = $this->user->phone;
+                    $fundraiser['campaigns_count'] = (int) ($this->user->campaigns_count ?? 0);
+                }
+
+                return $fundraiser;
+            }),
         ];
+
+        if ($isDetail) {
+            $data['purpose'] = $this->purpose;
+            $data['beneficiaries'] = $this->beneficiaries;
+            $data['fund_usage_plan'] = $this->fund_usage_plan;
+            $data['item_requirements'] = $this->whenLoaded('itemRequirements', fn () => $this->itemRequirements->map(fn ($requirement): array => [
+                'id' => $requirement->id,
+                'item_category_id' => $requirement->item_category_id,
+                'item_name' => $requirement->item_name,
+                'specification' => $requirement->specification,
+                'accepted_conditions' => $requirement->accepted_conditions,
+                'unit' => $requirement->unit,
+                'target_quantity' => (int) $requirement->target_quantity,
+                'collected_quantity' => (int) $requirement->collected_quantity,
+                'progress_percentage' => $requirement->target_quantity > 0
+                    ? min(100, round(($requirement->collected_quantity / $requirement->target_quantity) * 100, 2))
+                    : 0,
+            ])->values());
+            $data['dropoff_locations'] = $this->whenLoaded('locations', fn () => $this->locations->map(fn ($location): array => [
+                'id' => $location->id,
+                'name' => $location->name,
+                'address' => $location->address,
+                'city' => $location->city,
+                'latitude' => $location->latitude,
+                'longitude' => $location->longitude,
+                'pic_name' => $location->pic_name,
+                'pic_phone' => $location->pic_phone,
+                'operational_hours' => $location->operational_hours,
+            ])->values());
+            $data['comments_count'] = (int) ($this->comments_count ?? 0);
+            $data['comments'] = $this->whenLoaded('comments', fn () => CampaignCommentResource::collection($this->comments));
+
+            if ($this->resource->relationLoaded('itemDonations') || $this->resource->relationLoaded('moneyDonations')) {
+                $itemFeed = $this->resource->relationLoaded('itemDonations')
+                    ? $this->itemDonations->map(function ($donation): array {
+                        $allocation = $donation->donationLocations->first();
+
+                        return [
+                            'type' => 'item',
+                            'donor_name' => $donation->user?->name,
+                            'quantity' => (int) ($allocation?->allocated_quantity ?? $donation->total_quantity),
+                            'unit' => $donation->unit,
+                            'item_name' => $donation->item_name,
+                            'location_name' => $allocation?->location?->name,
+                            'received_at' => ($allocation?->received_at ?? $donation->created_at)?->toISOString(),
+                        ];
+                    })
+                    : collect();
+
+                $moneyFeed = $this->resource->relationLoaded('moneyDonations')
+                    ? $this->moneyDonations->map(fn ($donation): array => [
+                        'type' => 'money',
+                        'donor_name' => $donation->is_anonymous ? 'Hamba Allah' : ($donation->donor_name ?? $donation->user?->name),
+                        'amount' => (float) $donation->amount,
+                        'message' => $donation->message,
+                        'received_at' => ($donation->paid_at ?? $donation->created_at)?->toISOString(),
+                    ])
+                    : collect();
+
+                $data['recent_donations'] = $itemFeed
+                    ->concat($moneyFeed)
+                    ->sortByDesc('received_at')
+                    ->take(10)
+                    ->values();
+            }
+
+            $data['disbursements'] = $this->whenLoaded('withdrawals', fn () => WithdrawalResource::collection($this->withdrawals));
+            $data['usage_reports'] = $this->whenLoaded('usageReports', fn () => UsageReportResource::collection($this->usageReports));
+        }
+
+        return $data;
+    }
+
+    private function progressPercentage(): float
+    {
+        $target = (float) $this->target_amount;
+        $collected = (float) $this->collected_amount;
+
+        if ($target <= 0) {
+            return 0.0;
+        }
+
+        return min(100.0, round(($collected / $target) * 100, 2));
+    }
+
+    private function daysRemaining(): int
+    {
+        if (! $this->end_date) {
+            return 0;
+        }
+
+        return (int) max(0, now()->startOfDay()->diffInDays($this->end_date->startOfDay(), false));
     }
 
     private function posterUrl(): ?string

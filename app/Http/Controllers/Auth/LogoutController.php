@@ -27,7 +27,7 @@ class LogoutController extends Controller
 
             return ResponseHelper::success(null, trans('auth.logout_success'));
         } catch (ValidationException $e) {
-            return ResponseHelper::error(null, $e->getMessage(), 422);
+            return ResponseHelper::error(null, $e->getMessage(), 422, $e->errors());
         } catch (Throwable $th) {
             Log::error('Logout failed with unexpected error.', ['exception' => $th]);
 

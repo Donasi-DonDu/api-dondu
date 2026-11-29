@@ -4,6 +4,7 @@ namespace App\Repositories\Eloquents;
 
 use App\Models\User;
 use App\Repositories\Contracts\UserInterface;
+use DateTimeInterface;
 use Illuminate\Support\Facades\DB;
 
 class UserEloquent implements UserInterface
@@ -60,7 +61,8 @@ class UserEloquent implements UserInterface
     public function updateProfile(User $user, array $data): User
     {
         // Only allow specific profile fields to be updated (defensive: protects against mass assignment)
-        $allowedFields = ['name', 'email', 'phone', 'address'];
+        // Email changes require OTP verification via separate flow
+        $allowedFields = ['name', 'phone', 'address', 'avatar'];
         $user->update(array_intersect_key($data, array_flip($allowedFields)));
 
         return $user->refresh();
@@ -89,8 +91,8 @@ class UserEloquent implements UserInterface
         return DB::table('sessions')->where('user_id', $user->getKey())->delete();
     }
 
-    public function createToken(User $user, string $name): string
+    public function createToken(User $user, string $name, ?DateTimeInterface $expiresAt = null): string
     {
-        return $user->createToken($name)->plainTextToken;
+        return $user->createToken($name, ['*'], $expiresAt)->plainTextToken;
     }
 }

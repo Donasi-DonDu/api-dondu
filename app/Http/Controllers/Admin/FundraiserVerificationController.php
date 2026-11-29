@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Contracts\FileStorageInterface;
+use App\Enums\FundraiserStatus;
 use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\IndexAdminFundraiserVerificationRequest;
@@ -11,12 +13,17 @@ use App\Services\FundraiserVerificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Throwable;
 
 class FundraiserVerificationController extends Controller
 {
-    public function __construct(private readonly FundraiserVerificationService $verificationService) {}
+    public function __construct(
+        private readonly FundraiserVerificationService $verificationService,
+        private readonly FileStorageInterface $fileStorage,
+    ) {}
 
     public function index(IndexAdminFundraiserVerificationRequest $request): JsonResponse
     {
@@ -31,37 +38,55 @@ class FundraiserVerificationController extends Controller
 
     public function show(int $id): JsonResponse
     {
-        try {
-            return ResponseHelper::success(
-                new AdminFundraiserApplicationResource($this->verificationService->find($id)),
-                trans('fundraiser.detail_retrieved')
-            );
-        } catch (ValidationException $e) {
-            return ResponseHelper::error(null, $e->getMessage(), 422);
+        return ResponseHelper::success(
+            new AdminFundraiserApplicationResource($this->verificationService->find($id)),
+            trans('fundraiser.detail_retrieved')
+        );
+    }
+
+    public function ktp(int $id): StreamedResponse
+    {
+        $application = $this->verificationService->find($id);
+        $path = $application->ktp_image_url;
+
+        if (! is_string($path) || $path === '' || ! $this->fileStorage->exists($path, 'private')) {
+            throw new NotFoundHttpException(trans('fundraiser.ktp_not_found'));
         }
+
+        return $this->fileStorage->response($path, 'private');
     }
 
     public function approve(ReviewFundraiserApplicationRequest $request, int $id): JsonResponse
     {
-        return $this->review($request, $id, 'approved');
+        return $this->review($request, $id, FundraiserStatus::APPROVED->value);
     }
 
     public function reject(ReviewFundraiserApplicationRequest $request, int $id): JsonResponse
     {
-        return $this->review($request, $id, 'ditolak');
+        return $this->review($request, $id, FundraiserStatus::REJECTED->value);
+    }
+
+    public function revision(ReviewFundraiserApplicationRequest $request, int $id): JsonResponse
+    {
+        return $this->review($request, $id, FundraiserStatus::REVISION_NEEDED->value);
     }
 
     private function review(ReviewFundraiserApplicationRequest $request, int $id, string $status): JsonResponse
     {
         try {
-            $application = $this->verificationService->review($id, $status, $request->validated('admin_notes'));
+            $application = $this->verificationService->review(
+                $id,
+                $status,
+                $request->validated('admin_notes'),
+                $request->user()?->id
+            );
 
             return ResponseHelper::success(
                 new AdminFundraiserApplicationResource($application),
                 trans("fundraiser.{$status}")
             );
         } catch (ValidationException $e) {
-            return ResponseHelper::error(null, $e->getMessage(), 422);
+            return ResponseHelper::error(null, $e->getMessage(), 422, $e->errors());
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {

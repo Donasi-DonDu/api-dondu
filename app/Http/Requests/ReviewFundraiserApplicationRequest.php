@@ -13,8 +13,12 @@ class ReviewFundraiserApplicationRequest extends FormRequest
 
     public function rules(): array
     {
+        $isApprove = str_ends_with($this->path(), '/approve');
+
         return [
-            'admin_notes' => ['nullable', 'string', 'max:1000'],
+            'admin_notes' => $isApprove
+                ? ['nullable', 'string', 'max:1000']
+                : ['required', 'string', 'min:5', 'max:1000'],
         ];
     }
 

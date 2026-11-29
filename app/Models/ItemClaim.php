@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ItemClaimStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -26,6 +27,7 @@ class ItemClaim extends Model
         return [
             'quantity_claimed' => 'integer',
             'claim_date' => 'datetime',
+            'status' => ItemClaimStatus::class,
         ];
     }
 

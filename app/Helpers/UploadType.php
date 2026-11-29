@@ -6,18 +6,20 @@ use App\Models\User;
 
 enum UploadType: string
 {
-    case CampaignPoster = 'campaign_poster';
-    case KycKtp = 'kyc_ktp';
-    case UsageReceipt = 'usage_receipt';
+    case Avatar = 'avatar';
+    case Poster = 'poster';
+    case Ktp = 'ktp';
+    case UsageReport = 'usage_report';
     case TransferProof = 'transfer_proof';
     case ItemImage = 'item_image';
 
     public function directory(): string
     {
         return match ($this) {
-            self::CampaignPoster => 'campaign-posters',
-            self::KycKtp => 'kyc/ktp',
-            self::UsageReceipt => 'usage-receipts',
+            self::Avatar => 'avatars',
+            self::Poster => 'campaign-posters',
+            self::Ktp => 'kyc/ktp',
+            self::UsageReport => 'usage-reports',
             self::TransferProof => 'transfer-proofs',
             self::ItemImage => 'item-images',
         };
@@ -26,8 +28,8 @@ enum UploadType: string
     public function visibility(): string
     {
         return match ($this) {
-            self::CampaignPoster, self::UsageReceipt, self::ItemImage => 'public',
-            self::KycKtp, self::TransferProof => 'private',
+            self::Ktp => 'private',
+            self::Avatar, self::Poster, self::ItemImage, self::UsageReport, self::TransferProof => 'public',
         };
     }
 
@@ -37,25 +39,24 @@ enum UploadType: string
     public function allowedExtensions(): array
     {
         return match ($this) {
-            self::CampaignPoster, self::ItemImage => ['jpg', 'jpeg', 'png', 'webp'],
-            self::KycKtp => ['jpg', 'jpeg', 'png'],
-            self::UsageReceipt, self::TransferProof => ['jpg', 'jpeg', 'png', 'pdf'],
+            self::Avatar, self::Poster, self::ItemImage => ['jpg', 'jpeg', 'png', 'webp'],
+            self::Ktp, self::UsageReport, self::TransferProof => ['jpg', 'jpeg', 'png', 'webp', 'pdf'],
         };
     }
 
     public function maxSizeKb(): int
     {
         return match ($this) {
-            self::CampaignPoster, self::KycKtp, self::ItemImage => 2048,
-            self::UsageReceipt, self::TransferProof => 5120,
+            self::Avatar, self::Poster, self::Ktp, self::ItemImage => 2048,
+            self::UsageReport, self::TransferProof => 5120,
         };
     }
 
     public function isAllowedFor(User $user): bool
     {
         return $user->isActive() && match ($this) {
-            self::CampaignPoster, self::UsageReceipt => $user->isFundraiser(),
-            self::KycKtp, self::ItemImage => true,
+            self::Poster, self::UsageReport => $user->isFundraiser(),
+            self::Avatar, self::Ktp, self::ItemImage => true,
             self::TransferProof => $user->isAdmin(),
         };
     }

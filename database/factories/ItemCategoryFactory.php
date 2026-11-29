@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\ItemCategoryType;
 use App\Models\ItemCategory;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -21,7 +22,8 @@ class ItemCategoryFactory extends Factory
     {
         return [
             'name' => fake()->unique()->word(),
-            'type' => 'barang',
+            'type' => ItemCategoryType::FOOD,
+            'unit' => fake()->randomElement(['pcs', 'kg', 'liter', 'box', 'pack']),
             'icon' => null,
         ];
     }

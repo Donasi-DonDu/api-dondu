@@ -2,6 +2,7 @@
 
 namespace App\Repositories\Eloquents;
 
+use App\Enums\FundraiserStatus;
 use App\Models\FundraiserApplication;
 use App\Repositories\Contracts\FundraiserApplicationInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -30,7 +31,7 @@ class FundraiserApplicationEloquent implements FundraiserApplicationInterface
         $perPage = max(1, min($perPage, self::MAX_PER_PAGE));
 
         return FundraiserApplication::with('user')
-            ->where('status', 'menunggu_verifikasi')
+            ->where('status', FundraiserStatus::PENDING_VERIFICATION->value)
             ->latest()
             ->paginate($perPage);
     }

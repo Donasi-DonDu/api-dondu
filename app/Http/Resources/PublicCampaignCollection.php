@@ -7,19 +7,13 @@ use Illuminate\Http\Resources\Json\ResourceCollection;
 
 class PublicCampaignCollection extends ResourceCollection
 {
+    public $collects = PublicCampaignResource::class;
+
     /**
-     * @return array<string, mixed>
+     * @return array<int|string, mixed>
      */
     public function toArray(Request $request): array
     {
-        return [
-            'data' => PublicCampaignResource::collection($this->collection),
-            'meta' => [
-                'current_page' => $this->currentPage(),
-                'last_page' => $this->lastPage(),
-                'per_page' => $this->perPage(),
-                'total' => $this->total(),
-            ],
-        ];
+        return PublicCampaignResource::collection($this->collection)->resolve($request);
     }
 }

@@ -4,10 +4,13 @@ namespace App\Repositories\Eloquents;
 
 use App\Models\ItemDonationLocation;
 use App\Repositories\Contracts\ItemDonationLocationInterface;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 
 class ItemDonationLocationEloquent implements ItemDonationLocationInterface
 {
+    private const MAX_PER_PAGE = 50;
+
     /**
      * @return Collection<int, ItemDonationLocation>
      */
@@ -28,12 +31,39 @@ class ItemDonationLocationEloquent implements ItemDonationLocationInterface
             ->find($id);
     }
 
+    public function findByIdForUpdate(int $id): ?ItemDonationLocation
+    {
+        return ItemDonationLocation::query()
+            ->where('id', $id)
+            ->lockForUpdate()
+            ->first();
+    }
+
     public function findByItemAndLocation(int $itemDonationId, int $locationId): ?ItemDonationLocation
     {
         return ItemDonationLocation::query()
             ->where('item_donation_id', $itemDonationId)
             ->where('location_id', $locationId)
             ->first();
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    public function getByCampaignIdPaginated(int $campaignId, array $filters = [], int $perPage = 15): LengthAwarePaginator
+    {
+        $perPage = max(1, min($perPage, self::MAX_PER_PAGE));
+
+        return ItemDonationLocation::query()
+            ->with(['itemDonation.user', 'itemDonation.images', 'location', 'receivedBy'])
+            ->whereHas('itemDonation', function ($query) use ($campaignId, $filters): void {
+                $query->where('campaign_id', $campaignId)
+                    ->when($filters['code'] ?? null, fn ($q, $code) => $q->where('donation_code', 'like', "%{$code}%"));
+            })
+            ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
+            ->when($filters['location_id'] ?? null, fn ($q, $locationId) => $q->where('location_id', $locationId))
+            ->latest()
+            ->paginate($perPage);
     }
 
     public function sumAllocatedQuantityForItem(int $itemDonationId, ?int $excludeAllocationId = null): int
@@ -62,7 +92,14 @@ class ItemDonationLocationEloquent implements ItemDonationLocationInterface
     {
         $allocation->update($data);
 
-        return $allocation->refresh()->load(['itemDonation', 'location']);
+        return $allocation->refresh()->load(['itemDonation.user', 'itemDonation.images', 'location', 'receivedBy']);
+    }
+
+    public function updateStatusByItemDonationId(int $itemDonationId, string $status): int
+    {
+        return ItemDonationLocation::query()
+            ->where('item_donation_id', $itemDonationId)
+            ->update(['status' => $status]);
     }
 
     public function delete(ItemDonationLocation $allocation): bool
