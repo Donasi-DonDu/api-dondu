@@ -182,9 +182,3 @@ Test dijalankan terhadap database terisolasi; tidak perlu setup manual `.env` da
 # Cek & perbaiki formatting (jalankan setelah perubahan)
 vendor/bin/pint --dirty --format agent
 ```
-
----
-
-## Lisensi
-
-MIT License. Lihat [LICENSE](LICENSE) untuk detail.
