@@ -82,6 +82,8 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 ## Tinker & Database Safety (STRICT)
 - NEVER run `php artisan tinker` (including `--execute`) for any reason.
+- NEVER run `php artisan migrate:fresh` (or any command that drops/resets database tables) without explicit user approval first.
+- If `migrate:fresh` is genuinely required, stop and request the user's approval before running it; explain the exact database connection and data that may be destroyed.
 - NEVER run factories, seeders, or write queries against the default `.env` database (PostgreSQL/Supabase).
 - For debugging or verification, ALWAYS use PHPUnit (`php artisan test --compact --filter=...`) which runs against the isolated testing database, or read-only Boost tools (`database-schema`, `database-query`).
 
