@@ -208,6 +208,24 @@ class SecurityHardeningTest extends TestCase
         Log::shouldNotHaveReceived('debug');
     }
 
+    public function test_google_accounts_cannot_request_a_password_reset(): void
+    {
+        Notification::fake();
+
+        $googleUser = User::factory()->create([
+            'email' => 'google-password-reset@dondu.test',
+            'google_id' => 'google-password-reset-id',
+        ]);
+
+        $this->postJson('/api/forgot-password', [
+            'email' => $googleUser->email,
+        ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['email'], 'meta.errors');
+
+        Notification::assertNothingSent();
+    }
+
     public function test_pagination_per_page_is_validated_across_all_endpoints(): void
     {
         $this->getJson('/api/campaigns?per_page=999')

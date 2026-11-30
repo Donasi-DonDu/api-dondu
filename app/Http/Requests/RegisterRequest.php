@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class RegisterRequest extends FormRequest
 {
@@ -24,7 +25,7 @@ class RegisterRequest extends FormRequest
     {
         return [
             'registration_token' => ['required', 'string'],
-            'email' => ['nullable', 'email:rfc', 'max:150'],
+            'email' => ['nullable', 'email:rfc', 'max:150', Rule::unique('users', 'email')],
             'name' => ['required', 'string', 'max:150'],
             'phone' => ['required', 'string', 'max:20', 'regex:/^[0-9+()\-\s]+$/'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
@@ -38,6 +39,7 @@ class RegisterRequest extends FormRequest
             'registration_token.required' => trans('auth.registration_token_required'),
             'email.email' => trans('auth.email_invalid'),
             'email.max' => trans('auth.email_max'),
+            'email.unique' => trans('auth.email_already_used'),
             'name.required' => trans('auth.name_required'),
             'phone.required' => trans('auth.phone_required'),
             'phone.regex' => trans('auth.phone_invalid'),

@@ -57,8 +57,14 @@ class GoogleAuthService
         }
 
         $user = $this->transactionManager->run(function () use ($googleUser, $email, $googleId): User {
-            $user = $this->userRepo->findByGoogleId($googleId)
-                ?? $this->userRepo->findByEmail($email);
+            $userByGoogleId = $this->userRepo->findByGoogleId($googleId);
+            $userByEmail = $this->userRepo->findByEmail($email);
+
+            if ($userByGoogleId && $userByEmail && $userByGoogleId->id !== $userByEmail->id) {
+                abort(409, trans('auth.google_account_conflict'));
+            }
+
+            $user = $userByGoogleId ?? $userByEmail;
 
             if ($user) {
                 if ($user->account_status !== AccountStatus::ACTIVE) {
