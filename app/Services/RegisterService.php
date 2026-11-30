@@ -45,10 +45,9 @@ class RegisterService
             $email = strtolower(trim($email));
 
             if ($this->userRepo->findByEmail($email)) {
-                return [
-                    'email' => $email,
-                    'otp_expires_at' => now()->addMinutes(self::OTP_TTL_MINUTES)->toISOString(),
-                ];
+                throw ValidationException::withMessages([
+                    'email' => trans('auth.email_already_used'),
+                ]);
             }
 
             $this->ensureResendIsAllowed($email);

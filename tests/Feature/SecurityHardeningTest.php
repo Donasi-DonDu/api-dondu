@@ -183,16 +183,17 @@ class SecurityHardeningTest extends TestCase
 
         $registerExisting = $this->postJson('/api/register/send-otp', [
             'email' => $existingUser->email,
-        ])->assertStatus(200)
-            ->assertJsonPath('meta.code', 200)
-            ->assertJsonPath('success', true);
-
-        $registerNew = $this->postJson('/api/register/send-otp', [
-            'email' => 'brand-new-security-test@dondu.test',
         ])->assertStatus(422)
             ->assertJsonPath('meta.code', 422)
             ->assertJsonPath('success', false)
+            ->assertJsonPath('meta.message', trans('auth.email_already_used'))
             ->assertJsonValidationErrors(['email'], 'meta.errors');
+
+        $registerNew = $this->postJson('/api/register/send-otp', [
+            'email' => 'brand-new-security-test@dondu.test',
+        ])->assertStatus(200)
+            ->assertJsonPath('meta.code', 200)
+            ->assertJsonPath('success', true);
 
         $this->assertNotSame($registerExisting->json('meta.message'), $registerNew->json('meta.message'));
 
