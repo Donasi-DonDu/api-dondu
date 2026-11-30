@@ -45,6 +45,12 @@ class OtpService
                 ];
             }
 
+            if ($user->google_id !== null) {
+                throw ValidationException::withMessages([
+                    'email' => trans('auth.google_password_reset_not_allowed'),
+                ]);
+            }
+
             $this->ensureResendIsAllowed($email);
 
             $otp = $this->generateOtp();

@@ -23,6 +23,8 @@ return [
     'google_invalid_state' => 'Sesi OAuth Google tidak valid atau sudah kedaluwarsa.',
     'google_invalid_code' => 'Kode autentikasi Google tidak valid atau sudah kedaluwarsa.',
     'google_code_required' => 'Kode autentikasi Google wajib diisi.',
+    'google_account_conflict' => 'Akun Google tidak dapat ditautkan karena email sudah terhubung ke akun lain.',
+    'google_password_reset_not_allowed' => 'Akun ini terdaftar melalui Google. Silakan masuk menggunakan Google.',
     'invalid_api_token' => 'Api token tidak valid',
     'logout_success' => 'Berhasil logout',
     'logout_error' => 'Terjadi kesalahan! gagal logout, coba lagi nanti',

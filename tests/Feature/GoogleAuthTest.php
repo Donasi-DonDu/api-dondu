@@ -86,6 +86,42 @@ class GoogleAuthTest extends TestCase
         $this->assertSame(1, User::where('email', $email)->count());
     }
 
+    public function test_google_callback_links_to_an_existing_account_with_the_same_email(): void
+    {
+        $email = 'existing-google-email@dondu.test';
+        $user = User::factory()->create(['email' => $email]);
+
+        $this->mockSocialiteUser('google-existing-email-1', $email, 'Existing Email User');
+        $state = $this->seedValidState('state-existing-email');
+
+        $response = $this->get('/api/auth/google/callback?state='.$state);
+        $response->assertRedirect();
+
+        $this->assertSame(1, User::where('email', $email)->count());
+        $this->assertSame('google-existing-email-1', $user->refresh()->google_id);
+    }
+
+    public function test_google_callback_rejects_a_google_id_and_email_account_conflict(): void
+    {
+        User::factory()->create([
+            'email' => 'google-account@dondu.test',
+            'google_id' => 'google-conflict-id',
+        ]);
+        User::factory()->create([
+            'email' => 'different-account@dondu.test',
+        ]);
+
+        $this->mockSocialiteUser('google-conflict-id', 'different-account@dondu.test', 'Conflicting User');
+        $state = $this->seedValidState('state-account-conflict');
+
+        $response = $this->get('/api/auth/google/callback?state='.$state);
+        $response->assertRedirect();
+
+        $location = (string) $response->headers->get('Location');
+        $this->assertStringContainsString('error=google_authentication_failed', $location);
+        $this->assertSame(2, User::count());
+    }
+
     public function test_google_callback_rejects_inactive_and_under_review_accounts(): void
     {
         $inactiveUser = User::factory()->create([
