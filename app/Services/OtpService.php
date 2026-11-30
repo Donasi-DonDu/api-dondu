@@ -39,10 +39,9 @@ class OtpService
             $user = $this->userRepo->findByEmail($email);
 
             if (! $user) {
-                return [
-                    'email' => $email,
-                    'otp_expires_at' => now()->addMinutes(self::OTP_TTL_MINUTES)->toISOString(),
-                ];
+                throw ValidationException::withMessages([
+                    'email' => trans('auth.email_not_found'),
+                ]);
             }
 
             if ($user->google_id !== null) {
