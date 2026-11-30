@@ -171,7 +171,7 @@ class SecurityHardeningTest extends TestCase
         $this->assertSame($user->email, $adminApp['user']['email']);
     }
 
-    public function test_otp_is_never_written_to_logs_and_email_enumeration_is_prevented(): void
+    public function test_otp_is_never_written_to_logs_and_unknown_email_is_rejected(): void
     {
         $this->withoutMiddleware(ThrottleRequests::class);
         Notification::fake();
@@ -189,11 +189,12 @@ class SecurityHardeningTest extends TestCase
 
         $registerNew = $this->postJson('/api/register/send-otp', [
             'email' => 'brand-new-security-test@dondu.test',
-        ])->assertStatus(200)
-            ->assertJsonPath('meta.code', 200)
-            ->assertJsonPath('success', true);
+        ])->assertStatus(422)
+            ->assertJsonPath('meta.code', 422)
+            ->assertJsonPath('success', false)
+            ->assertJsonValidationErrors(['email'], 'meta.errors');
 
-        $this->assertSame($registerExisting->json('meta.message'), $registerNew->json('meta.message'));
+        $this->assertNotSame($registerExisting->json('meta.message'), $registerNew->json('meta.message'));
 
         $forgotExisting = $this->postJson('/api/forgot-password', [
             'email' => $existingUser->email,
@@ -201,9 +202,12 @@ class SecurityHardeningTest extends TestCase
 
         $forgotUnknown = $this->postJson('/api/forgot-password', [
             'email' => 'does-not-exist-security-test@dondu.test',
-        ])->assertStatus(200);
+        ])->assertStatus(422)
+            ->assertJsonPath('meta.code', 422)
+            ->assertJsonPath('success', false)
+            ->assertJsonValidationErrors(['email'], 'meta.errors');
 
-        $this->assertSame($forgotExisting->json('meta.message'), $forgotUnknown->json('meta.message'));
+        $this->assertNotSame($forgotExisting->json('meta.message'), $forgotUnknown->json('meta.message'));
 
         Log::shouldNotHaveReceived('debug');
     }
