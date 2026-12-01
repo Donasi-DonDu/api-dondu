@@ -55,6 +55,7 @@ use App\Repositories\Eloquents\UserEloquent;
 use App\Repositories\Eloquents\WithdrawalEloquent;
 use App\Support\LaravelFileStorage;
 use App\Support\LaravelTransactionManager;
+use App\Support\MidtransPaymentGateway;
 use App\Support\SimulatedPaymentGateway;
 use Illuminate\Support\ServiceProvider;
 
@@ -91,7 +92,13 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(SettingInterface::class, SettingEloquent::class);
         $this->app->bind(TransactionManagerInterface::class, LaravelTransactionManager::class);
         $this->app->bind(FileStorageInterface::class, LaravelFileStorage::class);
-        $this->app->bind(PaymentGatewayInterface::class, SimulatedPaymentGateway::class);
+        $this->app->bind(PaymentGatewayInterface::class, function ($app) {
+            $driver = $app->config->get('services.payment_gateway.driver');
+
+            return $driver === 'midtrans'
+                ? new MidtransPaymentGateway
+                : new SimulatedPaymentGateway;
+        });
     }
 
     /**

@@ -45,6 +45,7 @@ graphify-out
 .claude
 .agents
 .opencode
+.ecc
 
 # Public generated assets
 /public/fonts-manifest.dev.json
