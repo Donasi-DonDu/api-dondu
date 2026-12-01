@@ -32,6 +32,7 @@ class FundraiserApplicationEloquent implements FundraiserApplicationInterface
 
         return FundraiserApplication::with('user')
             ->where('status', FundraiserStatus::PENDING_VERIFICATION->value)
+            ->where('verification_stage', 'pending_review')
             ->latest()
             ->paginate($perPage);
     }

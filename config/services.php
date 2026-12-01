@@ -59,4 +59,10 @@ return [
             ? 'https://api.midtrans.com'
             : 'https://api.sandbox.midtrans.com',
     ],
+    'identity_verification' => [
+        'ocr_url' => env('IDENTITY_OCR_URL'),
+        'face_url' => env('IDENTITY_FACE_URL'),
+        'timeout' => (int) env('IDENTITY_VERIFICATION_TIMEOUT', 30),
+    ],
+
 ];

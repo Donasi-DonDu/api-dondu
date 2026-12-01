@@ -1,6 +1,10 @@
 # Dependencies
 /vendor
 /node_modules
+/identity-service/.venv
+/identity-service/.cache
+/identity-service/.models
+/identity-service/__pycache__
 
 # Laravel
 .env
