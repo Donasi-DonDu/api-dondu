@@ -50,4 +50,10 @@ return [
         'callback_token' => env('PAYMENT_CALLBACK_TOKEN'),
     ],
 
+    'identity_verification' => [
+        'ocr_url' => env('IDENTITY_OCR_URL'),
+        'face_url' => env('IDENTITY_FACE_URL'),
+        'timeout' => (int) env('IDENTITY_VERIFICATION_TIMEOUT', 30),
+    ],
+
 ];

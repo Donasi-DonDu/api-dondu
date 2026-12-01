@@ -47,10 +47,23 @@ class FundraiserVerificationController extends Controller
     public function ktp(int $id): StreamedResponse
     {
         $application = $this->verificationService->find($id);
-        $path = $application->ktp_image_url;
+
+        return $this->streamPrivateDocument($application->ktp_image_url);
+    }
+
+    public function selfie(int $id): StreamedResponse
+    {
+        $application = $this->verificationService->find($id);
+
+        return $this->streamPrivateDocument($application->selfie_image_path, trans('fundraiser.selfie_not_found'));
+    }
+
+    private function streamPrivateDocument(?string $path, ?string $notFoundMessage = null): StreamedResponse
+    {
+        $notFoundMessage ??= trans('fundraiser.ktp_not_found');
 
         if (! is_string($path) || $path === '' || ! $this->fileStorage->exists($path, 'private')) {
-            throw new NotFoundHttpException(trans('fundraiser.ktp_not_found'));
+            throw new NotFoundHttpException($notFoundMessage);
         }
 
         return $this->fileStorage->response($path, 'private');
