@@ -39,4 +39,4 @@ jobs:
             cd /home/u1neveak/public_html/api-dondu
             composer install --no-dev --no-scripts --optimize-autoloader
             php artisan migrate --force
-            php artisan optimize:clear --except=view
+            php artisan optimize:clear --except=view:clear
