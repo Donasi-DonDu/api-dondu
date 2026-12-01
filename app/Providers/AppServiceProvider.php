@@ -59,6 +59,7 @@ use App\Support\HttpFaceVerification;
 use App\Support\HttpIdentityOcr;
 use App\Support\LaravelFileStorage;
 use App\Support\LaravelTransactionManager;
+use App\Support\MidtransPaymentGateway;
 use App\Support\SimulatedPaymentGateway;
 use Illuminate\Support\ServiceProvider;
 
@@ -95,6 +96,13 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(SettingInterface::class, SettingEloquent::class);
         $this->app->bind(TransactionManagerInterface::class, LaravelTransactionManager::class);
         $this->app->bind(FileStorageInterface::class, LaravelFileStorage::class);
+        $this->app->bind(PaymentGatewayInterface::class, function ($app) {
+            $driver = $app->config->get('services.payment_gateway.driver');
+
+            return $driver === 'midtrans'
+                ? new MidtransPaymentGateway
+                : new SimulatedPaymentGateway;
+        });
         $this->app->bind(IdentityOcrInterface::class, HttpIdentityOcr::class);
         $this->app->bind(FaceVerificationInterface::class, HttpFaceVerification::class);
         $this->app->bind(PaymentGatewayInterface::class, SimulatedPaymentGateway::class);

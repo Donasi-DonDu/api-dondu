@@ -12,6 +12,7 @@ Spesifikasi ringkas REST API DonDu. API melayani donasi uang (mode simulasi MVP)
 | Authentication | Laravel Sanctum Personal Access Token (`Bearer {token}`) |
 | Role | `user`, `admin` |
 | Stack | Laravel 12, PHP 8.3, PostgreSQL (Supabase) / MySQL |
+| Payment Gateway | **Simulated** (default MVP) atau **Midtrans Core API** (Sandbox/Production) via `PAYMENT_GATEWAY_DRIVER` |
 
 Response sukses maupun error mengikuti envelope `meta`, `data`, dan `success`.
 
@@ -91,13 +92,17 @@ Response sukses maupun error mengikuti envelope `meta`, `data`, dan `success`.
 - `GET/POST /bookmarks`, `DELETE /bookmarks/{campaignId}` membaca daftar campaign aktif yang di-bookmark, menambah secara idempotent (`{ "campaign_id": 12 }`), atau menghapus bookmark secara idempotent.
 - `GET/POST /campaigns/{id}/comments`, `DELETE /comments/{id}` membaca komentar berpaginasi, mengirim komentar/balasan (`parent_id` opsional, sanitasi HTML) dengan `is_fundraiser` (boolean), atau soft-delete komentar (pemilik atau admin).
 
-### Donasi uang (Mode Simulasi MVP)
+### Donasi uang (Mode Simulasi MVP & Midtrans Core API)
 
-- `POST /money-donations` membuat transaksi simulasi MVP dengan `campaign_id`, `amount` (`>= 10000`), `payment_method` (`qris`, `va_bri`, `va_bca`, `va_mandiri`, `va_bni`, `gopay`, `ovo`, `dana`, `credit_card`), `is_anonymous`, dan `message` (mengembalikan `transaction_code` `DONDU-YYYYMMDD-XXXXXX`, `payment_code`, `payment_url`, dan `expired_at` melalui adapter `PaymentGatewayInterface`).
+- `POST /money-donations` membuat transaksi donasi uang dengan `campaign_id`, `amount` (`>= 10000`), `payment_method` (`qris`, `va_bri`, `va_bca`, `va_mandiri`, `va_bni`, `gopay`), `is_anonymous`, dan `message` (mengembalikan `transaction_code` `DONDU-YYYYMMDD-XXXXXX`, `payment_code`, `payment_url`, dan `expired_at` melalui adapter `PaymentGatewayInterface`).
+  - **Driver Simulated (default MVP):** Mendukung semua metode di atas termasuk `ovo`, `dana`, `credit_card`. Mengembalikan `payment_code` format `SIM-XXXXXXXXXX` dan `payment_url` ke halaman simulasi frontend.
+  - **Driver Midtrans Core API:** Mendukung `qris`, `va_bri`, `va_bca`, `va_bni`, `va_mandiri` (echannel), `gopay`. Mengembalikan `payment_code` dan `payment_url` asli dari Midtrans (VA number, biller/billkey, QR string, deeplink). Metode `ovo`, `dana`, `credit_card`, `shopeepay` **tidak didukung** dan akan memicu error validasi.
 - `GET /money-donations/history` mengambil riwayat transaksi user dan `GET /money-donations/{id}` mengambil detail transaksi (pemilik, fundraiser campaign, atau admin).
-- `POST /webhooks/payment-gateway` menerima callback atau mock callback dengan header `X-Callback-Token`.
+- `POST /webhooks/payment-gateway` menerima callback pembayaran:
+  - **Simulated driver:** Header `X-Callback-Token` harus cocok dengan `PAYMENT_CALLBACK_TOKEN` di `.env`.
+  - **Midtrans driver:** Payload wajib menyertakan `signature_key` (SHA-512 dari `order_id` + `status_code` + `gross_amount` + `server_key`). Test notification (`transaction_code` berawalan `payment_notif_test_`) langsung mengembalikan `200 OK` tanpa pencarian database.
 
-Pada MVP, webhook dapat menggunakan payload simulasi. Callback yang valid mencatat `payment_logs`, mengubah `payment_status` menjadi `paid`, dan menambah `collected_amount` serta `donor_count` pada campaign secara atomik; transaksi gagal atau kedaluwarsa tidak menambah saldo campaign.
+Callback yang valid mencatat `payment_logs`, mengubah `payment_status` menjadi `paid` (hanya jika `transaction_status` = `settlement`/`capture` dan untuk Midtrans `fraud_status` kosong atau `accept`), dan menambah `collected_amount` serta `donor_count` pada campaign secara atomik; transaksi `expire`/`expired`/`cancel`/`deny`/`failed` tidak menambah saldo campaign.
 
 ### Donasi barang
 
@@ -146,6 +151,8 @@ Response mengembalikan `transaction_code`, `payment_code`, `payment_status: "pen
 
 ### Webhook pembayaran
 
+**Simulated Driver (header `X-Callback-Token`):**
+
 ```json
 {
   "transaction_code": "DONDU-20261113-0088",
@@ -156,6 +163,23 @@ Response mengembalikan `transaction_code`, `payment_code`, `payment_status: "pen
   "settlement_time": "2026-11-13T08:34:10Z"
 }
 ```
+
+**Midtrans Core API Driver (payload dengan `signature_key`):**
+
+```json
+{
+  "transaction_code": "DONDU-20261113-0088",
+  "transaction_id": "MID-123456789",
+  "transaction_status": "settlement",
+  "gross_amount": "150000.00",
+  "payment_type": "qris",
+  "fraud_status": "accept",
+  "settlement_time": "2026-11-13T08:34:10Z",
+  "signature_key": "sha512_hash_of_orderid_status_amount_serverkey"
+}
+```
+
+> Catatan: Untuk Midtrans, field `transaction_id` di-map ke `gateway_reference` secara internal. `payment_type` Midtrans (`qris`, `bank_transfer`, `echannel`, `gopay`) dinormalisasi ke enum internal (`qris`, `va_bca`, `va_mandiri`, `gopay`).
 
 ### Campaign dengan kebutuhan barang
 

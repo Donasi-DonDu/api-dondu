@@ -4,6 +4,11 @@ Base URL: `/api`
 
 Gunakan `Authorization: Bearer {token}` pada endpoint bertanda **Auth**. Endpoint **Admin** juga membutuhkan role `admin`. Seluruh response mengikuti envelope `{ "meta", "data", "success" }` (jika ada paginasi, `meta.pagination` memuat `current_page`, `per_page`, `total`, `last_page`; untuk error `422`, `meta.errors` memuat detail validasi).
 
+**Payment Gateway:** Konfigurasi via `.env`:
+- `PAYMENT_GATEWAY_DRIVER=simulated` (default MVP) atau `midtrans`
+- Midtrans: `MIDTRANS_IS_PRODUCTION=false`, `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`
+- Simulated: `PAYMENT_CALLBACK_TOKEN` untuk verifikasi webhook
+
 ## Auth
 
 | Method | Endpoint | Akses |
@@ -96,14 +101,14 @@ Hanya untuk campaign milik user berstatus `draft`/`revision_needed` dengan `dona
 
 > Catatan: rute alokasi lama fundraiser (`/locations/{locationId}/allocations*`) dan `/items*` telah dihapus. Alokasi barang dibuat oleh pendonasi saat membuat donasi barang.
 
-## Donasi Uang (Mode Simulasi MVP)
+## Donasi Uang (Mode Simulasi MVP & Midtrans Core API)
 
 | Method | Endpoint | Akses & Keterangan |
 |---|---|---|
-| POST | `/money-donations` | Auth; buat transaksi donasi uang (`amount >= 10000`, `payment_method` dinormalisasi ke lowercase) |
+| POST | `/money-donations` | Auth; buat transaksi donasi uang (`amount >= 10000`, `payment_method` dinormalisasi ke lowercase). **Driver Simulated (default):** `qris`, `va_bri`, `va_bca`, `va_mandiri`, `va_bni`, `gopay`, `ovo`, `dana`, `credit_card`. **Driver Midtrans:** `qris`, `va_bri`, `va_bca`, `va_bni`, `va_mandiri`, `gopay` (tidak mendukung `ovo`, `dana`, `credit_card`, `shopeepay`). Mengembalikan `payment_code`/`payment_url` dari Midtrans (VA number, biller/billkey, QR string, deeplink). |
 | GET | `/money-donations/history` | Auth; riwayat donasi uang user (paginasi) |
 | GET | `/money-donations/{id}` | Auth; detail donasi uang (pemilik, fundraiser campaign, atau admin) |
-| POST | `/webhooks/payment-gateway` | Webhook simulasi dengan header `X-Callback-Token` (`401` jika tidak valid) |
+| POST | `/webhooks/payment-gateway` | Webhook pembayaran. **Simulated:** header `X-Callback-Token` (cocok `PAYMENT_CALLBACK_TOKEN`). **Midtrans:** payload wajib `signature_key` (SHA-512 `order_id`+`status_code`+`gross_amount`+`server_key`). Test notification (`payment_notif_test_*`) → `200 OK` langsung. `401` signature tidak valid, `404` transaksi tidak ditemukan, `422` nominal mismatch. |
 
 ## Donasi Barang (Pendonasi & Fundraiser)
 
@@ -306,3 +311,28 @@ Response `data`: `id`, `name`, `email`, `role`, `is_fundraiser`, dan `token`.
 `POST /admin/campaigns/{id}/approve`, `/reject`, dan `/revision` menerima `{ "admin_notes": "Catatan review campaign" }`.
 
 `POST /admin/fundraiser-verifications/{id}/approve`, `/reject`, dan `/revision` menerima `{ "admin_notes": "Catatan pemeriksaan" }`.
+
+### Konfigurasi Payment Gateway
+
+| Variabel `.env` | Deskripsi |
+|---|---|
+| `PAYMENT_GATEWAY_DRIVER` | `simulated` (default) atau `midtrans` |
+| `MIDTRANS_IS_PRODUCTION` | `true` untuk production, `false` untuk sandbox |
+| `MIDTRANS_SERVER_KEY` | Server Key dari Midtrans Dashboard |
+| `MIDTRANS_CLIENT_KEY` | Client Key dari Midtrans Dashboard |
+| `PAYMENT_CALLBACK_TOKEN` | Token rahasia untuk verifikasi webhook simulated driver |
+
+### Metode Pembayaran per Driver
+
+| Metode | Simulated | Midtrans Core API | Keterangan Midtrans |
+|---|---|---|---|
+| `qris` | ✓ | ✓ | QRIS unified |
+| `va_bri` | ✓ | ✓ | Bank Transfer (BRI) |
+| `va_bca` | ✓ | ✓ | Bank Transfer (BCA) |
+| `va_bni` | ✓ | ✓ | Bank Transfer (BNI) |
+| `va_mandiri` | ✓ | ✓ | eChannel (Mandiri VA) |
+| `gopay` | ✓ | ✓ | GoPay QR + deeplink |
+| `ovo` | ✓ | ✗ | Tidak didukung Midtrans Core API |
+| `dana` | ✓ | ✗ | Tidak didukung Midtrans Core API |
+| `credit_card` | ✓ | ✗ | Tidak didukung Midtrans Core API |
+| `shopeepay` | ✗ | ✗ | Tidak didukung keduanya |

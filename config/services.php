@@ -1,19 +1,18 @@
 <?php
 
+/*
+|--------------------------------------------------------------------------
+| Third Party Services
+|--------------------------------------------------------------------------
+|
+| This file is for storing the credentials for third party services such
+| as Resend, Postmark, AWS, and more. This file provides the de facto
+| location for this type of information, allowing packages to have
+| a conventional file to locate the various service credentials.
+|
+*/
+
 return [
-
-    /*
-    |--------------------------------------------------------------------------
-    | Third Party Services
-    |--------------------------------------------------------------------------
-    |
-    | This file is for storing the credentials for third party services such
-    | as Resend, Postmark, AWS, and more. This file provides the de facto
-    | location for this type of information, allowing packages to have
-    | a conventional file to locate the various service credentials.
-    |
-    */
-
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],
@@ -47,9 +46,19 @@ return [
     ],
 
     'payment_gateway' => [
+        'driver' => env('PAYMENT_GATEWAY_DRIVER', 'simulated'),
         'callback_token' => env('PAYMENT_CALLBACK_TOKEN'),
     ],
 
+    'midtrans' => [
+        'is_production' => filter_var(env('MIDTRANS_IS_PRODUCTION', false), FILTER_VALIDATE_BOOLEAN),
+        'server_key' => env('MIDTRANS_SERVER_KEY'),
+        'client_key' => env('MIDTRANS_CLIENT_KEY'),
+        'signature_key' => env('MIDTRANS_SIGNATURE_KEY') ?: env('MIDTRANS_SERVER_KEY'),
+        'api_url' => filter_var(env('MIDTRANS_IS_PRODUCTION', false), FILTER_VALIDATE_BOOLEAN)
+            ? 'https://api.midtrans.com'
+            : 'https://api.sandbox.midtrans.com',
+    ],
     'identity_verification' => [
         'ocr_url' => env('IDENTITY_OCR_URL'),
         'face_url' => env('IDENTITY_FACE_URL'),

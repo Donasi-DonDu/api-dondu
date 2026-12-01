@@ -104,7 +104,7 @@ class MoneyDonationService
     public function handleWebhook(array $payload): array
     {
         return $this->transactionManager->run(function () use ($payload): array {
-            $donation = $this->moneyDonationRepo->findByTransactionCodeForUpdate($payload['transaction_code']);
+            $donation = $this->moneyDonationRepo->findByTransactionCodeForUpdate((string) $payload['transaction_code']);
 
             if (! $donation) {
                 throw new NotFoundHttpException(trans('money_donation.not_found'));
@@ -119,7 +119,11 @@ class MoneyDonationService
                 'received_at' => now(),
             ]);
 
-            if (round((float) $payload['gross_amount'], 2) !== round((float) $donation->amount, 2)) {
+            // Validasi nominal menggunakan perbandingan sen (integer)
+            $grossAmountCents = (int) round((float) $payload['gross_amount'] * 100);
+            $donationAmountCents = (int) round((float) $donation->amount * 100);
+
+            if ($grossAmountCents !== $donationAmountCents) {
                 throw ValidationException::withMessages([
                     'gross_amount' => [trans('money_donation.gross_amount_mismatch')],
                 ]);
@@ -136,18 +140,22 @@ class MoneyDonationService
             $webhookStatus = $payload['transaction_status'];
 
             if (in_array($webhookStatus, ['settlement', 'capture'], true)) {
-                $paidAt = isset($payload['settlement_time'])
-                    ? Carbon::parse($payload['settlement_time'])
-                    : now();
+                // Untuk Midtrans, pastikan hanya dianggap paid bila fraud_status kosong atau 'accept'
+                $fraudStatus = $payload['fraud_status'] ?? '';
 
-                $donation = $this->moneyDonationRepo->update($donation, [
-                    'payment_status' => MoneyDonationStatus::Paid->value,
-                    'paid_at' => $paidAt,
-                ]);
+                if (empty($fraudStatus) || $fraudStatus === 'accept') {
+                    $paidAt = isset($payload['settlement_time'])
+                        ? Carbon::parse($payload['settlement_time'])
+                        : now();
 
-                $campaign = $this->moneyDonationRepo->lockCampaignForUpdate($donation->campaign_id);
-                if ($campaign) {
-                    $this->moneyDonationRepo->incrementCampaignCollectedAndDonorCount($campaign, $donation->amount);
+                    $donation = $this->moneyDonationRepo->update($donation, [
+                        'payment_status' => MoneyDonationStatus::Paid->value,
+                        'paid_at' => $paidAt,
+                    ]);
+                    $campaign = $this->moneyDonationRepo->lockCampaignForUpdate($donation->campaign_id);
+                    if ($campaign) {
+                        $this->moneyDonationRepo->incrementCampaignCollectedAndDonorCount($campaign, $donation->amount);
+                    }
                 }
             } elseif (
                 in_array($webhookStatus, ['expire', 'expired'], true)
@@ -157,7 +165,7 @@ class MoneyDonationService
                     'payment_status' => MoneyDonationStatus::Expired->value,
                 ]);
             } elseif (
-                in_array($webhookStatus, ['cancel', 'deny', 'failed'], true)
+                in_array($webhookStatus, ['cancel', 'deny', 'failed', 'failure'], true)
                 && $donation->payment_status === MoneyDonationStatus::Pending->value
             ) {
                 $donation = $this->moneyDonationRepo->update($donation, [
