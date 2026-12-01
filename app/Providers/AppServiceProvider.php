@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Contracts\FaceVerificationInterface;
 use App\Contracts\FileStorageInterface;
+use App\Contracts\IdentityOcrInterface;
 use App\Contracts\PaymentGatewayInterface;
 use App\Contracts\TransactionManagerInterface;
 use App\Repositories\Contracts\AdminDashboardInterface;
@@ -53,6 +55,8 @@ use App\Repositories\Eloquents\SettingEloquent;
 use App\Repositories\Eloquents\UsageReportEloquent;
 use App\Repositories\Eloquents\UserEloquent;
 use App\Repositories\Eloquents\WithdrawalEloquent;
+use App\Support\HttpFaceVerification;
+use App\Support\HttpIdentityOcr;
 use App\Support\LaravelFileStorage;
 use App\Support\LaravelTransactionManager;
 use App\Support\SimulatedPaymentGateway;
@@ -91,6 +95,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(SettingInterface::class, SettingEloquent::class);
         $this->app->bind(TransactionManagerInterface::class, LaravelTransactionManager::class);
         $this->app->bind(FileStorageInterface::class, LaravelFileStorage::class);
+        $this->app->bind(IdentityOcrInterface::class, HttpIdentityOcr::class);
+        $this->app->bind(FaceVerificationInterface::class, HttpFaceVerification::class);
         $this->app->bind(PaymentGatewayInterface::class, SimulatedPaymentGateway::class);
     }
 

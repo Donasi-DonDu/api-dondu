@@ -23,7 +23,7 @@ jobs:
           passphrase: ${{ secrets.CPANEL_SSH_PASSPHRASE }}
           port: ${{ secrets.CPANEL_PORT }}
           source: "app,bootstrap,config,database,lang,resources,public,routes,artisan,composer.json,composer.lock"
-          target: "/home/u1neveak/api-dondu"
+          target: "/home/u1neveak/public_html/api-dondu"
           overwrite: true
 
       - name: Run Laravel deployment commands
@@ -36,7 +36,7 @@ jobs:
           port: ${{ secrets.CPANEL_PORT }}
           script: |
             set -e
-            cd /home/u1neveak/api-dondu
+            cd /home/u1neveak/public_html/api-dondu
             composer install --no-dev --no-scripts --optimize-autoloader
             php artisan migrate --force
             php artisan optimize:clear
