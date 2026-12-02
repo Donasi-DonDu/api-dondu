@@ -2,12 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Contracts\PaymentGatewayInterface;
 use App\Enums\DonationType;
 use App\Enums\MoneyDonationStatus;
 use App\Models\Campaign;
 use App\Models\User;
 use App\Support\MidtransPaymentGateway;
+use App\Support\SimulatedPaymentGateway;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request as HttpClientRequest;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
@@ -97,29 +100,36 @@ class MidtransIntegrationTest extends TestCase
         return match (strtolower($paymentMethod)) {
             'qris' => array_merge($base, [
                 'payment_type' => 'qris',
-                'payment_code' => 'qr_string_123',
-                'payment_url' => 'https://app.sandbox.midtrans.com/payment/qris/trx-123',
+                'qr_string' => '00020101021226680016ID.CO.GOPAY.WWW01189360091800215849500210G4896885920303UMI',
+                'actions' => [
+                    ['name' => 'generate-qr-code', 'method' => 'GET', 'url' => 'https://api.sandbox.midtrans.com/v2/qris/trx-123/qr-code'],
+                ],
                 'expiry_time' => '2024-01-02 12:00:00 +0700',
             ]),
-            'va_bri' => array_merge($base, [
+            'briva', 'va_bri' => array_merge($base, [
                 'payment_type' => 'bank_transfer',
                 'va_numbers' => [['bank' => 'bri', 'va_number' => '8808123456789012']],
                 'expiry_time' => '2024-01-02 12:00:00 +0700',
             ]),
-            'va_bca' => array_merge($base, [
+            'bcava', 'va_bca' => array_merge($base, [
                 'payment_type' => 'bank_transfer',
                 'va_numbers' => [['bank' => 'bca', 'va_number' => '8808123456789013']],
                 'expiry_time' => '2024-01-02 12:00:00 +0700',
             ]),
-            'va_bni' => array_merge($base, [
+            'bniva', 'va_bni' => array_merge($base, [
                 'payment_type' => 'bank_transfer',
                 'va_numbers' => [['bank' => 'bni', 'va_number' => '8808123456789014']],
                 'expiry_time' => '2024-01-02 12:00:00 +0700',
             ]),
-            'va_mandiri' => array_merge($base, [
+            'mandiriva', 'va_mandiri' => array_merge($base, [
                 'payment_type' => 'echannel',
-                'bill_info1' => 'Donasi DonDu',
-                'bill_info2' => 'DONDU-20240101-000005',
+                'biller_code' => '70012',
+                'bill_key' => '990012345678',
+                'expiry_time' => '2024-01-02 12:00:00 +0700',
+            ]),
+            'permatava', 'va_permata' => array_merge($base, [
+                'payment_type' => 'bank_transfer',
+                'permata_va_number' => '8572123456789015',
                 'expiry_time' => '2024-01-02 12:00:00 +0700',
             ]),
             'gopay' => array_merge($base, [
@@ -147,8 +157,17 @@ class MidtransIntegrationTest extends TestCase
     }
 
     // =============================================================================
-    // MidtransPaymentGateway Tests
+    // Container & MidtransPaymentGateway Tests
     // =============================================================================
+
+    public function test_container_resolves_gateway_according_to_configured_driver(): void
+    {
+        Config::set('services.payment_gateway.driver', 'midtrans');
+        $this->assertInstanceOf(MidtransPaymentGateway::class, app(PaymentGatewayInterface::class));
+
+        Config::set('services.payment_gateway.driver', 'simulated');
+        $this->assertInstanceOf(SimulatedPaymentGateway::class, app(PaymentGatewayInterface::class));
+    }
 
     public function test_midtrans_payment_gateway_qris_returns_payment_url_and_qr_string(): void
     {
@@ -160,8 +179,10 @@ class MidtransIntegrationTest extends TestCase
                 'order_id' => 'DONDU-20240101-000001',
                 'gross_amount' => '150000.00',
                 'payment_type' => 'qris',
-                'payment_code' => 'qr_string_123',
-                'payment_url' => 'https://app.sandbox.midtrans.com/payment/qris/trx-123',
+                'qr_string' => 'qr_string_123',
+                'actions' => [
+                    ['name' => 'generate-qr-code', 'method' => 'GET', 'url' => 'https://api.sandbox.midtrans.com/v2/qris/trx-123/qr-code'],
+                ],
                 'expiry_time' => '2024-01-02 12:00:00 +0700',
             ], 201),
         ]);
@@ -169,12 +190,16 @@ class MidtransIntegrationTest extends TestCase
         $gateway = app(MidtransPaymentGateway::class);
         $result = $gateway->createTransaction('DONDU-20240101-000001', 150000, 'qris');
 
-        $this->assertEquals('qr_string_123', $result['payment_code']);
-        $this->assertEquals('https://app.sandbox.midtrans.com/payment/qris/trx-123', $result['payment_url']);
+        $this->assertSame('qr_string_123', $result['payment_code']);
+        $this->assertSame('https://api.sandbox.midtrans.com/v2/qris/trx-123/qr-code', $result['payment_url']);
         $this->assertNotNull($result['expired_at']);
+
+        Http::assertSent(fn (HttpClientRequest $request): bool => $request['payment_type'] === 'qris'
+            && ($request['qris']['acquirer'] ?? null) === 'gopay'
+            && ! isset($request['customer_details']));
     }
 
-    public function test_midtrans_payment_gateway_va_bri_returns_va_number(): void
+    public function test_midtrans_payment_gateway_briva_sends_bank_code_and_returns_va_number(): void
     {
         Http::fake([
             'api.sandbox.midtrans.com/v2/charge' => Http::response([
@@ -192,13 +217,16 @@ class MidtransIntegrationTest extends TestCase
         ]);
 
         $gateway = app(MidtransPaymentGateway::class);
-        $result = $gateway->createTransaction('DONDU-20240101-000002', 150000, 'va_bri');
+        $result = $gateway->createTransaction('DONDU-20240101-000002', 150000, 'briva');
 
-        $this->assertEquals('8808123456789012', $result['payment_code']);
-        $this->assertEquals('', $result['payment_url']);
+        $this->assertSame('8808123456789012', $result['payment_code']);
+        $this->assertSame('', $result['payment_url']);
+
+        Http::assertSent(fn (HttpClientRequest $request): bool => $request['payment_type'] === 'bank_transfer'
+            && ($request['bank_transfer']['bank'] ?? null) === 'bri');
     }
 
-    public function test_midtrans_payment_gateway_va_bca_returns_va_number(): void
+    public function test_midtrans_payment_gateway_bcava_sends_bank_code_and_returns_va_number(): void
     {
         Http::fake([
             'api.sandbox.midtrans.com/v2/charge' => Http::response([
@@ -216,12 +244,15 @@ class MidtransIntegrationTest extends TestCase
         ]);
 
         $gateway = app(MidtransPaymentGateway::class);
-        $result = $gateway->createTransaction('DONDU-20240101-000003', 150000, 'va_bca');
+        $result = $gateway->createTransaction('DONDU-20240101-000003', 150000, 'bcava');
 
-        $this->assertEquals('8808123456789013', $result['payment_code']);
+        $this->assertSame('8808123456789013', $result['payment_code']);
+
+        Http::assertSent(fn (HttpClientRequest $request): bool => $request['payment_type'] === 'bank_transfer'
+            && ($request['bank_transfer']['bank'] ?? null) === 'bca');
     }
 
-    public function test_midtrans_payment_gateway_va_bni_returns_va_number(): void
+    public function test_midtrans_payment_gateway_bniva_sends_bank_code_and_returns_va_number(): void
     {
         Http::fake([
             'api.sandbox.midtrans.com/v2/charge' => Http::response([
@@ -239,31 +270,63 @@ class MidtransIntegrationTest extends TestCase
         ]);
 
         $gateway = app(MidtransPaymentGateway::class);
-        $result = $gateway->createTransaction('DONDU-20240101-000004', 150000, 'va_bni');
+        $result = $gateway->createTransaction('DONDU-20240101-000004', 150000, 'bniva');
 
-        $this->assertEquals('8808123456789014', $result['payment_code']);
+        $this->assertSame('8808123456789014', $result['payment_code']);
+
+        Http::assertSent(fn (HttpClientRequest $request): bool => $request['payment_type'] === 'bank_transfer'
+            && ($request['bank_transfer']['bank'] ?? null) === 'bni');
     }
 
-    public function test_midtrans_payment_gateway_va_mandiri_returns_biller_and_billkey(): void
+    public function test_midtrans_payment_gateway_permatava_returns_permata_va_number(): void
     {
         Http::fake([
             'api.sandbox.midtrans.com/v2/charge' => Http::response([
                 'status_code' => '201',
-                'status_message' => 'Success, eChannel transaction is created',
-                'transaction_id' => 'trx-mandiri',
-                'order_id' => 'DONDU-20240101-000005',
+                'status_message' => 'Success, PERMATA VA transaction is successful',
+                'transaction_id' => 'trx-permata',
+                'order_id' => 'DONDU-20240101-000009',
                 'gross_amount' => '150000.00',
-                'payment_type' => 'echannel',
-                'bill_info1' => 'Donasi DonDu',
-                'bill_info2' => 'DONDU-20240101-000005',
+                'payment_type' => 'bank_transfer',
+                'permata_va_number' => '8572123456789015',
                 'expiry_time' => '2024-01-02 12:00:00 +0700',
             ], 201),
         ]);
 
         $gateway = app(MidtransPaymentGateway::class);
-        $result = $gateway->createTransaction('DONDU-20240101-000005', 150000, 'va_mandiri');
+        $result = $gateway->createTransaction('DONDU-20240101-000009', 150000, 'permatava');
 
-        $this->assertEquals('Donasi DonDu DONDU-20240101-000005', $result['payment_code']);
+        $this->assertSame('8572123456789015', $result['payment_code']);
+        $this->assertSame('', $result['payment_url']);
+
+        Http::assertSent(fn (HttpClientRequest $request): bool => $request['payment_type'] === 'bank_transfer'
+            && ($request['bank_transfer']['bank'] ?? null) === 'permata');
+    }
+
+    public function test_midtrans_payment_gateway_mandiriva_sends_echannel_and_returns_biller_and_billkey(): void
+    {
+        Http::fake([
+            'api.sandbox.midtrans.com/v2/charge' => Http::response([
+                'status_code' => '201',
+                'status_message' => 'Success, Mandiri Bill transaction is created',
+                'transaction_id' => 'trx-mandiri',
+                'order_id' => 'DONDU-20240101-000005',
+                'gross_amount' => '150000.00',
+                'payment_type' => 'echannel',
+                'biller_code' => '70012',
+                'bill_key' => '990012345678',
+                'expiry_time' => '2024-01-02 12:00:00 +0700',
+            ], 201),
+        ]);
+
+        $gateway = app(MidtransPaymentGateway::class);
+        $result = $gateway->createTransaction('DONDU-20240101-000005', 150000, 'mandiriva');
+
+        $this->assertSame('70012 990012345678', $result['payment_code']);
+
+        Http::assertSent(fn (HttpClientRequest $request): bool => $request['payment_type'] === 'echannel'
+            && ($request['echannel']['bill_info1'] ?? null) === 'Donasi'
+            && ($request['echannel']['bill_info2'] ?? null) === 'DONDU-20240101-000005');
     }
 
     public function test_midtrans_payment_gateway_gopay_returns_qr_and_deeplink(): void
@@ -287,11 +350,11 @@ class MidtransIntegrationTest extends TestCase
         $gateway = app(MidtransPaymentGateway::class);
         $result = $gateway->createTransaction('DONDU-20240101-000006', 150000, 'gopay');
 
-        $this->assertEquals('https://app.sandbox.midtrans.com/gopay/qr/trx-gopay', $result['payment_code']);
-        $this->assertEquals('https://app.sandbox.midtrans.com/gopay/deeplink/trx-gopay', $result['payment_url']);
+        $this->assertSame('https://app.sandbox.midtrans.com/gopay/qr/trx-gopay', $result['payment_code']);
+        $this->assertSame('https://app.sandbox.midtrans.com/gopay/deeplink/trx-gopay', $result['payment_url']);
     }
 
-    public function test_midtrans_payment_gateway_rejects_unsupported_methods(): void
+    public function test_midtrans_payment_gateway_rejects_unsupported_methods_and_endpoint_returns_422(): void
     {
         $gateway = app(MidtransPaymentGateway::class);
 
@@ -299,25 +362,65 @@ class MidtransIntegrationTest extends TestCase
             try {
                 $gateway->createTransaction('DONDU-20240101-000007', 150000, $method);
                 $this->fail("Expected ValidationException for unsupported method: {$method}");
-            } catch (ValidationException) {
-                $this->addToAssertionCount(1);
+            } catch (ValidationException $e) {
+                $this->assertArrayHasKey('payment_method', $e->errors());
             }
         }
+
+        [$fundraiser, $donor, $campaign] = $this->createTestData();
+        Sanctum::actingAs($donor);
+
+        $this->postJson('/api/money-donations', [
+            'campaign_id' => $campaign->id,
+            'amount' => 150000,
+            'payment_method' => 'ovo',
+        ])->assertUnprocessable()
+            ->assertJsonStructure(['meta' => ['errors' => ['payment_method']]]);
     }
 
-    public function test_midtrans_payment_gateway_handles_api_error(): void
+    public function test_money_donation_endpoint_normalizes_legacy_va_aliases_to_familiar_codes(): void
+    {
+        [$fundraiser, $donor, $campaign] = $this->createTestData();
+        Sanctum::actingAs($donor);
+
+        Http::fake([
+            'api.sandbox.midtrans.com/v2/charge' => Http::response($this->getMockMidtransResponse('briva'), 201),
+        ]);
+
+        $this->postJson('/api/money-donations', [
+            'campaign_id' => $campaign->id,
+            'amount' => 100000,
+            'payment_method' => 'va_bri',
+        ])->assertCreated()
+            ->assertJsonPath('data.payment_method', 'briva')
+            ->assertJsonPath('data.payment_code', '8808123456789012');
+    }
+
+    public function test_midtrans_payment_gateway_handles_http_and_payload_status_code_errors(): void
     {
         Http::fake([
-            'api.sandbox.midtrans.com/v2/charge' => Http::response([
-                'status_code' => '400',
-                'status_message' => 'Invalid server key',
-            ], 400),
+            'api.sandbox.midtrans.com/v2/charge' => Http::sequence()
+                ->push([
+                    'status_code' => '400',
+                    'status_message' => 'Invalid server key',
+                ], 400)
+                ->push([
+                    'status_code' => '401',
+                    'status_message' => 'Access denied due to unauthorized transaction, please check client or server key',
+                ], 200),
         ]);
 
         $gateway = app(MidtransPaymentGateway::class);
 
-        $this->expectException(\Exception::class);
-        $gateway->createTransaction('DONDU-20240101-000007', 150000, 'qris');
+        try {
+            $gateway->createTransaction('DONDU-20240101-000007', 150000, 'qris');
+            $this->fail('Expected exception on HTTP 400');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString('Invalid server key', $e->getMessage());
+        }
+
+        $this->expectException(\RuntimeException::class);
+        $gateway->createTransaction('DONDU-20240101-000008', 150000, 'briva');
     }
 
     // =============================================================================
@@ -432,7 +535,7 @@ class MidtransIntegrationTest extends TestCase
         Config::set('services.midtrans.signature_key', self::MIDTRANS_SIGNATURE_KEY);
 
         [$fundraiser, $donor, $campaign] = $this->createTestData();
-        $donation = $this->createDonation($donor, $campaign, 150000, 'va_bri');
+        $donation = $this->createDonation($donor, $campaign, 150000, 'briva');
 
         // When MIDTRANS_SIGNATURE_KEY differs from MIDTRANS_SERVER_KEY, signing with MIDTRANS_SERVER_KEY is rejected
         $this->postJson('/api/webhooks/payment-gateway', [
@@ -474,7 +577,7 @@ class MidtransIntegrationTest extends TestCase
         $this->assertDatabaseHas('payment_logs', [
             'money_donation_id' => $donation['id'],
             'external_reference' => 'MID-BRI-SETTLEMENT-1',
-            'payment_channel' => 'va_bri',
+            'payment_channel' => 'briva',
             'webhook_status' => 'settlement',
         ]);
     }
@@ -660,7 +763,7 @@ class MidtransIntegrationTest extends TestCase
     public function test_webhook_midtrans_cancel_marks_failed(): void
     {
         [$fundraiser, $donor, $campaign] = $this->createTestData();
-        $donation = $this->createDonation($donor, $campaign, 75000, 'va_bni');
+        $donation = $this->createDonation($donor, $campaign, 75000, 'bniva');
 
         $payload = [
             'order_id' => $donation['transaction_code'],
@@ -684,7 +787,7 @@ class MidtransIntegrationTest extends TestCase
     public function test_webhook_midtrans_deny_marks_failed(): void
     {
         [$fundraiser, $donor, $campaign] = $this->createTestData();
-        $donation = $this->createDonation($donor, $campaign, 75000, 'va_mandiri');
+        $donation = $this->createDonation($donor, $campaign, 75000, 'mandiriva');
 
         $payload = [
             'order_id' => $donation['transaction_code'],
@@ -708,7 +811,7 @@ class MidtransIntegrationTest extends TestCase
     public function test_webhook_midtrans_failure_marks_failed(): void
     {
         [$fundraiser, $donor, $campaign] = $this->createTestData();
-        $donation = $this->createDonation($donor, $campaign, 75000, 'va_bca');
+        $donation = $this->createDonation($donor, $campaign, 75000, 'bcava');
 
         $payload = [
             'order_id' => $donation['transaction_code'],

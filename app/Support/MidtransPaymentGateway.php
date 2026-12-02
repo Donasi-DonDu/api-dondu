@@ -3,87 +3,173 @@
 namespace App\Support;
 
 use App\Contracts\PaymentGatewayInterface;
+use App\Enums\PaymentMethod;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 
 class MidtransPaymentGateway implements PaymentGatewayInterface
 {
+    /**
+     * @return array{payment_code: string, payment_url: string, expired_at: Carbon}
+     */
     public function createTransaction(string $transactionCode, float $amount, string $paymentMethod): array
     {
+        $method = $this->resolveSupportedMethod($paymentMethod);
+        $paymentType = (string) $method->midtransPaymentType();
+
         $config = config('services.midtrans');
-        $apiUrl = $config['api_url'] ?? 'https://api.sandbox.midtrans.com';
-        $serverKey = $config['server_key'] ?? '';
+        $apiUrl = rtrim((string) ($config['api_url'] ?? 'https://api.sandbox.midtrans.com'), '/');
+        $serverKey = (string) ($config['server_key'] ?? '');
+        $grossAmount = (int) round($amount);
 
-        $grossAmount = (int) round((float) $amount);
-
-        $paymentType = $this->mapPaymentMethod($paymentMethod);
+        $payload = $this->buildChargePayload($method, $paymentType, $transactionCode, $grossAmount);
 
         $response = Http::withBasicAuth($serverKey, '')
             ->acceptJson()
+            ->connectTimeout(5)
             ->timeout(15)
-            ->post("{$apiUrl}/v2/charge", [
-                'transaction_details' => [
-                    'order_id' => $transactionCode,
-                    'gross_amount' => $grossAmount,
-                ],
-                'customer_details' => [
-                    'first_name' => '',
-                    'email' => '',
-                ],
-                'custom_expiry' => [
-                    'expiry_duration' => 24,
-                    'unit' => 'hour',
-                ],
-                'payment_type' => $paymentType,
-            ]);
-
-        if ($response->failed() || $response->status() >= 400) {
-            throw new \Exception('Midtrans Core API error', 0);
-        }
+            ->post("{$apiUrl}/v2/charge", $payload);
 
         $data = $response->json();
+        $midtransStatusCode = is_array($data) && isset($data['status_code'])
+            ? (int) $data['status_code']
+            : 0;
 
-        $paymentCode = '';
-        $paymentUrl = '';
-        $expiredAt = now()->addHours(24);
+        if ($response->failed() || ! is_array($data) || $midtransStatusCode >= 400) {
+            $statusMessage = is_array($data)
+                ? (string) ($data['status_message'] ?? 'Unknown Midtrans error')
+                : 'Invalid Midtrans response';
 
-        if (isset($data['payment_code'])) {
-            $paymentCode = $data['payment_code'];
-        }
-        if (isset($data['payment_url'])) {
-            $paymentUrl = $data['payment_url'];
-        }
-        if (isset($data['expiry_time'])) {
-            $expiredAt = Carbon::parse($data['expiry_time']);
-        }
+            Log::warning('Midtrans Core API charge failed.', [
+                'order_id' => $transactionCode,
+                'payment_method' => $method->value,
+                'http_status' => $response->status(),
+                'midtrans_status_code' => is_array($data) ? ($data['status_code'] ?? null) : null,
+                'status_message' => $statusMessage,
+                'validation_messages' => is_array($data) ? ($data['validation_messages'] ?? null) : null,
+            ]);
 
-        // Parse bank_transfer VA numbers
-        if ($paymentType === 'bank_transfer' && isset($data['va_numbers']) && is_array($data['va_numbers'])) {
-            foreach ($data['va_numbers'] as $va) {
-                if (isset($va['va_number'])) {
-                    $paymentCode = $va['va_number'];
-                    break;
-                }
-            }
+            throw new RuntimeException("Midtrans Core API error: {$statusMessage}");
         }
 
-        // Parse echannel (Mandiri VA) bill info
-        if ($paymentType === 'echannel' && isset($data['bill_info1'], $data['bill_info2'])) {
-            $paymentCode = $data['bill_info1'].' '.$data['bill_info2'];
+        return $this->parseChargeResponse($paymentType, $data);
+    }
+
+    private function resolveSupportedMethod(string $paymentMethod): PaymentMethod
+    {
+        $normalized = PaymentMethod::normalize($paymentMethod);
+        $method = PaymentMethod::tryFrom($normalized);
+
+        if ($method === null || ! $method->isSupportedByMidtransCore()) {
+            throw ValidationException::withMessages([
+                'payment_method' => [
+                    trans('money_donation.midtrans_method_unsupported', ['method' => $paymentMethod]),
+                ],
+            ]);
         }
 
-        // Parse gopay actions
-        if ($paymentType === 'gopay' && isset($data['actions']) && is_array($data['actions'])) {
-            foreach ($data['actions'] as $action) {
-                if (isset($action['name'], $action['url'])) {
-                    if ($action['name'] === 'generate-qr-code') {
-                        $paymentCode = $action['url'];
-                    } elseif ($action['name'] === 'deeplink-redirect') {
-                        $paymentUrl = $action['url'];
+        return $method;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function buildChargePayload(
+        PaymentMethod $method,
+        string $paymentType,
+        string $transactionCode,
+        int $grossAmount,
+    ): array {
+        $payload = [
+            'payment_type' => $paymentType,
+            'transaction_details' => [
+                'order_id' => $transactionCode,
+                'gross_amount' => $grossAmount,
+            ],
+            'custom_expiry' => [
+                'expiry_duration' => 24,
+                'unit' => 'hour',
+            ],
+        ];
+
+        $bankCode = $method->midtransBankCode();
+        if ($paymentType === 'bank_transfer' && $bankCode !== null) {
+            $payload['bank_transfer'] = [
+                'bank' => $bankCode,
+            ];
+        } elseif ($paymentType === 'echannel') {
+            $payload['echannel'] = [
+                'bill_info1' => 'Donasi',
+                'bill_info2' => mb_substr($transactionCode, 0, 30),
+            ];
+        } elseif ($paymentType === 'qris') {
+            $payload['qris'] = [
+                'acquirer' => 'gopay',
+            ];
+        }
+
+        return $payload;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{payment_code: string, payment_url: string, expired_at: Carbon}
+     */
+    private function parseChargeResponse(string $paymentType, array $data): array
+    {
+        $paymentCode = isset($data['payment_code']) && is_string($data['payment_code'])
+            ? $data['payment_code']
+            : '';
+        $paymentUrl = isset($data['payment_url']) && is_string($data['payment_url'])
+            ? $data['payment_url']
+            : '';
+        $expiredAt = isset($data['expiry_time']) && is_string($data['expiry_time'])
+            ? Carbon::parse($data['expiry_time'])
+            : now()->addHours(24);
+
+        if ($paymentType === 'bank_transfer') {
+            if (isset($data['va_numbers']) && is_array($data['va_numbers'])) {
+                foreach ($data['va_numbers'] as $va) {
+                    if (is_array($va) && isset($va['va_number']) && is_string($va['va_number'])) {
+                        $paymentCode = $va['va_number'];
+                        break;
                     }
                 }
+            } elseif (isset($data['permata_va_number']) && is_string($data['permata_va_number'])) {
+                $paymentCode = $data['permata_va_number'];
+            }
+        } elseif ($paymentType === 'echannel') {
+            $billerCode = $data['biller_code'] ?? $data['company_code'] ?? null;
+            if (is_string($billerCode) && isset($data['bill_key']) && is_string($data['bill_key'])) {
+                $paymentCode = "{$billerCode} {$data['bill_key']}";
+            } elseif (isset($data['bill_info1'], $data['bill_info2']) && is_string($data['bill_info1']) && is_string($data['bill_info2'])) {
+                $paymentCode = "{$data['bill_info1']} {$data['bill_info2']}";
+            }
+        } elseif ($paymentType === 'qris') {
+            $qrCodeUrl = $this->extractActionUrl($data, 'generate-qr-code');
+            if ($paymentUrl === '' && $qrCodeUrl !== '') {
+                $paymentUrl = $qrCodeUrl;
+            }
+
+            if ($paymentCode === '' && isset($data['qr_string']) && is_string($data['qr_string']) && $data['qr_string'] !== '') {
+                $paymentCode = mb_strlen($data['qr_string']) <= 255
+                    ? $data['qr_string']
+                    : ($qrCodeUrl !== '' ? $qrCodeUrl : (string) ($data['transaction_id'] ?? ''));
+            } elseif ($paymentCode === '' && $qrCodeUrl !== '') {
+                $paymentCode = $qrCodeUrl;
+            }
+        } elseif ($paymentType === 'gopay') {
+            $qrCodeUrl = $this->extractActionUrl($data, 'generate-qr-code');
+            $deeplinkUrl = $this->extractActionUrl($data, 'deeplink-redirect');
+
+            if ($qrCodeUrl !== '') {
+                $paymentCode = $qrCodeUrl;
+            }
+            if ($deeplinkUrl !== '') {
+                $paymentUrl = $deeplinkUrl;
             }
         }
 
@@ -94,35 +180,26 @@ class MidtransPaymentGateway implements PaymentGatewayInterface
         ];
     }
 
-    protected function mapPaymentMethod(string $paymentMethod): string
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function extractActionUrl(array $data, string $actionName): string
     {
-        $method = strtolower($paymentMethod);
-
-        switch ($method) {
-            case 'qris':
-                return 'qris';
-            case 'va_bri':
-                return 'bank_transfer';
-            case 'va_bca':
-                return 'bank_transfer';
-            case 'va_bni':
-                return 'bank_transfer';
-            case 'va_mandiri':
-                return 'echannel';
-            case 'gopay':
-                return 'gopay';
-            case 'ovo':
-            case 'dana':
-            case 'credit_card':
-            default:
-                throw new ValidationException(
-                    validator: Validator::make(
-                        [],
-                        [
-                            'payment_method' => ["Metode pembayaran '{$paymentMethod}' belum didukung pada Midtrans Core API. Gunakan QRIS, VA BRI/BCA/BNI/Mandiri, atau GoPay."],
-                        ]
-                    )
-                );
+        if (! isset($data['actions']) || ! is_array($data['actions'])) {
+            return '';
         }
+
+        foreach ($data['actions'] as $action) {
+            if (
+                is_array($action)
+                && ($action['name'] ?? null) === $actionName
+                && isset($action['url'])
+                && is_string($action['url'])
+            ) {
+                return $action['url'];
+            }
+        }
+
+        return '';
     }
 }

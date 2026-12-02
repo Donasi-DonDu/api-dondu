@@ -96,8 +96,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(SettingInterface::class, SettingEloquent::class);
         $this->app->bind(TransactionManagerInterface::class, LaravelTransactionManager::class);
         $this->app->bind(FileStorageInterface::class, LaravelFileStorage::class);
-        $this->app->bind(PaymentGatewayInterface::class, function ($app) {
-            $driver = $app->config->get('services.payment_gateway.driver');
+        $this->app->bind(PaymentGatewayInterface::class, function ($app): PaymentGatewayInterface {
+            $driver = $app['config']->get('services.payment_gateway.driver');
 
             return $driver === 'midtrans'
                 ? new MidtransPaymentGateway
@@ -105,7 +105,6 @@ class AppServiceProvider extends ServiceProvider
         });
         $this->app->bind(IdentityOcrInterface::class, HttpIdentityOcr::class);
         $this->app->bind(FaceVerificationInterface::class, HttpFaceVerification::class);
-        $this->app->bind(PaymentGatewayInterface::class, SimulatedPaymentGateway::class);
     }
 
     /**

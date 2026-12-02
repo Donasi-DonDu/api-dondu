@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\PaymentMethod;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -44,32 +45,34 @@ class PaymentWebhookRequest extends FormRequest
      */
     private function normalizeMidtransPaymentType(array $body): ?string
     {
-        $method = strtolower((string) $body['payment_type']);
+        $method = mb_strtolower((string) $body['payment_type']);
 
         if ($method === 'bank_transfer') {
             $rawBank = data_get($body['va_numbers'] ?? null, '0.bank');
             if (is_string($rawBank) && $rawBank !== '') {
                 $bankMap = [
-                    'bri' => 'va_bri',
-                    'bca' => 'va_bca',
-                    'bni' => 'va_bni',
+                    'bri' => PaymentMethod::BriVa->value,
+                    'bca' => PaymentMethod::BcaVa->value,
+                    'bni' => PaymentMethod::BniVa->value,
+                    'permata' => PaymentMethod::PermataVa->value,
                 ];
-                $bankKey = strtolower($rawBank);
+                $bankKey = mb_strtolower($rawBank);
 
                 return $bankMap[$bankKey] ?? null;
             }
 
             if (isset($body['permata_va_number']) && is_string($body['permata_va_number']) && $body['permata_va_number'] !== '') {
-                return 'va_permata';
+                return PaymentMethod::PermataVa->value;
             }
 
             return null;
         }
 
         $methodMap = [
-            'qris' => 'qris',
-            'echannel' => 'va_mandiri',
-            'gopay' => 'gopay',
+            'qris' => PaymentMethod::Qris->value,
+            'echannel' => PaymentMethod::MandiriVa->value,
+            'permata' => PaymentMethod::PermataVa->value,
+            'gopay' => PaymentMethod::Gopay->value,
         ];
 
         return $methodMap[$method] ?? null;

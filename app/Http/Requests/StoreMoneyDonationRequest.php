@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\PaymentMethod;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -16,7 +17,7 @@ class StoreMoneyDonationRequest extends FormRequest
     {
         if ($this->has('payment_method') && is_string($this->input('payment_method'))) {
             $this->merge([
-                'payment_method' => strtolower(trim($this->input('payment_method'))),
+                'payment_method' => PaymentMethod::normalize($this->input('payment_method')),
             ]);
         }
     }
@@ -32,7 +33,7 @@ class StoreMoneyDonationRequest extends FormRequest
             'payment_method' => [
                 'required',
                 'string',
-                Rule::in(['qris', 'va_bri', 'va_bca', 'va_mandiri', 'va_bni', 'gopay', 'ovo', 'dana', 'credit_card']),
+                Rule::in(PaymentMethod::values()),
             ],
             'is_anonymous' => ['sometimes', 'boolean'],
             'message' => ['nullable', 'string', 'max:500'],
