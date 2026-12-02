@@ -85,6 +85,9 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - NEVER run `php artisan migrate:fresh` (or any command that drops/resets database tables) without explicit user approval first.
 - If `migrate:fresh` is genuinely required, stop and request the user's approval before running it; explain the exact database connection and data that may be destroyed.
 - NEVER run factories, seeders, or write queries against the default `.env` database (PostgreSQL/Supabase).
+- NEVER run `php artisan test` or any test using Laravel RefreshDatabase until the active testing connection is verified to be an isolated disposable database. Do not rely on `APP_ENV=testing` alone; confirm that `DB_CONNECTION`, `DB_HOST`, `DB_DATABASE`, `DB_USERNAME`, and `DB_PORT` cannot point to the default `.env`/Supabase database.
+- Before running any test that can migrate, refresh, truncate, seed, or write data, inspect the resolved testing database configuration. If `.env.testing` is missing or the connection is uncertain, stop and ask the user to configure an isolated test database; never run the test as a probe.
+- Treat Laravel test helpers that internally invoke database refreshes (including RefreshDatabase) as destructive database operations. Never execute them against a database containing user data.
 - For debugging or verification, ALWAYS use PHPUnit (`php artisan test --compact --filter=...`) which runs against the isolated testing database, or read-only Boost tools (`database-schema`, `database-query`).
 
 === php rules ===

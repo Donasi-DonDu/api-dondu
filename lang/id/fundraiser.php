@@ -2,6 +2,16 @@
 
 return [
     'status_retrieved' => 'Status verifikasi penggalang berhasil diambil.',
+    'otp_sent' => 'Kode OTP verifikasi penggalang telah dikirim ke email Anda.',
+    'otp_verified' => 'Email pengajuan penggalang berhasil diverifikasi.',
+    'otp_invalid' => 'Kode OTP tidak valid atau sudah kedaluwarsa.',
+    'otp_attempts_exhausted' => 'Batas percobaan OTP telah habis. Silakan minta kode baru.',
+    'otp_resend_too_soon' => 'Silakan tunggu sebelum meminta kode OTP baru.',
+    'otp_required' => 'Kode OTP wajib diisi.',
+    'otp_digits' => 'Kode OTP harus terdiri dari 6 angka.',
+    'otp_subject' => 'Kode OTP Verifikasi Penggalang Dana - DonDu',
+    'otp_intro' => 'Gunakan kode OTP berikut untuk memverifikasi email pada pengajuan penggalang dana Anda:',
+    'otp_warning' => 'Jika Anda tidak mengajukan verifikasi penggalang dana, abaikan email ini. Jangan bagikan kode OTP kepada siapapun.',
     'submitted' => 'Data verifikasi berhasil dikirim dan sedang ditinjau Admin.',
     'submit_failed' => 'Gagal mengirim data verifikasi.',
     'already_approved' => 'Akun Anda sudah terverifikasi sebagai penggalang dana.',
