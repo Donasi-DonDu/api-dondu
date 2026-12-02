@@ -87,7 +87,7 @@ class FundraiserVerificationService
         });
     }
 
-    public function prepare(User $user, string $ktpPath): FundraiserApplication
+    public function prepare(User $user, string $ktpPath, array $identityData = []): FundraiserApplication
     {
         if ($user->isAdmin() || $user->fundraiser_status === FundraiserStatus::APPROVED || $user->fundraiser_status === FundraiserStatus::PENDING_VERIFICATION) {
             throw ValidationException::withMessages([
@@ -95,23 +95,24 @@ class FundraiserVerificationService
             ]);
         }
 
-        $ocr = $this->identityOcr->extract($ktpPath);
+        $ocr = $this->identityOcr->extract($ktpPath, $identityData);
+        $hasValidatedNik = $ocr['nik'] !== '';
 
-        return $this->transactionManager->run(function () use ($user, $ktpPath, $ocr): FundraiserApplication {
+        return $this->transactionManager->run(function () use ($user, $ktpPath, $ocr, $hasValidatedNik): FundraiserApplication {
             $application = $this->applicationRepository->findLatestByUserId($user->id);
             $data = [
                 'user_id' => $user->id,
-                'ktp_number' => $ocr['nik'],
+                'ktp_number' => $hasValidatedNik ? $ocr['nik'] : null,
                 'ktp_image_url' => $ktpPath,
                 'ocr_data' => [...$ocr['fields'], 'nik' => $ocr['nik'], 'name' => $ocr['name']],
                 'ocr_confidence' => $ocr['confidence'],
-                'ocr_status' => 'completed',
+                'ocr_status' => $hasValidatedNik ? 'completed' : 'manual_review',
                 'verification_stage' => 'ocr_completed',
                 'selfie_image_path' => null,
                 'face_status' => null,
                 'face_match_score' => null,
                 'liveness_score' => null,
-                'identity_confirmed_at' => now(),
+                'identity_confirmed_at' => $hasValidatedNik ? now() : null,
                 'face_verified_at' => null,
                 'status' => FundraiserStatus::DRAFT->value,
                 'admin_notes' => null,
@@ -152,7 +153,7 @@ class FundraiserVerificationService
 
             return $this->applicationRepository->update($application, [
                 'selfie_image_path' => $selfiePath,
-                'face_status' => 'passed',
+                'face_status' => ($result['manual_review'] ?? false) ? 'manual_review' : 'passed',
                 'face_match_score' => $result['match_score'],
                 'liveness_score' => $result['liveness_score'],
                 'verification_stage' => 'face_verified',

@@ -57,12 +57,15 @@ class FundraiserVerificationController extends Controller
         try {
             $application = $this->verificationService->prepare(
                 $request->user(),
-                $request->validated('ktp_image_url')
+                $request->validated('ktp_image_url'),
+                $request->validated()
             );
 
             return ResponseHelper::success(
                 new FundraiserApplicationResource($application),
-                trans('fundraiser.ocr_completed')
+                $application->ocr_status === 'manual_review'
+                    ? trans('fundraiser.manual_review_required')
+                    : trans('fundraiser.ocr_completed')
             );
         } catch (ValidationException $e) {
             return ResponseHelper::error(null, $e->getMessage(), 422, $e->errors());
