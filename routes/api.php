@@ -26,6 +26,7 @@ use App\Http\Controllers\CampaignItemRequirementController;
 use App\Http\Controllers\CampaignLocationController;
 use App\Http\Controllers\FundraiserDonationController;
 use App\Http\Controllers\FundraiserVerificationController;
+use App\Http\Controllers\FundraiserVerificationOtpController;
 use App\Http\Controllers\ItemDonationController;
 use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\MoneyDonationController;
@@ -132,6 +133,9 @@ Route::middleware('auth:sanctum')->group(function () {
     // Fundraiser verification application.
     Route::prefix('fundraiser-verification')->middleware('account.active')->group(function () {
         Route::get('/status', [FundraiserVerificationController::class, 'status']);
+        Route::post('/send-otp', [FundraiserVerificationOtpController::class, 'send'])->middleware('throttle:3,1');
+        Route::post('/resend-otp', [FundraiserVerificationOtpController::class, 'send'])->middleware('throttle:3,1');
+        Route::post('/verify-otp', [FundraiserVerificationOtpController::class, 'verify'])->middleware('throttle:10,1');
         Route::post('/ocr', [FundraiserVerificationController::class, 'prepare'])->middleware('throttle:10,1');
         Route::post('/face', [FundraiserVerificationController::class, 'verifyFace'])->middleware('throttle:10,1');
         Route::post('/', [FundraiserVerificationController::class, 'store']);

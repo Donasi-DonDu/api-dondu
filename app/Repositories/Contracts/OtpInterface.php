@@ -4,7 +4,7 @@ namespace App\Repositories\Contracts;
 
 interface OtpInterface
 {
-    public function findByEmail(string $email);
+    public function findByEmail(string $email, ?string $purpose = null);
 
     public function store(string $email, array $data);
 
@@ -18,5 +18,5 @@ interface OtpInterface
      */
     public function incrementAttempts($otp): int;
 
-    public function deleteByEmail(string $email): void;
+    public function deleteByEmail(string $email, ?string $purpose = null): void;
 }

@@ -14,6 +14,8 @@ use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
 class OtpService
 {
+    private const OTP_PURPOSE = 'password_reset';
+
     private const OTP_LENGTH = 6;
 
     private const OTP_TTL_MINUTES = 5;
@@ -55,6 +57,7 @@ class OtpService
             $otp = $this->generateOtp();
 
             $otpRecord = $this->otpRepo->store($email, [
+                'purpose' => self::OTP_PURPOSE,
                 'otp' => Hash::make($otp),
                 'attempts' => 0,
                 'sent_at' => now(),
@@ -82,7 +85,7 @@ class OtpService
         return $this->transactionManager->run(function () use ($email, $otp) {
             $email = strtolower(trim($email));
 
-            $record = $this->otpRepo->findByEmail($email);
+            $record = $this->otpRepo->findByEmail($email, self::OTP_PURPOSE);
 
             if (! $record || $record->verified_at !== null || $record->expires_at->isPast()) {
                 throw ValidationException::withMessages([
@@ -94,7 +97,7 @@ class OtpService
                 $attempts = $this->otpRepo->incrementAttempts($record);
 
                 if ($attempts >= self::MAX_ATTEMPTS) {
-                    $this->otpRepo->deleteByEmail($email);
+                    $this->otpRepo->deleteByEmail($email, self::OTP_PURPOSE);
 
                     throw new TooManyRequestsHttpException(null, trans('auth.otp_attempts_exhausted'));
                 }
@@ -121,7 +124,7 @@ class OtpService
 
     private function ensureResendIsAllowed(string $email): void
     {
-        $existing = $this->otpRepo->findByEmail($email);
+        $existing = $this->otpRepo->findByEmail($email, self::OTP_PURPOSE);
 
         if (! $existing) {
             return;
