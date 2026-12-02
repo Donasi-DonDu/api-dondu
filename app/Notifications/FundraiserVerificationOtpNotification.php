@@ -2,7 +2,7 @@
 
 namespace App\Notifications;
 
-use App\Mail\RegisterOtpMail;
+use App\Mail\FundraiserVerificationOtpMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
@@ -24,13 +24,12 @@ class FundraiserVerificationOtpNotification extends Notification implements Shou
         return ['mail'];
     }
 
-    public function toMail(object $notifiable): RegisterOtpMail
+    public function toMail(object $notifiable): FundraiserVerificationOtpMail
     {
-        return new RegisterOtpMail(
+        return new FundraiserVerificationOtpMail(
             email: $notifiable->routeNotificationFor('mail'),
             otp: $this->otp,
             expiresInMinutes: $this->expiresInMinutes,
-            context: 'fundraiser',
         );
     }
 }

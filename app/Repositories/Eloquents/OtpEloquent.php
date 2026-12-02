@@ -7,19 +7,14 @@ use App\Repositories\Contracts\OtpInterface;
 
 class OtpEloquent implements OtpInterface
 {
-    public function findByEmail(string $email, ?string $purpose = null): ?Otp
+    public function findByEmail(string $email): ?Otp
     {
-        return Otp::where('email', $email)
-            ->when($purpose !== null, fn ($query) => $query->where('purpose', $purpose))
-            ->first();
+        return Otp::where('email', $email)->first();
     }
 
     public function store(string $email, array $data): Otp
     {
-        $otp = Otp::withTrashed()->firstOrNew([
-            'email' => $email,
-            'purpose' => $data['purpose'] ?? 'registration',
-        ]);
+        $otp = Otp::withTrashed()->firstOrNew(['email' => $email]);
         $otp->fill($data);
         if ($otp->trashed()) {
             $otp->restore();
@@ -49,10 +44,8 @@ class OtpEloquent implements OtpInterface
         return $otp->attempts;
     }
 
-    public function deleteByEmail(string $email, ?string $purpose = null): void
+    public function deleteByEmail(string $email): void
     {
-        Otp::where('email', $email)
-            ->when($purpose !== null, fn ($query) => $query->where('purpose', $purpose))
-            ->delete();
+        Otp::where('email', $email)->delete();
     }
 }
