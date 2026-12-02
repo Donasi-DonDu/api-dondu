@@ -13,8 +13,6 @@ use Illuminate\Validation\ValidationException;
 
 class ResetPasswordService
 {
-    private const OTP_PURPOSE = 'password_reset';
-
     public function __construct(
         private readonly UserInterface $userRepo,
         private readonly OtpInterface $otpRepo,
@@ -33,7 +31,7 @@ class ResetPasswordService
             $email = $data['email'];
 
             $user = $this->userRepo->findByEmail($email);
-            $record = $this->otpRepo->findByEmail($email, self::OTP_PURPOSE);
+            $record = $this->otpRepo->findByEmail($email);
             $resetTokenRecord = $this->resetTokenRepo->findByEmail($email);
 
             if (! $user || ! $record || ! $resetTokenRecord || ! $this->hasValidResetToken($resetTokenRecord, $data['reset_token'])) {
@@ -51,7 +49,7 @@ class ResetPasswordService
             $this->userRepo->updatePassword($user, Hash::make($data['password']));
             $this->userRepo->revokeAllTokens($user);
             $this->userRepo->revokeAllSessions($user);
-            $this->otpRepo->deleteByEmail($email, self::OTP_PURPOSE);
+            $this->otpRepo->deleteByEmail($email);
             $this->resetTokenRepo->deleteByEmail($email);
 
             $user->notify(new PasswordChangedNotification);

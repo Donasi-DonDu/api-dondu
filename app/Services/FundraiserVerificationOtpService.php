@@ -5,7 +5,7 @@ namespace App\Services;
 use App\Contracts\TransactionManagerInterface;
 use App\Models\User;
 use App\Notifications\FundraiserVerificationOtpNotification;
-use App\Repositories\Contracts\OtpInterface;
+use App\Repositories\Contracts\FundraiserVerificationOtpInterface;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
@@ -13,8 +13,6 @@ use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
 class FundraiserVerificationOtpService
 {
-    private const OTP_PURPOSE = 'fundraiser_verification';
-
     private const OTP_TTL_MINUTES = 5;
 
     private const MAX_ATTEMPTS = 5;
@@ -22,7 +20,7 @@ class FundraiserVerificationOtpService
     private const RESEND_COOLDOWN_SECONDS = 60;
 
     public function __construct(
-        private readonly OtpInterface $otpRepository,
+        private readonly FundraiserVerificationOtpInterface $otpRepository,
         private readonly TransactionManagerInterface $transactionManager,
     ) {}
 
@@ -34,7 +32,7 @@ class FundraiserVerificationOtpService
     public function send(User $user): array
     {
         $email = strtolower(trim($user->email));
-        $existing = $this->otpRepository->findByEmail($email, self::OTP_PURPOSE);
+        $existing = $this->otpRepository->findByUserId($user->id);
 
         if ($existing !== null && $existing->sent_at !== null) {
             $cooldownEndsAt = $existing->sent_at->copy()->addSeconds(self::RESEND_COOLDOWN_SECONDS);
@@ -49,8 +47,7 @@ class FundraiserVerificationOtpService
 
         return $this->transactionManager->run(function () use ($email): array {
             $otp = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-            $otpRecord = $this->otpRepository->store($email, [
-                'purpose' => self::OTP_PURPOSE,
+            $otpRecord = $this->otpRepository->store($user->id, [
                 'otp' => Hash::make($otp),
                 'attempts' => 0,
                 'sent_at' => now(),
@@ -75,7 +72,7 @@ class FundraiserVerificationOtpService
     public function verify(User $user, string $otp): void
     {
         $email = strtolower(trim($user->email));
-        $record = $this->otpRepository->findByEmail($email, self::OTP_PURPOSE);
+        $record = $this->otpRepository->findByUserId($user->id);
 
         if ($record === null || $record->verified_at !== null || $record->expires_at->isPast()) {
             throw ValidationException::withMessages([
@@ -87,7 +84,7 @@ class FundraiserVerificationOtpService
             $attempts = $this->otpRepository->incrementAttempts($record);
 
             if ($attempts >= self::MAX_ATTEMPTS) {
-                $this->otpRepository->deleteByEmail($email, self::OTP_PURPOSE);
+                $this->otpRepository->deleteByUserId($user->id);
 
                 throw new TooManyRequestsHttpException(
                     null,

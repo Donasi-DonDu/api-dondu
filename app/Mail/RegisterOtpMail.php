@@ -17,18 +17,13 @@ class RegisterOtpMail extends Mailable
         public readonly string $otp,
         public readonly int $expiresInMinutes = 5,
         public readonly ?string $name = null,
-        public readonly string $context = 'register',
     ) {}
 
     public function envelope(): Envelope
     {
-        $subject = $this->context === 'fundraiser'
-            ? trans('fundraiser.otp_subject')
-            : trans('auth.mail.register_otp_subject');
+        $subject = trans('auth.mail.register_otp_subject');
         if (! is_string($subject) || str_starts_with($subject, 'auth.')) {
-            $subject = $this->context === 'fundraiser'
-                ? 'Kode OTP Verifikasi Penggalang Dana - DonDu'
-                : 'Kode OTP Pendaftaran - DonDu';
+            $subject = 'Kode OTP Pendaftaran - DonDu';
         }
 
         return new Envelope(
@@ -39,24 +34,16 @@ class RegisterOtpMail extends Mailable
 
     public function content(): Content
     {
-        $subject = $this->context === 'fundraiser'
-            ? trans('fundraiser.otp_subject')
-            : trans('auth.mail.register_otp_subject');
+        $subject = trans('auth.mail.register_otp_subject');
         if (! is_string($subject) || str_starts_with($subject, 'auth.')) {
-            $subject = $this->context === 'fundraiser'
-                ? 'Kode OTP Verifikasi Penggalang Dana - DonDu'
-                : 'Kode OTP Pendaftaran - DonDu';
+            $subject = 'Kode OTP Pendaftaran - DonDu';
         }
 
         $greeting = $this->email ? "Halo {$this->email}," : 'Halo,';
 
-        $intro = $this->context === 'fundraiser'
-            ? trans('fundraiser.otp_intro')
-            : trans('auth.mail.register_otp_intro');
+        $intro = trans('auth.mail.register_otp_intro');
         if (! is_string($intro) || str_starts_with($intro, 'auth.')) {
-            $intro = $this->context === 'fundraiser'
-                ? 'Gunakan kode OTP berikut untuk memverifikasi email pada pengajuan penggalang dana Anda:'
-                : 'Terima kasih telah mendaftar di DonDu. Gunakan kode OTP di bawah ini untuk melanjutkan:';
+            $intro = 'Terima kasih telah mendaftar di DonDu. Gunakan kode OTP di bawah ini untuk melanjutkan:';
         }
 
         $expiry = trans('auth.mail.otp_expiry', ['minutes' => $this->expiresInMinutes]);
@@ -64,13 +51,9 @@ class RegisterOtpMail extends Mailable
             $expiry = "Kode ini akan kedaluwarsa dalam {$this->expiresInMinutes} menit.";
         }
 
-        $warning = $this->context === 'fundraiser'
-            ? trans('fundraiser.otp_warning')
-            : trans('auth.mail.register_otp_warning');
+        $warning = trans('auth.mail.register_otp_warning');
         if (! is_string($warning) || str_starts_with($warning, 'auth.')) {
-            $warning = $this->context === 'fundraiser'
-                ? 'Jika Anda tidak mengajukan verifikasi penggalang dana, abaikan email ini. Jangan bagikan kode OTP kepada siapapun.'
-                : 'Jika Anda tidak meminta pendaftaran akun, abaikan email ini. Kode OTP bersifat rahasia, jangan bagikan ke siapapun.';
+            $warning = 'Jika Anda tidak meminta pendaftaran akun, abaikan email ini. Kode OTP bersifat rahasia, jangan bagikan ke siapapun.';
         }
 
         $salutation = trans('auth.mail.salutation');

@@ -16,8 +16,6 @@ use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
 class RegisterService
 {
-    private const OTP_PURPOSE = 'registration';
-
     private const OTP_LENGTH = 6;
 
     private const OTP_TTL_MINUTES = 5;
@@ -57,7 +55,6 @@ class RegisterService
             $otp = $this->generateOtp();
 
             $otpRecord = $this->otpRepo->store($email, [
-                'purpose' => self::OTP_PURPOSE,
                 'otp' => Hash::make($otp),
                 'attempts' => 0,
                 'sent_at' => now(),
@@ -86,7 +83,7 @@ class RegisterService
     {
         $email = strtolower(trim($email));
 
-        $record = $this->otpRepo->findByEmail($email, self::OTP_PURPOSE);
+        $record = $this->otpRepo->findByEmail($email);
 
         if (! $record || $record->verified_at !== null || $record->expires_at->isPast()) {
             throw ValidationException::withMessages([
@@ -98,7 +95,7 @@ class RegisterService
             $attempts = $this->otpRepo->incrementAttempts($record);
 
             if ($attempts >= self::MAX_ATTEMPTS) {
-                $this->otpRepo->deleteByEmail($email, self::OTP_PURPOSE);
+                $this->otpRepo->deleteByEmail($email);
 
                 throw new TooManyRequestsHttpException(null, trans('auth.otp_attempts_exhausted'));
             }
@@ -165,7 +162,7 @@ class RegisterService
             ]);
 
             $this->registrationTokenRepo->deleteByToken($data['registration_token']);
-            $this->otpRepo->deleteByEmail($email, self::OTP_PURPOSE);
+            $this->otpRepo->deleteByEmail($email);
 
             return [
                 'user' => $user,
@@ -175,7 +172,7 @@ class RegisterService
 
     private function ensureResendIsAllowed(string $email): void
     {
-        $existing = $this->otpRepo->findByEmail($email, self::OTP_PURPOSE);
+        $existing = $this->otpRepo->findByEmail($email);
 
         if (! $existing) {
             return;
