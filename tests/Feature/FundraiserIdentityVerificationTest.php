@@ -2,8 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Contracts\FaceVerificationInterface;
-use App\Contracts\IdentityOcrInterface;
 use App\Enums\FundraiserStatus;
 use App\Models\FundraiserApplication;
 use App\Models\User;
@@ -20,28 +18,18 @@ class FundraiserIdentityVerificationTest extends TestCase
         $ktpPath = 'kyc/ktp/'.$user->id.'/ktp.jpg';
         Storage::disk('local')->put($ktpPath, 'ktp');
 
-        $ocr = $this->createMock(IdentityOcrInterface::class);
-        $ocr->expects($this->once())->method('extract')->with($ktpPath)->willReturn([
-            'nik' => '3171234567890123',
-            'name' => 'Nama Dari KTP',
-            'confidence' => 0.98,
-            'fields' => [
-                'name' => 'Nama Dari KTP',
-                'address' => 'Alamat Dari KTP',
-            ],
-        ]);
-        $this->app->instance(IdentityOcrInterface::class, $ocr);
-
         Sanctum::actingAs($user);
         $this->postJson('/api/fundraiser-verification/ocr', [
             'ktp_image_url' => $ktpPath,
+            'ktp_number' => '3171230501990001',
+            'name' => 'Nama Dari KTP',
         ])->assertOk()
             ->assertJsonPath('data.verification_stage', 'ocr_completed')
             ->assertJsonPath('data.identity_data.name', 'Nama Dari KTP');
 
         $this->assertDatabaseHas('fundraiser_applications', [
             'user_id' => $user->id,
-            'ktp_number' => '3171234567890123',
+            'ktp_number' => '3171230501990001',
             'status' => FundraiserStatus::DRAFT->value,
             'verification_stage' => 'ocr_completed',
         ]);
@@ -51,6 +39,21 @@ class FundraiserIdentityVerificationTest extends TestCase
         $this->getJson('/api/admin/fundraiser-verifications')
             ->assertOk()
             ->assertJsonPath('meta.pagination.total', 0);
+    }
+
+    public function test_local_nik_validation_rejects_an_invalid_nik(): void
+    {
+        Storage::fake('local');
+        $user = User::factory()->create();
+        $ktpPath = 'kyc/ktp/'.$user->id.'/ktp.jpg';
+        Storage::disk('local')->put($ktpPath, 'ktp');
+
+        Sanctum::actingAs($user);
+        $this->postJson('/api/fundraiser-verification/ocr', [
+            'ktp_image_url' => $ktpPath,
+            'ktp_number' => '3171234567890123',
+        ])->assertUnprocessable()
+            ->assertJsonPath('meta.errors.ktp_number.0', trans('fundraiser.ktp_number_invalid'));
     }
 
     public function test_face_verification_is_required_before_submission_and_identity_payload_is_ignored(): void
@@ -66,29 +69,28 @@ class FundraiserIdentityVerificationTest extends TestCase
             'user_id' => $user->id,
             'status' => FundraiserStatus::DRAFT,
             'verification_stage' => 'ocr_completed',
-            'ktp_number' => '3171234567890123',
+            'ktp_number' => '3171230501990001',
             'ktp_image_url' => $ktpPath,
             'ocr_data' => [
-                'nik' => '3171234567890123',
+                'nik' => '3171230501990001',
                 'name' => 'Nama Dari KTP',
                 'address' => 'Alamat Dari KTP',
             ],
         ]);
-
-        $face = $this->createMock(FaceVerificationInterface::class);
-        $face->expects($this->once())->method('verify')->with($ktpPath, $selfiePath)->willReturn([
-            'matched' => true,
-            'liveness_passed' => true,
-            'match_score' => 0.94,
-            'liveness_score' => 0.91,
-        ]);
-        $this->app->instance(FaceVerificationInterface::class, $face);
 
         Sanctum::actingAs($user);
         $this->postJson('/api/fundraiser-verification/face', [
             'selfie_image_path' => $selfiePath,
         ])->assertOk()
             ->assertJsonPath('data.verification_stage', 'face_verified');
+
+        Storage::disk('local')->assertExists($ktpPath);
+        Storage::disk('local')->assertExists($selfiePath);
+        $this->assertDatabaseHas('fundraiser_applications', [
+            'id' => $application->id,
+            'face_status' => 'manual_review',
+            'selfie_image_path' => $selfiePath,
+        ]);
 
         $this->postJson('/api/fundraiser-verification', [
             'ktp_number' => '0000000000000000',
@@ -100,7 +102,7 @@ class FundraiserIdentityVerificationTest extends TestCase
         ])->assertCreated()
             ->assertJsonPath('data.status', 'pending_verification');
 
-        $this->assertSame('3171234567890123', $application->fresh()->ktp_number);
+        $this->assertSame('3171230501990001', $application->fresh()->ktp_number);
         $this->assertSame('Nama Dari KTP', $user->fresh()->name);
         $this->assertSame(FundraiserStatus::PENDING_VERIFICATION, $user->fresh()->fundraiser_status);
 

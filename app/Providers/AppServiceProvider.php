@@ -57,10 +57,10 @@ use App\Repositories\Eloquents\SettingEloquent;
 use App\Repositories\Eloquents\UsageReportEloquent;
 use App\Repositories\Eloquents\UserEloquent;
 use App\Repositories\Eloquents\WithdrawalEloquent;
-use App\Support\HttpFaceVerification;
-use App\Support\HttpIdentityOcr;
 use App\Support\LaravelFileStorage;
 use App\Support\LaravelTransactionManager;
+use App\Support\LocalNikIdentityOcr;
+use App\Support\ManualReviewFaceVerification;
 use App\Support\MidtransPaymentGateway;
 use App\Support\SimulatedPaymentGateway;
 use Illuminate\Support\ServiceProvider;
@@ -106,8 +106,8 @@ class AppServiceProvider extends ServiceProvider
                 ? new MidtransPaymentGateway
                 : new SimulatedPaymentGateway;
         });
-        $this->app->bind(IdentityOcrInterface::class, HttpIdentityOcr::class);
-        $this->app->bind(FaceVerificationInterface::class, HttpFaceVerification::class);
+        $this->app->bind(IdentityOcrInterface::class, LocalNikIdentityOcr::class);
+        $this->app->bind(FaceVerificationInterface::class, ManualReviewFaceVerification::class);
     }
 
     /**
