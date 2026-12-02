@@ -38,5 +38,6 @@ jobs:
             set -e
             cd /home/u1neveak/api-dondu
             composer install --no-dev --no-scripts --optimize-autoloader
+            rm -f database/migrations/2026_12_02_045017_add_purpose_to_otps_table.php
             php artisan migrate --force
             php artisan optimize:clear --except=view:clear
