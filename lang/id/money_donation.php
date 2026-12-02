@@ -21,6 +21,7 @@ return [
     'amount_min' => 'Nominal donasi minimal Rp10.000.',
     'payment_method_required' => 'Metode pembayaran wajib dipilih.',
     'payment_method_invalid' => 'Metode pembayaran tidak didukung.',
+    'midtrans_method_unsupported' => "Metode pembayaran ':method' belum didukung pada Midtrans Core API. Gunakan qris, briva, bcava, bniva, mandiriva, permatava, atau gopay.",
     'message_max' => 'Pesan doa maksimal 500 karakter.',
     'per_page_integer' => 'Jumlah data per halaman harus berupa angka.',
     'per_page_min' => 'Jumlah data per halaman minimal 1.',

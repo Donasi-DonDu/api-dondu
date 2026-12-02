@@ -105,7 +105,7 @@ Hanya untuk campaign milik user berstatus `draft`/`revision_needed` dengan `dona
 
 | Method | Endpoint | Akses & Keterangan |
 |---|---|---|
-| POST | `/money-donations` | Auth; buat transaksi donasi uang (`amount >= 10000`, `payment_method` dinormalisasi ke lowercase). **Driver Simulated (default):** `qris`, `va_bri`, `va_bca`, `va_mandiri`, `va_bni`, `gopay`, `ovo`, `dana`, `credit_card`. **Driver Midtrans:** `qris`, `va_bri`, `va_bca`, `va_bni`, `va_mandiri`, `gopay` (tidak mendukung `ovo`, `dana`, `credit_card`, `shopeepay`). Mengembalikan `payment_code`/`payment_url` dari Midtrans (VA number, biller/billkey, QR string, deeplink). |
+| POST | `/money-donations` | Auth; buat transaksi donasi uang (`amount >= 10000`, `payment_method` dinormalisasi ke lowercase). **Driver Simulated (default):** `qris`, `briva`, `bcava`, `mandiriva`, `bniva`, `permatava`, `gopay`, `ovo`, `dana`, `credit_card`. **Driver Midtrans:** `qris`, `briva`, `bcava`, `bniva`, `mandiriva`, `permatava`, `gopay` (tidak mendukung `ovo`, `dana`, `credit_card`, `shopeepay`). Mengembalikan `payment_code`/`payment_url` dari Midtrans (VA number, biller code + bill key, QR string/URL, deeplink). |
 | GET | `/money-donations/history` | Auth; riwayat donasi uang user (paginasi) |
 | GET | `/money-donations/{id}` | Auth; detail donasi uang (pemilik, fundraiser campaign, atau admin) |
 | POST | `/webhooks/payment-gateway` | Webhook pembayaran. **Simulated:** header `X-Callback-Token` (cocok `PAYMENT_CALLBACK_TOKEN`). **Midtrans:** payload wajib `signature_key` (SHA-512 `order_id`+`status_code`+`gross_amount`+`server_key`). Test notification (`payment_notif_test_*`) → `200 OK` langsung. `401` signature tidak valid, `404` transaksi tidak ditemukan, `422` nominal mismatch. |
@@ -327,10 +327,11 @@ Response `data`: `id`, `name`, `email`, `role`, `is_fundraiser`, dan `token`.
 | Metode | Simulated | Midtrans Core API | Keterangan Midtrans |
 |---|---|---|---|
 | `qris` | ✓ | ✓ | QRIS unified |
-| `va_bri` | ✓ | ✓ | Bank Transfer (BRI) |
-| `va_bca` | ✓ | ✓ | Bank Transfer (BCA) |
-| `va_bni` | ✓ | ✓ | Bank Transfer (BNI) |
-| `va_mandiri` | ✓ | ✓ | eChannel (Mandiri VA) |
+| `briva` | ✓ | ✓ | Bank Transfer (BRI VA) |
+| `bcava` | ✓ | ✓ | Bank Transfer (BCA VA) |
+| `bniva` | ✓ | ✓ | Bank Transfer (BNI VA) |
+| `mandiriva` | ✓ | ✓ | eChannel (Mandiri Bill Payment) |
+| `permatava` | ✓ | ✓ | Bank Transfer (Permata VA) |
 | `gopay` | ✓ | ✓ | GoPay QR + deeplink |
 | `ovo` | ✓ | ✗ | Tidak didukung Midtrans Core API |
 | `dana` | ✓ | ✗ | Tidak didukung Midtrans Core API |

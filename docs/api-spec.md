@@ -94,9 +94,9 @@ Response sukses maupun error mengikuti envelope `meta`, `data`, dan `success`.
 
 ### Donasi uang (Mode Simulasi MVP & Midtrans Core API)
 
-- `POST /money-donations` membuat transaksi donasi uang dengan `campaign_id`, `amount` (`>= 10000`), `payment_method` (`qris`, `va_bri`, `va_bca`, `va_mandiri`, `va_bni`, `gopay`), `is_anonymous`, dan `message` (mengembalikan `transaction_code` `DONDU-YYYYMMDD-XXXXXX`, `payment_code`, `payment_url`, dan `expired_at` melalui adapter `PaymentGatewayInterface`).
-  - **Driver Simulated (default MVP):** Mendukung semua metode di atas termasuk `ovo`, `dana`, `credit_card`. Mengembalikan `payment_code` format `SIM-XXXXXXXXXX` dan `payment_url` ke halaman simulasi frontend.
-  - **Driver Midtrans Core API:** Mendukung `qris`, `va_bri`, `va_bca`, `va_bni`, `va_mandiri` (echannel), `gopay`. Mengembalikan `payment_code` dan `payment_url` asli dari Midtrans (VA number, biller/billkey, QR string, deeplink). Metode `ovo`, `dana`, `credit_card`, `shopeepay` **tidak didukung** dan akan memicu error validasi.
+- `POST /money-donations` membuat transaksi donasi uang dengan `campaign_id`, `amount` (`>= 10000`), `payment_method` (`qris`, `briva`, `bcava`, `bniva`, `mandiriva`, `permatava`, `gopay`), `is_anonymous`, dan `message` (mengembalikan `transaction_code` `DONDU-YYYYMMDD-XXXXXX`, `payment_code`, `payment_url`, dan `expired_at` melalui adapter `PaymentGatewayInterface`).
+  - **Driver Simulated (default MVP):** Mendukung semua metode di atas termasuk `ovo`, `dana`, `credit_card`. Mengembalikan `payment_code` simulasi dan `payment_url` ke halaman simulasi frontend.
+  - **Driver Midtrans Core API:** Mendukung `qris`, `briva`, `bcava`, `bniva`, `mandiriva` (echannel), `permatava`, `gopay`. Mengembalikan `payment_code` dan `payment_url` asli dari Midtrans (VA number, biller code + bill key, QR string/URL, deeplink). Metode `ovo`, `dana`, `credit_card`, `shopeepay` **tidak didukung** dan akan memicu error validasi (`422`).
 - `GET /money-donations/history` mengambil riwayat transaksi user dan `GET /money-donations/{id}` mengambil detail transaksi (pemilik, fundraiser campaign, atau admin).
 - `POST /webhooks/payment-gateway` menerima callback pembayaran:
   - **Simulated driver:** Header `X-Callback-Token` harus cocok dengan `PAYMENT_CALLBACK_TOKEN` di `.env`.
@@ -179,7 +179,7 @@ Response mengembalikan `transaction_code`, `payment_code`, `payment_status: "pen
 }
 ```
 
-> Catatan: Untuk Midtrans, field `transaction_id` di-map ke `gateway_reference` secara internal. `payment_type` Midtrans (`qris`, `bank_transfer`, `echannel`, `gopay`) dinormalisasi ke enum internal (`qris`, `va_bca`, `va_mandiri`, `gopay`).
+> Catatan: Untuk Midtrans, field `transaction_id` di-map ke `gateway_reference` secara internal. `payment_type` Midtrans (`qris`, `bank_transfer`, `echannel`, `permata`, `gopay`) dinormalisasi ke enum internal (`qris`, `briva`, `bcava`, `bniva`, `mandiriva`, `permatava`, `gopay`).
 
 ### Campaign dengan kebutuhan barang
 

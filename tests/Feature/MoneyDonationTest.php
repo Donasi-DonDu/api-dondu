@@ -109,8 +109,9 @@ class MoneyDonationTest extends TestCase
         $created = $this->postJson('/api/money-donations', [
             'campaign_id' => $campaign->id,
             'amount' => 100000,
-            'payment_method' => 'va_bca',
-        ])->assertCreated();
+            'payment_method' => 'bcava',
+        ])->assertCreated()
+            ->assertJsonPath('data.payment_method', 'bcava');
 
         $donationId = $created->json('data.id');
         $this->assertStringStartsWith('8808', $created->json('data.payment_code'));

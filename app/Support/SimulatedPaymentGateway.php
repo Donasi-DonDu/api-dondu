@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Contracts\PaymentGatewayInterface;
+use App\Enums\PaymentMethod;
 use Illuminate\Support\Carbon;
 
 class SimulatedPaymentGateway implements PaymentGatewayInterface
@@ -12,9 +13,12 @@ class SimulatedPaymentGateway implements PaymentGatewayInterface
      */
     public function createTransaction(string $transactionCode, float $amount, string $paymentMethod): array
     {
-        $paymentCode = str_starts_with($paymentMethod, 'va_')
+        $normalized = PaymentMethod::normalize($paymentMethod);
+        $method = PaymentMethod::tryFrom($normalized);
+
+        $paymentCode = $method?->isVirtualAccount()
             ? '8808'.str_pad((string) random_int(0, 99999999), 8, '0', STR_PAD_LEFT)
-            : strtoupper($paymentMethod).'-'.substr(md5($transactionCode), 0, 10);
+            : mb_strtoupper($normalized).'-'.mb_substr(md5($transactionCode), 0, 10);
 
         $baseUrl = rtrim((string) config('app.url', 'http://localhost:8000'), '/');
 

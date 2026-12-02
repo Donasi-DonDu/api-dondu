@@ -30,7 +30,7 @@ class MoneyDonationFactory extends Factory
             'is_anonymous' => fake()->boolean(),
             'message' => fake()->optional()->sentence(),
             'payment_status' => 'pending',
-            'payment_method' => fake()->randomElement(['QRIS', 'VA', 'E-WALLET', 'TRANSFER']),
+            'payment_method' => fake()->randomElement(['qris', 'briva', 'bcava', 'bniva', 'mandiriva', 'gopay']),
             'payment_url' => fake()->optional()->url(),
             'paid_at' => null,
             'expired_at' => fake()->optional()->dateTimeBetween('+1 hour', '+1 day'),
