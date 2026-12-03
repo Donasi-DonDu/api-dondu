@@ -95,4 +95,11 @@ class UserEloquent implements UserInterface
     {
         return $user->createToken($name, ['*'], $expiresAt)->plainTextToken;
     }
+
+    public function updateNotificationPreferences(User $user, array $preferences): User
+    {
+        $user->update(['notification_preferences' => $preferences]);
+
+        return $user->refresh();
+    }
 }

@@ -9,6 +9,29 @@ use Illuminate\Support\Facades\Hash;
 
 class ProfileService
 {
+    /** @var array<string, bool> */
+    private const DEFAULT_NOTIFICATION_PREFERENCES = [
+        // Pengajuan Penggalang Dana
+        'fundraiser_status_changes' => true,
+        'fundraiser_revision_requests' => true,
+        'fundraiser_reminders' => true,
+        // Aktivitas Donasi
+        'money_donation_status' => true,
+        'item_donation_status' => true,
+        'campaign_updates' => true,
+        'saved_campaign_reminders' => true,
+        // Akun & Keamanan
+        'login_activity' => true,
+        'account_data_changes' => true,
+        'bank_account_changes' => true,
+    ];
+
+    /** @return array<string, bool> */
+    private function notificationKeys(): array
+    {
+        return array_keys(self::DEFAULT_NOTIFICATION_PREFERENCES);
+    }
+
     public function __construct(
         private readonly UserInterface $userRepo,
         private readonly TransactionManagerInterface $transactionManager,
@@ -34,6 +57,31 @@ class ProfileService
             return $profileData !== []
                 ? $this->userRepo->updateProfile($user, $profileData)
                 : $user->refresh();
+        });
+    }
+
+    /**
+     * @return array<string, bool>
+     */
+    public function getNotificationPreferences(User $user): array
+    {
+        $stored = $user->notification_preferences ?? [];
+
+        return array_merge(self::DEFAULT_NOTIFICATION_PREFERENCES, array_intersect_key($stored, array_flip($this->notificationKeys())));
+    }
+
+    /**
+     * @param  array<string, bool>  $validated
+     * @return array<string, bool>
+     */
+    public function updateNotificationPreferences(User $user, array $validated): array
+    {
+        return $this->transactionManager->run(function () use ($user, $validated): array {
+            $current = $this->getNotificationPreferences($user);
+            $merged = array_merge($current, array_intersect_key($validated, array_flip($this->notificationKeys())));
+            $this->userRepo->updateNotificationPreferences($user, $merged);
+
+            return $this->getNotificationPreferences($user->refresh());
         });
     }
 }

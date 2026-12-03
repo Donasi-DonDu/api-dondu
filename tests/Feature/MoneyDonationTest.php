@@ -22,6 +22,7 @@ class MoneyDonationTest extends TestCase
         parent::setUp();
 
         Config::set('services.payment_gateway.callback_token', self::CALLBACK_TOKEN);
+        Config::set('services.payment_gateway.driver', 'simulated');
     }
 
     public function test_donor_can_create_money_donation_and_rejects_ineligible_campaigns_or_low_amount(): void
@@ -163,7 +164,7 @@ class MoneyDonationTest extends TestCase
         $donationThree = $this->postJson('/api/money-donations', [
             'campaign_id' => $campaign->id,
             'amount' => 75000,
-            'payment_method' => 'ovo',
+            'payment_method' => 'gopay',
         ])->assertCreated()->json('data');
 
         // Missing or wrong token -> 401
@@ -261,7 +262,7 @@ class MoneyDonationTest extends TestCase
                 'gateway_reference' => 'SIM-FAIL',
                 'transaction_status' => 'failed',
                 'gross_amount' => 75000,
-                'payment_type' => 'ovo',
+                'payment_type' => 'gopay',
             ])->assertOk()
             ->assertJsonPath('data.updated_payment_status', MoneyDonationStatus::Failed->value);
 

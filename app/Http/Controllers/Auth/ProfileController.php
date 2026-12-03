@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\UpdateNotificationPreferencesRequest;
 use App\Http\Requests\UpdateProfileRequest;
 use App\Http\Resources\ProfileResource;
 use App\Services\ProfileService;
@@ -28,5 +29,19 @@ class ProfileController extends Controller
         $data = new ProfileResource($updatedUser);
 
         return ResponseHelper::success($data, trans('profile.updated'));
+    }
+
+    public function showNotificationPreferences(Request $request): JsonResponse
+    {
+        $preferences = $this->profileService->getNotificationPreferences($request->user());
+
+        return ResponseHelper::success($preferences, trans('profile.preferences_retrieved'));
+    }
+
+    public function updateNotificationPreferences(UpdateNotificationPreferencesRequest $request): JsonResponse
+    {
+        $preferences = $this->profileService->updateNotificationPreferences($request->user(), $request->validated());
+
+        return ResponseHelper::success($preferences, trans('profile.preferences_updated'));
     }
 }

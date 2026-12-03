@@ -30,4 +30,6 @@ interface UserInterface
     public function revokeAllSessions(User $user): int;
 
     public function createToken(User $user, string $name, ?DateTimeInterface $expiresAt = null): string;
+
+    public function updateNotificationPreferences(User $user, array $preferences): User;
 }

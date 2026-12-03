@@ -47,7 +47,8 @@ enum UploadType: string
     public function maxSizeKb(): int
     {
         return match ($this) {
-            self::Avatar, self::Poster, self::Ktp, self::ItemImage => 2048,
+            self::Avatar, self::Poster, self::Ktp => 2048,
+            self::ItemImage => 5120,
             self::UsageReport, self::TransferProof => 5120,
         };
     }

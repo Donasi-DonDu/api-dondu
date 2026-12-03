@@ -296,6 +296,109 @@ collection:
                 send: true
                 store: true
               rebuildPath: true
+          - url: "{{ _['url-local'] }}/api/profile/notification-preferences"
+            name: notification preferences
+            meta:
+              id: req_a1b2c3d4e5f647890123456789abcdef
+              created: 1795663183111
+              modified: 1795683142405
+              isPrivate: false
+              description: ""
+              sortKey: -1795699999250
+            method: GET
+            authentication:
+              type: bearer
+              disabled: false
+              token: "{{ _.token_user }}"
+              prefix: ""
+            scripts:
+              afterResponse: |
+                const response = insomnia.response.json();
+
+                insomnia.test('HTTP status code is 200', () => {
+                  insomnia.expect(insomnia.response.code).to.equal(200);
+                });
+
+                insomnia.test('Validates DonDu JSON response envelope', () => {
+                  insomnia.expect(response).to.be.an('object');
+                  insomnia.expect(response).to.have.property('meta');
+                  insomnia.expect(response.meta).to.include.keys('code', 'status', 'message');
+                  insomnia.expect(response.meta.code).to.equal(200);
+                  insomnia.expect(response.meta.status).to.equal('success');
+                  insomnia.expect(response.meta.message).to.be.a('string');
+                  insomnia.expect(response).to.have.property('data');
+                  insomnia.expect(response).to.have.property('success', true);
+                });
+
+                insomnia.test('Validates response data payload structure', () => {
+                  insomnia.expect(response.data).to.be.an('object');
+                  insomnia.expect(response.data).to.include.keys('fundraiser_status_changes', 'money_donation_status', 'item_donation_status');
+                });
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _['url-local'] }}/api/profile/notification-preferences"
+            name: update notification preferences
+            meta:
+              id: req_b2c3d4e5f6a748901234567890bcdef0
+              created: 1795663183111
+              modified: 1795683142405
+              isPrivate: false
+              description: ""
+              sortKey: -1795699999200
+            method: PUT
+            body:
+              mimeType: application/json
+              text: |-
+                {
+                  "money_donation_status": true,
+                  "campaign_updates": false
+                }
+            headers:
+              - name: Content-Type
+                value: application/json
+            authentication:
+              type: bearer
+              disabled: false
+              token: "{{ _.token_user }}"
+              prefix: ""
+            scripts:
+              afterResponse: |
+                const response = insomnia.response.json();
+
+                insomnia.test('HTTP status code is 200', () => {
+                  insomnia.expect(insomnia.response.code).to.equal(200);
+                });
+
+                insomnia.test('Validates DonDu JSON response envelope', () => {
+                  insomnia.expect(response).to.be.an('object');
+                  insomnia.expect(response).to.have.property('meta');
+                  insomnia.expect(response.meta).to.include.keys('code', 'status', 'message');
+                  insomnia.expect(response.meta.code).to.equal(200);
+                  insomnia.expect(response.meta.status).to.equal('success');
+                  insomnia.expect(response.meta.message).to.be.a('string');
+                  insomnia.expect(response).to.have.property('data');
+                  insomnia.expect(response).to.have.property('success', true);
+                });
+
+                insomnia.test('Validates response data payload structure', () => {
+                  insomnia.expect(response.data).to.be.an('object');
+                  insomnia.expect(response.data.money_donation_status).to.equal(true);
+                  insomnia.expect(response.data.campaign_updates).to.equal(false);
+                });
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
           - name: reset pw
             meta:
               id: fld_21be51b1e6ab4107a79dfb7dc9b9b4df
@@ -1139,6 +1242,61 @@ collection:
 
                     insomnia.test('Validates response data payload structure', () => {
                       insomnia.expect(response.data).to.include.keys('id', 'user_id', 'status', 'admin_notes');
+                      insomnia.expect(response.data.status).to.equal('rejected');
+                    });
+                settings:
+                  renderRequestBody: true
+                  encodeUrl: true
+                  followRedirects: global
+                  cookies:
+                    send: true
+                    store: true
+                  rebuildPath: true
+              - url: "{{ _['url-local'] }}/api/admin/fundraiser-verifications/{{ _.fundraiser_application_id }}/reject-automated"
+                name: reject automated
+                meta:
+                  id: req_c3d4e5f6a7b849012345678901cdef01
+                  created: 1795663183111
+                  modified: 1795683142405
+                  isPrivate: false
+                  description: ""
+                  sortKey: -1795699997050
+                method: POST
+                body:
+                  mimeType: application/json
+                  text: |-
+                    {
+                      "rejection_reason": "Foto KTP tidak jelas."
+                    }
+                headers:
+                  - name: Content-Type
+                    value: application/json
+                authentication:
+                  type: bearer
+                  disabled: false
+                  token: "{{ _.token_admin }}"
+                  prefix: ""
+                scripts:
+                  afterResponse: |
+                    const response = insomnia.response.json();
+
+                    insomnia.test('HTTP status code is 200', () => {
+                      insomnia.expect(insomnia.response.code).to.equal(200);
+                    });
+
+                    insomnia.test('Validates DonDu JSON response envelope', () => {
+                      insomnia.expect(response).to.be.an('object');
+                      insomnia.expect(response).to.have.property('meta');
+                      insomnia.expect(response.meta).to.include.keys('code', 'status', 'message');
+                      insomnia.expect(response.meta.code).to.equal(200);
+                      insomnia.expect(response.meta.status).to.equal('success');
+                      insomnia.expect(response.meta.message).to.be.a('string');
+                      insomnia.expect(response).to.have.property('data');
+                      insomnia.expect(response).to.have.property('success', true);
+                    });
+
+                    insomnia.test('Validates response data payload structure', () => {
+                      insomnia.expect(response.data).to.include.keys('id', 'user_id', 'status');
                       insomnia.expect(response.data.status).to.equal('rejected');
                     });
                 settings:
@@ -4406,6 +4564,232 @@ collection:
                     send: true
                     store: true
                   rebuildPath: true
+              - url: "{{ _['url-local'] }}/api/fundraiser-verification/send-otp"
+                name: send otp
+                meta:
+                  id: req_d4e5f6a7b8c940123456789012def012
+                  created: 1795663183111
+                  modified: 1795683142405
+                  isPrivate: false
+                  description: ""
+                  sortKey: -1795699988950
+                method: POST
+                authentication:
+                  type: bearer
+                  disabled: false
+                  token: "{{ _.token_user }}"
+                  prefix: ""
+                scripts:
+                  afterResponse: |
+                    const response = insomnia.response.json();
+
+                    insomnia.test('HTTP status code is 200', () => {
+                      insomnia.expect(insomnia.response.code).to.equal(200);
+                    });
+
+                    insomnia.test('Validates DonDu JSON response envelope', () => {
+                      insomnia.expect(response).to.be.an('object');
+                      insomnia.expect(response).to.have.property('meta');
+                      insomnia.expect(response.meta).to.include.keys('code', 'status', 'message');
+                      insomnia.expect(response.meta.code).to.equal(200);
+                      insomnia.expect(response.meta.status).to.equal('success');
+                      insomnia.expect(response.meta.message).to.be.a('string');
+                      insomnia.expect(response).to.have.property('data');
+                      insomnia.expect(response).to.have.property('success', true);
+                    });
+                settings:
+                  renderRequestBody: true
+                  encodeUrl: true
+                  followRedirects: global
+                  cookies:
+                    send: true
+                    store: true
+                  rebuildPath: true
+              - url: "{{ _['url-local'] }}/api/fundraiser-verification/resend-otp"
+                name: resend otp
+                meta:
+                  id: req_e5f6a7b8c9d041234567890123ef0123
+                  created: 1795663183111
+                  modified: 1795683142405
+                  isPrivate: false
+                  description: ""
+                  sortKey: -1795699988940
+                method: POST
+                authentication:
+                  type: bearer
+                  disabled: false
+                  token: "{{ _.token_user }}"
+                  prefix: ""
+                scripts:
+                  afterResponse: |
+                    const response = insomnia.response.json();
+
+                    insomnia.test('HTTP status code is 200', () => {
+                      insomnia.expect(insomnia.response.code).to.equal(200);
+                    });
+
+                    insomnia.test('Validates DonDu JSON response envelope', () => {
+                      insomnia.expect(response).to.be.an('object');
+                      insomnia.expect(response).to.have.property('meta');
+                      insomnia.expect(response.meta).to.include.keys('code', 'status', 'message');
+                      insomnia.expect(response.meta.code).to.equal(200);
+                      insomnia.expect(response.meta.status).to.equal('success');
+                      insomnia.expect(response.meta.message).to.be.a('string');
+                      insomnia.expect(response).to.have.property('data');
+                      insomnia.expect(response).to.have.property('success', true);
+                    });
+                settings:
+                  renderRequestBody: true
+                  encodeUrl: true
+                  followRedirects: global
+                  cookies:
+                    send: true
+                    store: true
+                  rebuildPath: true
+              - url: "{{ _['url-local'] }}/api/fundraiser-verification/verify-otp"
+                name: verify otp
+                meta:
+                  id: req_f6a7b8c9d0e142345678901234f01234
+                  created: 1795663183111
+                  modified: 1795683142405
+                  isPrivate: false
+                  description: ""
+                  sortKey: -1795699988930
+                method: POST
+                body:
+                  mimeType: application/json
+                  text: |-
+                    {
+                      "otp": "123456"
+                    }
+                headers:
+                  - name: Content-Type
+                    value: application/json
+                authentication:
+                  type: bearer
+                  disabled: false
+                  token: "{{ _.token_user }}"
+                  prefix: ""
+                scripts:
+                  afterResponse: |
+                    const response = insomnia.response.json();
+
+                    insomnia.test('HTTP status code is 200', () => {
+                      insomnia.expect(insomnia.response.code).to.equal(200);
+                    });
+
+                    insomnia.test('Validates DonDu JSON response envelope', () => {
+                      insomnia.expect(response).to.be.an('object');
+                      insomnia.expect(response).to.have.property('meta');
+                      insomnia.expect(response.meta).to.include.keys('code', 'status', 'message');
+                      insomnia.expect(response.meta.code).to.equal(200);
+                      insomnia.expect(response.meta.status).to.equal('success');
+                      insomnia.expect(response.meta.message).to.be.a('string');
+                      insomnia.expect(response).to.have.property('data');
+                      insomnia.expect(response).to.have.property('success', true);
+                    });
+                settings:
+                  renderRequestBody: true
+                  encodeUrl: true
+                  followRedirects: global
+                  cookies:
+                    send: true
+                    store: true
+                  rebuildPath: true
+              - url: "{{ _['url-local'] }}/api/fundraiser-verifications"
+                name: automated kyc submission
+                meta:
+                  id: req_a7b8c9d0e1f243456789012345012345
+                  created: 1795663183111
+                  modified: 1795683142405
+                  isPrivate: false
+                  description: ""
+                  sortKey: -1795699988920
+                method: POST
+                body:
+                  mimeType: multipart/form-data
+                  params:
+                    - name: full_name
+                      value: Budi Santoso
+                    - name: nik
+                      value: "3171234567890123"
+                    - name: ktp_image
+                      type: file
+                      fileName: ""
+                    - name: selfie_image
+                      type: file
+                      fileName: ""
+                authentication:
+                  type: bearer
+                  disabled: false
+                  token: "{{ _.token_user }}"
+                  prefix: ""
+                scripts:
+                  afterResponse: |
+                    const response = insomnia.response.json();
+
+                    insomnia.test('HTTP status code is 200 or 201', () => {
+                      insomnia.expect(insomnia.response.code).to.be.oneOf([200, 201]);
+                    });
+
+                    insomnia.test('Validates DonDu JSON response envelope', () => {
+                      insomnia.expect(response).to.be.an('object');
+                      insomnia.expect(response).to.have.property('meta');
+                      insomnia.expect(response.meta).to.include.keys('code', 'status', 'message');
+                      insomnia.expect(response.meta.status).to.equal('success');
+                      insomnia.expect(response.meta.message).to.be.a('string');
+                      insomnia.expect(response).to.have.property('data');
+                      insomnia.expect(response).to.have.property('success', true);
+                    });
+                settings:
+                  renderRequestBody: true
+                  encodeUrl: true
+                  followRedirects: global
+                  cookies:
+                    send: true
+                    store: true
+                  rebuildPath: true
+              - url: "{{ _['url-local'] }}/api/fundraiser-verifications/me"
+                name: automated kyc me
+                meta:
+                  id: req_b8c9d0e1f2a344567890123456123456
+                  created: 1795663183111
+                  modified: 1795683142405
+                  isPrivate: false
+                  description: ""
+                  sortKey: -1795699988910
+                method: GET
+                authentication:
+                  type: bearer
+                  disabled: false
+                  token: "{{ _.token_user }}"
+                  prefix: ""
+                scripts:
+                  afterResponse: |
+                    const response = insomnia.response.json();
+
+                    insomnia.test('HTTP status code is 200', () => {
+                      insomnia.expect(insomnia.response.code).to.equal(200);
+                    });
+
+                    insomnia.test('Validates DonDu JSON response envelope', () => {
+                      insomnia.expect(response).to.be.an('object');
+                      insomnia.expect(response).to.have.property('meta');
+                      insomnia.expect(response.meta).to.include.keys('code', 'status', 'message');
+                      insomnia.expect(response.meta.code).to.equal(200);
+                      insomnia.expect(response.meta.status).to.equal('success');
+                      insomnia.expect(response.meta.message).to.be.a('string');
+                      insomnia.expect(response).to.have.property('data');
+                      insomnia.expect(response).to.have.property('success', true);
+                    });
+                settings:
+                  renderRequestBody: true
+                  encodeUrl: true
+                  followRedirects: global
+                  cookies:
+                    send: true
+                    store: true
+                  rebuildPath: true
               - name: donations & allocations
                 meta:
                   id: fld_f99394cc15c6cb4ec4ead78ee94fff3c
@@ -4966,6 +5350,52 @@ collection:
               sortKey: -1795699987700
               description: ""
             children:
+              - url: "{{ _['url-local'] }}/api/donations/history?per_page=15"
+                name: combined history
+                meta:
+                  id: req_c9d0e1f2a3b445678901234567234567
+                  created: 1795663183111
+                  modified: 1795683142405
+                  isPrivate: false
+                  description: ""
+                  sortKey: -1795699987650
+                method: GET
+                authentication:
+                  type: bearer
+                  disabled: false
+                  token: "{{ _.token_user }}"
+                  prefix: ""
+                scripts:
+                  afterResponse: |
+                    const response = insomnia.response.json();
+
+                    insomnia.test('HTTP status code is 200', () => {
+                      insomnia.expect(insomnia.response.code).to.equal(200);
+                    });
+
+                    insomnia.test('Validates DonDu JSON response envelope', () => {
+                      insomnia.expect(response).to.be.an('object');
+                      insomnia.expect(response).to.have.property('meta');
+                      insomnia.expect(response.meta).to.include.keys('code', 'status', 'message');
+                      insomnia.expect(response.meta.code).to.equal(200);
+                      insomnia.expect(response.meta.status).to.equal('success');
+                      insomnia.expect(response.meta.message).to.be.a('string');
+                      insomnia.expect(response).to.have.property('data');
+                      insomnia.expect(response).to.have.property('success', true);
+                      insomnia.expect(response.meta).to.have.property('pagination');
+                    });
+
+                    insomnia.test('Validates response data payload structure', () => {
+                      insomnia.expect(response.data).to.be.an('array');
+                    });
+                settings:
+                  renderRequestBody: true
+                  encodeUrl: true
+                  followRedirects: global
+                  cookies:
+                    send: true
+                    store: true
+                  rebuildPath: true
               - name: money donations
                 meta:
                   id: fld_8f5fd7085aff456e1ffde90985e448ac

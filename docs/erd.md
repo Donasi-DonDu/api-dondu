@@ -13,7 +13,7 @@ Dokumen ini merangkum ERD konseptual dan struktur entitas implementasi aplikasi 
 
 | Entitas (Tabel) | Kolom Utama |
 |---|---|
-| `users` | `id`, `name`, `email`, `password`, `phone`, `role`, `account_status`, `fundraiser_status`, `address`, `google_id`, `avatar` |
+| `users` | `id`, `name`, `email`, `password`, `phone`, `role`, `account_status`, `fundraiser_status`, `address`, `google_id`, `avatar`, `notification_preferences` (JSON, nullable) |
 | `fundraiser_applications` | `id`, `user_id`, `ktp_number`, `ktp_image_url` (path privat), `bank_name`, `bank_account_number`, `bank_account_name`, `agreed_terms`, `status`, `admin_notes`, `reviewed_at` |
 
 `users` dapat membuat campaign, menyimpan bookmark, berkomentar pada campaign (`campaign_comments`), melakukan donasi uang/barang, mengajukan klaim, dan mengajukan verifikasi fundraiser. Satu user dapat memiliki banyak pengajuan fundraiser; setiap pengajuan terkait dengan satu user.
