@@ -58,11 +58,15 @@ Gunakan `Authorization: Bearer {token}` pada endpoint bertanda **Auth**. Endpoin
 
 | Method | Endpoint | Keterangan |
 |---|---|---|
+| POST | `/fundraiser-verifications` | Auth; submit automated KYC dengan `multipart/form-data`: `full_name`, `nik` (16 digit), `ktp_image`, `selfie_image`. Render KYC dipanggil sebelum application disimpan. Jika wajah tidak terdeteksi/tidak cocok, response `422` dan tidak ada application `pending` yang dibuat. |
+| GET | `/fundraiser-verifications/me` | Auth; status dan hasil KYC pengajuan terakhir user |
 | GET | `/fundraiser-verification/status` | Auth; status pengajuan sendiri |
 | POST | `/fundraiser-verification/send-otp` | Auth; kirim OTP verifikasi fundraiser ke email user |
 | POST | `/fundraiser-verification/resend-otp` | Auth; kirim ulang OTP verifikasi fundraiser |
 | POST | `/fundraiser-verification/verify-otp` | Auth; verifikasi OTP (`otp`: 6 digit) |
 | POST | `/fundraiser-verification` | Auth; ajukan verifikasi KYC (mengirim path KTP privat hasil `POST /uploads`) |
+
+> Endpoint automated KYC menggunakan `KYC_SERVICE_URL` dan `KYC_SERVICE_API_KEY`. Status duplicate hanya memblokir application aktif dengan status `pending` atau `approved`; application `rejected`, legacy `pending_verification`, atau soft-deleted dapat mengajukan ulang.
 
 ## Campaign Milik User
 
@@ -159,7 +163,7 @@ Semua endpoint di bagian ini membutuhkan Auth dengan role `admin`.
 | POST | `/admin/notifications` | Kirim notifikasi (`target_role` atau `user_id`) |
 | GET | `/admin/settings` | Ambil seluruh pengaturan platform (`key => value`) |
 | PUT | `/admin/settings` | Perbarui pengaturan platform (`audit_logs`) |
-| GET | `/admin/fundraiser-verifications` | Daftar pengajuan; query: `per_page` |
+| GET | `/admin/fundraiser-verifications` | Daftar pengajuan beserta hasil KYC; query: `status=pending|approved|rejected`, `per_page` |
 | GET | `/admin/fundraiser-verifications/{id}` | Detail pengajuan |
 | GET | `/admin/fundraiser-verifications/{id}/ktp` | Streaming file KTP dari storage privat |
 | POST | `/admin/fundraiser-verifications/{id}/approve` | Setujui pengajuan |
@@ -173,7 +177,7 @@ Semua endpoint di bagian ini membutuhkan Auth dengan role `admin`.
 | GET | `/admin/withdrawals` | Daftar pengajuan pencairan dana (filter `status`, `campaign_id`, `per_page`) |
 | PUT | `/admin/withdrawals/{id}/verify` | Verifikasi pencairan (`disbursed` dengan bukti transfer & referensi, atau `rejected` dengan `admin_notes`) |
 
-Catatan: endpoint review admin menerima body opsional `{ "admin_notes": "Catatan review" }`.
+Catatan: endpoint review admin menerima body opsional `{ "admin_notes": "Catatan review" }`. Endpoint reject automated juga menerima `{ "rejection_reason": "Alasan penolakan" }`.
 
 ## Contoh Request & Response
 
@@ -279,6 +283,25 @@ Response `data`: `id`, `name`, `email`, `role`, `is_fundraiser`, dan `token`.
 
 ### Fundraiser, item, lokasi, dan alokasi
 
+`POST /fundraiser-verifications` menggunakan `multipart/form-data`, bukan JSON:
+
+```text
+full_name: Budi Santoso
+nik: 3171234567890123
+ktp_image: [file KTP]
+selfie_image: [file selfie]
+```
+
+Alurnya adalah Laravel → `POST {KYC_SERVICE_URL}/verify-kyc` dengan header `X-API-Key` → hasil KYC divalidasi → file dan application disimpan privat sebagai `pending` hanya jika `is_matched=true`.
+
+Pesan kegagalan KYC:
+
+```text
+Wajah pada foto KTP tidak terdeteksi. Silakan foto ulang KTP dengan jelas.
+Wajah pada foto selfie tidak terdeteksi. Silakan ambil ulang foto selfie.
+Wajah pada selfie tidak cocok dengan foto KTP.
+```
+
 `POST /fundraiser-verification`
 
 ```json
@@ -314,6 +337,19 @@ Response `data`: `id`, `name`, `email`, `role`, `is_fundraiser`, dan `token`.
 `POST /admin/campaigns/{id}/approve`, `/reject`, dan `/revision` menerima `{ "admin_notes": "Catatan review campaign" }`.
 
 `POST /admin/fundraiser-verifications/{id}/approve`, `/reject`, dan `/revision` menerima `{ "admin_notes": "Catatan pemeriksaan" }`.
+
+Untuk automated KYC, reject juga dapat dikirim sebagai:
+
+```json
+{ "rejection_reason": "Foto KTP tidak jelas." }
+```
+
+Konfigurasi automated KYC:
+
+```env
+KYC_SERVICE_URL=https://dondu-kyc-api.onrender.com
+KYC_SERVICE_API_KEY=
+```
 
 ### Konfigurasi Payment Gateway
 

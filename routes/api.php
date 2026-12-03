@@ -139,6 +139,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/', [FundraiserVerificationController::class, 'store']);
     });
 
+    Route::prefix('fundraiser-verifications')->middleware('account.active')->group(function () {
+        Route::post('/', [FundraiserVerificationController::class, 'storeAutomated']);
+        Route::get('/me', [FundraiserVerificationController::class, 'me']);
+    });
+
     // Campaign management for approved fundraisers.
     Route::prefix('my-campaigns')->middleware(['fundraiser', 'account.active'])->group(function () {
         Route::get('/', [CampaignController::class, 'index'])->middleware('throttle:60,1');
@@ -221,7 +226,8 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'account.active', 'admin'])-
     Route::get('/fundraiser-verifications/{id}', [AdminFundraiserVerificationController::class, 'show'])->whereNumber('id')->middleware('throttle:60,1');
     Route::get('/fundraiser-verifications/{id}/ktp', [AdminFundraiserVerificationController::class, 'ktp'])->whereNumber('id')->middleware('throttle:60,1');
     Route::post('/fundraiser-verifications/{id}/approve', [AdminFundraiserVerificationController::class, 'approve'])->whereNumber('id')->middleware('throttle:30,1');
-    Route::post('/fundraiser-verifications/{id}/reject', [AdminFundraiserVerificationController::class, 'reject'])->whereNumber('id')->middleware('throttle:30,1');
+    Route::post('/fundraiser-verifications/{id}/reject', [AdminFundraiserVerificationController::class, 'rejectAutomated'])->whereNumber('id')->middleware('throttle:30,1');
+    Route::post('/fundraiser-verifications/{id}/reject-automated', [AdminFundraiserVerificationController::class, 'rejectAutomated'])->whereNumber('id')->middleware('throttle:30,1');
     Route::post('/fundraiser-verifications/{id}/revision', [AdminFundraiserVerificationController::class, 'revision'])->whereNumber('id')->middleware('throttle:30,1');
 
     // Campaign verification queue.

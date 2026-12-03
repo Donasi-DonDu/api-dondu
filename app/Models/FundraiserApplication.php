@@ -14,6 +14,9 @@ class FundraiserApplication extends Model
 
     protected $fillable = [
         'user_id',
+        'full_name', 'nik', 'ktp_image_path', 'selfie_image_path', 'extracted_nik',
+        'face_detected_in_ktp', 'face_detected_in_selfie', 'face_similarity_score',
+        'face_matched', 'kyc_notes', 'reviewed_by', 'rejection_reason',
         'ktp_number',
         'ktp_image_url',
         'bank_name',
@@ -29,6 +32,10 @@ class FundraiserApplication extends Model
     {
         return [
             'agreed_terms' => 'boolean',
+            'face_detected_in_ktp' => 'boolean',
+            'face_detected_in_selfie' => 'boolean',
+            'face_matched' => 'boolean',
+            'face_similarity_score' => 'decimal:4',
             'reviewed_at' => 'datetime',
             'status' => FundraiserStatus::class,
         ];
@@ -37,5 +44,10 @@ class FundraiserApplication extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
     }
 }

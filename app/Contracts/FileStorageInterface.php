@@ -11,6 +11,8 @@ interface FileStorageInterface
 
     public function exists(string $path, string $visibility): bool;
 
+    public function get(string $path, string $visibility): string;
+
     public function url(string $path, string $visibility): string;
 
     public function response(string $path, string $visibility): StreamedResponse;

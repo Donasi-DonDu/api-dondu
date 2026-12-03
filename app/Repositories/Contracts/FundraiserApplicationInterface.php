@@ -16,4 +16,8 @@ interface FundraiserApplicationInterface
     public function getPending(int $perPage = 15): LengthAwarePaginator;
 
     public function update(FundraiserApplication $application, array $data): FundraiserApplication;
+
+    public function findPendingOrApprovedByUserId(int $userId): ?FundraiserApplication;
+
+    public function paginate(?string $status, int $perPage = 15): LengthAwarePaginator;
 }
