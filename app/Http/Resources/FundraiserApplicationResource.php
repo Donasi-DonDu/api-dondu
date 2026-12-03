@@ -18,10 +18,6 @@ class FundraiserApplicationResource extends JsonResource
             'user_id' => $this->user_id,
             'ktp_number' => MaskingHelper::maskSensitiveNumber($this->ktp_number),
             'has_ktp_document' => ! empty($this->ktp_image_url),
-            'identity_data' => $this->identityData(),
-            'ocr_status' => $this->ocr_status,
-            'verification_stage' => $this->verification_stage,
-            'face_status' => $this->face_status,
             'bank_name' => $this->bank_name,
             'bank_account_number' => MaskingHelper::maskSensitiveNumber($this->bank_account_number),
             'bank_account_name' => $this->bank_account_name,
@@ -30,21 +26,6 @@ class FundraiserApplicationResource extends JsonResource
             'admin_notes' => $this->admin_notes,
             'reviewed_at' => $this->reviewed_at?->toISOString(),
             'created_at' => $this->created_at?->toISOString(),
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>|null
-     */
-    private function identityData(): ?array
-    {
-        if (! is_array($this->ocr_data)) {
-            return null;
-        }
-
-        return [
-            ...$this->ocr_data,
-            'nik' => $this->ocr_data['nik'] ?? $this->ktp_number,
         ];
     }
 }

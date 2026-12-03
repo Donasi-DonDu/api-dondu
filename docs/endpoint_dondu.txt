@@ -62,9 +62,7 @@ Gunakan `Authorization: Bearer {token}` pada endpoint bertanda **Auth**. Endpoin
 | POST | `/fundraiser-verification/send-otp` | Auth; kirim OTP verifikasi fundraiser ke email user |
 | POST | `/fundraiser-verification/resend-otp` | Auth; kirim ulang OTP verifikasi fundraiser |
 | POST | `/fundraiser-verification/verify-otp` | Auth; verifikasi OTP (`otp`: 6 digit) |
-| POST | `/fundraiser-verification/ocr` | Auth; validasi lokal data NIK dan menyimpan path KTP privat hasil `POST /uploads` |
-| POST | `/fundraiser-verification/face` | Auth; validasi keberadaan KTP/selfie privat dan memasukkan face verification ke manual review Admin |
-| POST | `/fundraiser-verification` | Auth; kirim pengajuan KYC setelah tahap KTP dan selfie selesai |
+| POST | `/fundraiser-verification` | Auth; ajukan verifikasi KYC (mengirim path KTP privat hasil `POST /uploads`) |
 
 ## Campaign Milik User
 
@@ -164,7 +162,6 @@ Semua endpoint di bagian ini membutuhkan Auth dengan role `admin`.
 | GET | `/admin/fundraiser-verifications` | Daftar pengajuan; query: `per_page` |
 | GET | `/admin/fundraiser-verifications/{id}` | Detail pengajuan |
 | GET | `/admin/fundraiser-verifications/{id}/ktp` | Streaming file KTP dari storage privat |
-| GET | `/admin/fundraiser-verifications/{id}/selfie` | Streaming file selfie dari storage privat |
 | POST | `/admin/fundraiser-verifications/{id}/approve` | Setujui pengajuan |
 | POST | `/admin/fundraiser-verifications/{id}/reject` | Tolak pengajuan |
 | POST | `/admin/fundraiser-verifications/{id}/revision` | Kembalikan pengajuan untuk perbaikan |
@@ -282,43 +279,11 @@ Response `data`: `id`, `name`, `email`, `role`, `is_fundraiser`, dan `token`.
 
 ### Fundraiser, item, lokasi, dan alokasi
 
-`POST /fundraiser-verification/ocr`
-
-```json
-{
-    "ktp_image_url": "kyc/ktp/8/ktp.jpg",
-    "ktp_number": "3171230501990001",
-    "name": "Nama Pengguna",
-    "birth_date": "1999-01-05",
-    "gender": "male"
-}
-```
-
-`ktp_image_url` adalah `data.path` dari `POST /uploads`, bukan URL publik. `ktp_number`, `name`, `birth_date`, dan `gender` bersifat opsional agar payload frontend lama tetap kompatibel. Jika `ktp_number` dikirim, format NIK divalidasi lokal: 16 digit, kode wilayah tidak nol, tanggal lahir valid, aturan tanggal perempuan `+40`, jenis kelamin/tanggal lahir cocok jika dikirim, dan nomor urut tidak `0000`. Jika NIK tidak dikirim, pengajuan tetap dapat dilanjutkan dan ditandai `manual_review` untuk Admin.
-
-`POST /fundraiser-verification/face`
-
-```json
-{
-    "selfie_image_path": "kyc/selfie/8/selfie.jpg"
-}
-```
-
-Endpoint ini tidak memanggil microservice atau melakukan pencocokan wajah otomatis. File KTP dan selfie harus sudah ada di storage privat. Response akan memiliki `face_status: "manual_review"` dan `verification_stage: "face_verified"`.
-
 `POST /fundraiser-verification`
 
 ```json
-{
-    "phone": "081234567890",
-    "bank_name": "Bank BCA",
-    "bank_account_number": "1234567890",
-    "bank_account_name": "Nama Pengguna",
-    "agreed_terms": true
-}
+{ "ktp_number": "317xxxxxxxxxxxxx", "ktp_image_url": "kyc/ktp/8/ktp.jpg", "agreed_terms": true }
 ```
-
-Response yang berhasil akan mengubah status pengajuan menjadi `pending_verification` dengan `verification_stage: "pending_review"`.
 
 `POST /my-campaigns/{campaign}/item-requirements`
 

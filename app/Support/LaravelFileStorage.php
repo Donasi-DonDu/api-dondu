@@ -15,11 +15,6 @@ class LaravelFileStorage implements FileStorageInterface
 {
     private const PRIVATE_URL_LIFETIME_MINUTES = 10;
 
-    public function contents(string $path, string $visibility): string
-    {
-        return Storage::disk($this->disk($visibility))->get($path) ?? '';
-    }
-
     public function store(UploadedFile $file, string $directory, string $visibility): string
     {
         $extension = $file->guessExtension() ?: $file->extension() ?: 'bin';
