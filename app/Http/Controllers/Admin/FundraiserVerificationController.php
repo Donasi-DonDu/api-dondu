@@ -7,9 +7,11 @@ use App\Enums\FundraiserStatus;
 use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\IndexAdminFundraiserVerificationRequest;
+use App\Http\Requests\RejectFundraiserVerificationRequest;
 use App\Http\Requests\ReviewFundraiserApplicationRequest;
 use App\Http\Resources\AdminFundraiserApplicationResource;
 use App\Services\FundraiserVerificationService;
+use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -28,7 +30,7 @@ class FundraiserVerificationController extends Controller
     public function index(IndexAdminFundraiserVerificationRequest $request): JsonResponse
     {
         $validated = $request->validated();
-        $applications = $this->verificationService->getPending((int) ($validated['per_page'] ?? 15));
+        $applications = $this->verificationService->getFiltered($validated['status'] ?? null, (int) ($validated['per_page'] ?? 15));
 
         return ResponseHelper::success(
             AdminFundraiserApplicationResource::collection($applications),
@@ -66,18 +68,24 @@ class FundraiserVerificationController extends Controller
         return $this->review($request, $id, FundraiserStatus::REJECTED->value);
     }
 
+    public function rejectAutomated(RejectFundraiserVerificationRequest $request, int $id): JsonResponse
+    {
+        return $this->review($request, $id, FundraiserStatus::REJECTED->value);
+    }
+
     public function revision(ReviewFundraiserApplicationRequest $request, int $id): JsonResponse
     {
         return $this->review($request, $id, FundraiserStatus::REVISION_NEEDED->value);
     }
 
-    private function review(ReviewFundraiserApplicationRequest $request, int $id, string $status): JsonResponse
+    private function review(FormRequest $request, int $id, string $status): JsonResponse
     {
         try {
+            $notes = $request->validated('rejection_reason') ?? $request->validated('admin_notes');
             $application = $this->verificationService->review(
                 $id,
                 $status,
-                $request->validated('admin_notes'),
+                $notes,
                 $request->user()?->id
             );
 

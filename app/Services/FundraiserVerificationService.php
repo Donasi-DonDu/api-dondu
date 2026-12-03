@@ -2,24 +2,86 @@
 
 namespace App\Services;
 
+use App\Contracts\FileStorageInterface;
+use App\Contracts\FundraiserVerificationServiceInterface;
+use App\Contracts\KycVerificationServiceInterface;
 use App\Contracts\TransactionManagerInterface;
 use App\Enums\FundraiserStatus;
 use App\Models\FundraiserApplication;
 use App\Models\User;
-use App\Repositories\Contracts\FundraiserApplicationInterface;
+use App\Repositories\Contracts\FundraiserVerificationRepositoryInterface;
 use App\Repositories\Contracts\UserInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
-class FundraiserVerificationService
+class FundraiserVerificationService implements FundraiserVerificationServiceInterface
 {
     public function __construct(
-        private readonly FundraiserApplicationInterface $applicationRepository,
+        private readonly FundraiserVerificationRepositoryInterface $applicationRepository,
         private readonly UserInterface $userRepository,
         private readonly TransactionManagerInterface $transactionManager,
         private readonly AuditLogService $auditLogService,
+        private readonly KycVerificationServiceInterface $kycVerificationService,
+        private readonly FileStorageInterface $fileStorage,
     ) {}
+
+    /** @param array<string, mixed> $data */
+    public function submitAutomated(User $user, array $data): FundraiserApplication
+    {
+        if ($user->isAdmin()) {
+            throw ValidationException::withMessages(['fundraiser' => trans('fundraiser.admin_cannot_submit')]);
+        }
+
+        if ($this->applicationRepository->findPendingOrApprovedByUserId($user->id)) {
+            throw ValidationException::withMessages(['fundraiser' => trans('fundraiser.already_submitted')]);
+        }
+
+        $kyc = $this->kycVerificationService->verify($data['ktp_image'], $data['selfie_image']);
+        $this->validateKycResult($kyc);
+        $ktpPath = $this->fileStorage->store($data['ktp_image'], 'fundraiser/ktp/'.$user->id, 'private');
+        $selfiePath = $this->fileStorage->store($data['selfie_image'], 'fundraiser/selfie/'.$user->id, 'private');
+
+        return $this->transactionManager->run(function () use ($user, $data, $kyc, $ktpPath, $selfiePath): FundraiserApplication {
+            return $this->applicationRepository->create([
+                'user_id' => $user->id,
+                'full_name' => $data['full_name'],
+                'nik' => $data['nik'],
+                'ktp_number' => $data['nik'],
+                'ktp_image_path' => $ktpPath,
+                'ktp_image_url' => $ktpPath,
+                'selfie_image_path' => $selfiePath,
+                'agreed_terms' => true,
+                'extracted_nik' => $kyc['extracted_nik'] ?? null,
+                'face_detected_in_ktp' => $kyc['face_detected_in_ktp'] ?? false,
+                'face_detected_in_selfie' => $kyc['face_detected_in_selfie'] ?? false,
+                'face_similarity_score' => $kyc['similarity_score'] ?? null,
+                'face_matched' => $kyc['is_matched'] ?? false,
+                'kyc_notes' => $kyc['kyc_notes'] ?? null,
+                'status' => FundraiserStatus::Pending->value,
+            ]);
+        });
+    }
+
+    /** @param array<string, mixed>|null $kyc */
+    private function validateKycResult(?array $kyc): void
+    {
+        if ($kyc === null || ! array_key_exists('face_detected_in_ktp', $kyc) || ! array_key_exists('face_detected_in_selfie', $kyc) || ! array_key_exists('is_matched', $kyc)) {
+            throw ValidationException::withMessages(['kyc' => trans('fundraiser.kyc_failed')]);
+        }
+
+        if ($kyc['face_detected_in_ktp'] !== true) {
+            throw ValidationException::withMessages(['ktp_image' => trans('fundraiser.ktp_face_not_detected')]);
+        }
+
+        if ($kyc['face_detected_in_selfie'] !== true) {
+            throw ValidationException::withMessages(['selfie_image' => trans('fundraiser.selfie_face_not_detected')]);
+        }
+
+        if ($kyc['is_matched'] !== true) {
+            throw ValidationException::withMessages(['selfie_image' => trans('fundraiser.face_not_matched')]);
+        }
+    }
 
     public function getStatus(User $user): ?FundraiserApplication
     {
@@ -84,6 +146,11 @@ class FundraiserVerificationService
         return $this->applicationRepository->getPending($perPage);
     }
 
+    public function getFiltered(?string $status, int $perPage = 15): LengthAwarePaginator
+    {
+        return $this->applicationRepository->paginate($status, $perPage);
+    }
+
     public function find(int $id): FundraiserApplication
     {
         $application = $this->applicationRepository->findById($id);
@@ -110,7 +177,7 @@ class FundraiserVerificationService
         return $this->transactionManager->run(function () use ($id, $status, $adminNotes, $adminId): FundraiserApplication {
             $application = $this->find($id);
 
-            if ($application->status !== FundraiserStatus::PENDING_VERIFICATION) {
+            if (! in_array($application->status, [FundraiserStatus::Pending, FundraiserStatus::PENDING_VERIFICATION], true)) {
                 throw ValidationException::withMessages([
                     'fundraiser' => trans('fundraiser.not_pending'),
                 ]);
@@ -121,6 +188,8 @@ class FundraiserVerificationService
             $application = $this->applicationRepository->update($application, [
                 'status' => $status,
                 'admin_notes' => $adminNotes,
+                'rejection_reason' => $status === FundraiserStatus::REJECTED->value ? $adminNotes : null,
+                'reviewed_by' => $adminId,
                 'reviewed_at' => now(),
             ]);
 

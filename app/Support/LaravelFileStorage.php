@@ -33,6 +33,11 @@ class LaravelFileStorage implements FileStorageInterface
         return Storage::disk($this->disk($visibility))->exists($path);
     }
 
+    public function get(string $path, string $visibility): string
+    {
+        return (string) Storage::disk($this->disk($visibility))->get($path);
+    }
+
     public function url(string $path, string $visibility): string
     {
         /** @var FilesystemAdapter $disk */

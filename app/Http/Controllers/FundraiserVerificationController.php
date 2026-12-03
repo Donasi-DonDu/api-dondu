@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Helpers\ResponseHelper;
 use App\Http\Requests\StoreFundraiserApplicationRequest;
+use App\Http\Requests\StoreFundraiserVerificationRequest;
 use App\Http\Resources\FundraiserApplicationResource;
 use App\Http\Resources\FundraiserVerificationResource;
 use App\Services\FundraiserVerificationService;
@@ -48,5 +49,30 @@ class FundraiserVerificationController extends Controller
 
             return ResponseHelper::error(null, trans('fundraiser.submit_failed'), 500);
         }
+    }
+
+    public function storeAutomated(StoreFundraiserVerificationRequest $request): JsonResponse
+    {
+        try {
+            $application = $this->verificationService->submitAutomated($request->user(), $request->validated());
+
+            return ResponseHelper::success(new FundraiserVerificationResource($application), trans('fundraiser.submitted'), 201);
+        } catch (ValidationException $e) {
+            return ResponseHelper::error(null, $e->getMessage(), 422, $e->errors());
+        } catch (Throwable $th) {
+            Log::error('Failed to submit automated fundraiser verification.', ['exception' => $th]);
+
+            return ResponseHelper::error(null, trans('fundraiser.submit_failed'), 500);
+        }
+    }
+
+    public function me(Request $request): JsonResponse
+    {
+        $application = $this->verificationService->getStatus($request->user());
+
+        return ResponseHelper::success(
+            $application ? new FundraiserVerificationResource($application) : null,
+            trans('fundraiser.status_retrieved')
+        );
     }
 }

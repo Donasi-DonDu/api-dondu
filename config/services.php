@@ -59,4 +59,9 @@ return [
             ? 'https://api.midtrans.com'
             : 'https://api.sandbox.midtrans.com',
     ],
+
+    'kyc' => [
+        'url' => env('KYC_SERVICE_URL', 'https://dondu-kyc-api.onrender.com'),
+        'api_key' => env('KYC_SERVICE_API_KEY'),
+    ],
 ];

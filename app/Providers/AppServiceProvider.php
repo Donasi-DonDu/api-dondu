@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Contracts\FileStorageInterface;
+use App\Contracts\FundraiserVerificationServiceInterface;
+use App\Contracts\KycVerificationServiceInterface;
 use App\Contracts\PaymentGatewayInterface;
 use App\Contracts\TransactionManagerInterface;
 use App\Repositories\Contracts\AdminDashboardInterface;
@@ -16,6 +18,7 @@ use App\Repositories\Contracts\CampaignInterface;
 use App\Repositories\Contracts\CampaignItemRequirementInterface;
 use App\Repositories\Contracts\FundraiserApplicationInterface;
 use App\Repositories\Contracts\FundraiserVerificationOtpInterface;
+use App\Repositories\Contracts\FundraiserVerificationRepositoryInterface;
 use App\Repositories\Contracts\ItemDonationInterface;
 use App\Repositories\Contracts\ItemDonationLocationInterface;
 use App\Repositories\Contracts\LocationInterface;
@@ -55,6 +58,8 @@ use App\Repositories\Eloquents\SettingEloquent;
 use App\Repositories\Eloquents\UsageReportEloquent;
 use App\Repositories\Eloquents\UserEloquent;
 use App\Repositories\Eloquents\WithdrawalEloquent;
+use App\Services\FundraiserVerificationService;
+use App\Services\KycVerificationService;
 use App\Support\LaravelFileStorage;
 use App\Support\LaravelTransactionManager;
 use App\Support\MidtransPaymentGateway;
@@ -78,6 +83,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(CampaignItemRequirementInterface::class, CampaignItemRequirementEloquent::class);
         $this->app->bind(MasterDataInterface::class, MasterDataEloquent::class);
         $this->app->bind(FundraiserApplicationInterface::class, FundraiserApplicationEloquent::class);
+        $this->app->bind(FundraiserVerificationRepositoryInterface::class, FundraiserApplicationEloquent::class);
         $this->app->bind(FundraiserVerificationOtpInterface::class, FundraiserVerificationOtpEloquent::class);
         $this->app->bind(ItemDonationInterface::class, ItemDonationEloquent::class);
         $this->app->bind(LocationInterface::class, LocationEloquent::class);
@@ -95,6 +101,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(SettingInterface::class, SettingEloquent::class);
         $this->app->bind(TransactionManagerInterface::class, LaravelTransactionManager::class);
         $this->app->bind(FileStorageInterface::class, LaravelFileStorage::class);
+        $this->app->bind(KycVerificationServiceInterface::class, KycVerificationService::class);
+        $this->app->bind(FundraiserVerificationServiceInterface::class, FundraiserVerificationService::class);
         $this->app->bind(PaymentGatewayInterface::class, function ($app): PaymentGatewayInterface {
             $driver = $app['config']->get('services.payment_gateway.driver');
 

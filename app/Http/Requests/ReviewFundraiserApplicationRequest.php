@@ -18,7 +18,10 @@ class ReviewFundraiserApplicationRequest extends FormRequest
         return [
             'admin_notes' => $isApprove
                 ? ['nullable', 'string', 'max:1000']
-                : ['required', 'string', 'min:5', 'max:1000'],
+                : ['nullable', 'string', 'min:5', 'max:1000', 'required_without_all:rejection_reason'],
+            'rejection_reason' => $isApprove
+                ? ['nullable', 'string', 'max:1000']
+                : ['nullable', 'string', 'min:5', 'max:1000', 'required_without_all:admin_notes'],
         ];
     }
 
