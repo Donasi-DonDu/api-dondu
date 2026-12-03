@@ -2,9 +2,7 @@
 
 namespace App\Providers;
 
-use App\Contracts\FaceVerificationInterface;
 use App\Contracts\FileStorageInterface;
-use App\Contracts\IdentityOcrInterface;
 use App\Contracts\PaymentGatewayInterface;
 use App\Contracts\TransactionManagerInterface;
 use App\Repositories\Contracts\AdminDashboardInterface;
@@ -59,8 +57,6 @@ use App\Repositories\Eloquents\UserEloquent;
 use App\Repositories\Eloquents\WithdrawalEloquent;
 use App\Support\LaravelFileStorage;
 use App\Support\LaravelTransactionManager;
-use App\Support\LocalNikIdentityOcr;
-use App\Support\ManualReviewFaceVerification;
 use App\Support\MidtransPaymentGateway;
 use App\Support\SimulatedPaymentGateway;
 use Illuminate\Support\ServiceProvider;
@@ -106,8 +102,6 @@ class AppServiceProvider extends ServiceProvider
                 ? new MidtransPaymentGateway
                 : new SimulatedPaymentGateway;
         });
-        $this->app->bind(IdentityOcrInterface::class, LocalNikIdentityOcr::class);
-        $this->app->bind(FaceVerificationInterface::class, ManualReviewFaceVerification::class);
     }
 
     /**

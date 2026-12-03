@@ -5,7 +5,6 @@ namespace App\Enums;
 enum FundraiserStatus: string
 {
     case NONE = 'none';
-    case DRAFT = 'draft';
     case PENDING_VERIFICATION = 'pending_verification';
     case REVISION_NEEDED = 'revision_needed';
     case APPROVED = 'approved';

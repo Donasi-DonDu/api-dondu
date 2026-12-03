@@ -7,8 +7,6 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 interface FileStorageInterface
 {
-    public function contents(string $path, string $visibility): string;
-
     public function store(UploadedFile $file, string $directory, string $visibility): string;
 
     public function exists(string $path, string $visibility): bool;
