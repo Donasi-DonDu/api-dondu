@@ -24,6 +24,7 @@ use App\Http\Controllers\CampaignCommentController;
 use App\Http\Controllers\CampaignController;
 use App\Http\Controllers\CampaignItemRequirementController;
 use App\Http\Controllers\CampaignLocationController;
+use App\Http\Controllers\DonationHistoryController;
 use App\Http\Controllers\FundraiserDonationController;
 use App\Http\Controllers\FundraiserVerificationController;
 use App\Http\Controllers\FundraiserVerificationOtpController;
@@ -108,6 +109,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/item-donations/{id}', [ItemDonationController::class, 'show'])->whereNumber('id')->middleware('throttle:60,1');
         Route::patch('/item-donations/{id}/cancel', [ItemDonationController::class, 'cancel'])->whereNumber('id')->middleware('throttle:20,1');
 
+        // Combined donation history.
+        Route::get('/donations/history', [DonationHistoryController::class, 'index'])->middleware('throttle:60,1');
+
         // Money donations.
         Route::post('/money-donations', [MoneyDonationController::class, 'store'])->middleware('throttle:30,1');
         Route::get('/money-donations/history', [MoneyDonationController::class, 'history'])->middleware('throttle:60,1');
@@ -172,6 +176,8 @@ Route::middleware('auth:sanctum')->group(function () {
     // Authenticated user profile.
     Route::get('/profile', [ProfileController::class, 'show'])->middleware(['throttle:60,1', 'account.active']);
     Route::put('/profile', [ProfileController::class, 'update'])->middleware(['throttle:10,1', 'account.active']);
+    Route::get('/profile/notification-preferences', [ProfileController::class, 'showNotificationPreferences'])->middleware(['throttle:60,1', 'account.active']);
+    Route::put('/profile/notification-preferences', [ProfileController::class, 'updateNotificationPreferences'])->middleware(['throttle:30,1', 'account.active']);
 });
 
 /*

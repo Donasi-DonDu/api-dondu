@@ -76,4 +76,11 @@ class CampaignFactory extends Factory
             'status' => CampaignStatus::COMPLETED,
         ]);
     }
+
+    public function draft(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'status' => CampaignStatus::DRAFT,
+        ]);
+    }
 }

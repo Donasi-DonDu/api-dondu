@@ -34,6 +34,7 @@ class User extends Authenticatable
         'account_status',
         'address',
         'avatar',
+        'notification_preferences',
     ];
 
     protected $hidden = [
@@ -48,6 +49,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'account_status' => AccountStatus::class,
             'fundraiser_status' => FundraiserStatus::class,
+            'notification_preferences' => 'array',
         ];
     }
 

@@ -2,55 +2,38 @@
 
 namespace Database\Seeders;
 
+use App\Enums\AccountStatus;
+use App\Enums\FundraiserStatus;
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Collection;
 
 class UserSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
+    /** @var User Admin user */
+    public static User $admin;
+
+    /** @var Collection<int, User> Fundraiser users (approved) */
+    public static Collection $fundraisers;
+
+    /** @var Collection<int, User> Regular donor users */
+    public static Collection $donors;
+
     public function run(): void
     {
-        $users = [
-            [
-                'name' => 'Admin DonDu',
-                'email' => 'admin@dondu.id',
-                'phone' => '081200000001',
-                'password' => Hash::make('password'),
-                'role' => 'admin',
-                'fundraiser_status' => null,
-                'account_status' => 'active',
-                'email_verified_at' => now(),
-            ],
-            [
-                'name' => 'User Donatur',
-                'email' => 'user@dondu.id',
-                'phone' => '081200000002',
-                'password' => Hash::make('password'),
-                'role' => 'user',
-                'fundraiser_status' => null,
-                'account_status' => 'active',
-                'email_verified_at' => now(),
-            ],
-            [
-                'name' => 'Penggalang Dana',
-                'email' => 'fundraiser@dondu.id',
-                'phone' => '081200000003',
-                'password' => Hash::make('password'),
-                'role' => 'user',
-                'fundraiser_status' => 'approved',
-                'account_status' => 'active',
-                'email_verified_at' => now(),
-            ],
-        ];
+        self::$admin = User::factory()->admin()->create([
+            'name' => 'Admin DonDu',
+            'email' => 'admin@dondu.id',
+            'phone' => '081234567890',
+        ]);
 
-        foreach ($users as $userData) {
-            User::updateOrCreate(
-                ['email' => $userData['email']],
-                $userData
-            );
-        }
+        self::$fundraisers = User::factory()
+            ->count(3)
+            ->state(['fundraiser_status' => FundraiserStatus::APPROVED])
+            ->create();
+
+        self::$donors = User::factory()->count(5)->create();
+
+        User::factory()->state(['account_status' => AccountStatus::INACTIVE])->create();
     }
 }

@@ -30,6 +30,7 @@ Gunakan `Authorization: Bearer {token}` pada endpoint bertanda **Auth**. Endpoin
 
 | Method | Endpoint | Keterangan |
 |---|---|---|
+| GET | `/master-data` | Data master (kategori campaign, kategori barang, dan lokasi posko aktif) |
 | GET | `/campaigns` | Daftar campaign aktif; query: `category_id`, `status`, `search`, `per_page` |
 | GET | `/campaigns/{id}` | Detail campaign publik (menggunakan `id`, tanpa `slug`; menyertakan `comments_count`, maks. 10 `comments` terbaru beserta `replies`, `recent_donations`, `disbursements`, dan `usage_reports`) |
 | GET | `/disbursements` | Daftar laporan penyaluran / transparansi publik terbaru (campaign `active`/`completed`, paginasi) |
@@ -42,6 +43,8 @@ Gunakan `Authorization: Bearer {token}` pada endpoint bertanda **Auth**. Endpoin
 |---|---|---|
 | GET | `/profile` | Auth |
 | PUT | `/profile` | Auth |
+| GET | `/profile/notification-preferences` | Auth; ambil preferensi notifikasi pengguna |
+| PUT | `/profile/notification-preferences` | Auth; perbarui preferensi notifikasi pengguna |
 | GET | `/notifications` | Auth; daftar notifikasi milik user (`unread_count` & paginasi) |
 | PUT | `/notifications/{id}/read` | Auth; tandai notifikasi telah dibaca |
 | POST | `/uploads` | Auth; upload file (`type`: `ktp` privat `url: null`, serta `poster`, `item_image`, `avatar`, `usage_report`, `transfer_proof` publik) |
@@ -114,6 +117,7 @@ Hanya untuk campaign milik user berstatus `draft`/`revision_needed` dengan `dona
 |---|---|---|
 | POST | `/money-donations` | Auth; buat transaksi donasi uang (`amount >= 10000`, `payment_method` dinormalisasi ke lowercase). **Driver Simulated (default):** `qris`, `briva`, `bcava`, `mandiriva`, `bniva`, `permatava`, `gopay`, `ovo`, `dana`, `credit_card`. **Driver Midtrans:** `qris`, `briva`, `bcava`, `bniva`, `mandiriva`, `permatava`, `gopay` (tidak mendukung `ovo`, `dana`, `credit_card`, `shopeepay`). Mengembalikan `payment_code`/`payment_url` dari Midtrans (VA number, biller code + bill key, QR string/URL, deeplink). |
 | GET | `/money-donations/history` | Auth; riwayat donasi uang user (paginasi) |
+| GET | `/donations/history` | Auth; riwayat gabungan donasi uang & barang user (`type`, `status`, `search`, `per_page`, `page`) |
 | GET | `/money-donations/{id}` | Auth; detail donasi uang (pemilik, fundraiser campaign, atau admin) |
 | POST | `/webhooks/payment-gateway` | Webhook pembayaran. **Simulated:** header `X-Callback-Token` (cocok `PAYMENT_CALLBACK_TOKEN`). **Midtrans:** payload wajib `signature_key` (SHA-512 `order_id`+`status_code`+`gross_amount`+`server_key`). Test notification (`payment_notif_test_*`) → `200 OK` langsung. `401` signature tidak valid, `404` transaksi tidak ditemukan, `422` nominal mismatch. |
 
@@ -168,6 +172,7 @@ Semua endpoint di bagian ini membutuhkan Auth dengan role `admin`.
 | GET | `/admin/fundraiser-verifications/{id}/ktp` | Streaming file KTP dari storage privat |
 | POST | `/admin/fundraiser-verifications/{id}/approve` | Setujui pengajuan |
 | POST | `/admin/fundraiser-verifications/{id}/reject` | Tolak pengajuan |
+| POST | `/admin/fundraiser-verifications/{id}/reject-automated` | Tolak pengajuan automated KYC (menerima `rejection_reason` atau `admin_notes`) |
 | POST | `/admin/fundraiser-verifications/{id}/revision` | Kembalikan pengajuan untuk perbaikan |
 | GET | `/admin/campaigns` | Daftar campaign untuk review; query: `status`, `per_page` |
 | GET | `/admin/campaigns/{id}` | Detail campaign |
@@ -277,7 +282,7 @@ Response `data`: `id`, `name`, `email`, `role`, `is_fundraiser`, dan `token`.
 }
 ```
 
-`POST /uploads` (`multipart/form-data`) menerima `file` dan `type` (`ktp`, `poster`, `item_image`, `avatar`, `usage_report`, `transfer_proof`), mengembalikan `{ "type": "...", "path": "...", "url": "...|null", "visibility": "public|private" }` (`ktp` disimpan di disk privat `local` dengan `url: null`).
+`POST /uploads` (`multipart/form-data`) menerima `file` dan `type` (`ktp`, `poster`, `item_image`, `avatar`, `usage_report`, `transfer_proof`; maks `2048 KB` untuk `ktp`/`poster`/`avatar` dan `5120 KB` untuk `item_image`/`usage_report`/`transfer_proof`), mengembalikan `{ "type": "...", "path": "...", "url": "...|null", "visibility": "public|private" }` (`ktp` disimpan di disk privat `local` dengan `url: null`).
 
 `PUT /profile` menerima `name`, `phone`, dan `address` sesuai field yang ingin diubah.
 
