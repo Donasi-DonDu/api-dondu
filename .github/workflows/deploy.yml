@@ -37,9 +37,9 @@ jobs:
           script: |
             set -e
             cd /home/u1neveak/api-dondu
-            mkdir -p /home/u1neak/public_html/api
-            cp -f public/index.php public/.htaccess public/favicon.ico public/robots.txt /home/u1neak/public_html/api/
-            sed -i "s#../storage#../../api-dondu/storage#g; s#../vendor#../../api-dondu/vendor#g; s#../bootstrap#../../api-dondu/bootstrap#g" /home/u1neak/public_html/api/index.php
+            mkdir -p /home/u1neveak/public_html/api
+            cp -f public/index.php public/.htaccess public/favicon.ico public/robots.txt /home/u1neveak/public_html/api/
+            sed -i "s#../storage#../../api-dondu/storage#g; s#../vendor#../../api-dondu/vendor#g; s#../bootstrap#../../api-dondu/bootstrap#g" /home/u1neveak/public_html/api/index.php
             composer install --no-dev --no-scripts --optimize-autoloader
             php artisan migrate --force
             php artisan optimize:clear --except=view:clear
