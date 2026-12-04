@@ -19,25 +19,18 @@
     </source>
     <php>
         <env name="APP_NAME" value="DonDu-testing"/>
-        <env name="APP_ENV" value="testing" force="true"/>
+        <env name="APP_ENV" value="testing"/>
         <env name="APP_KEY" value="base64:hdsJrG8t9jA0LHnETkNQFesW9PEUEEQvb3HUIcMIxf8="/>
         <env name="APP_DEBUG" value="true"/>
         <env name="APP_URL" value="http://localhost:8000"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
-        <env name="DB_CONNECTION" value="mysql" force="true"/>
-        <env name="DB_URL" value="" force="true"/>
-        <env name="DB_HOST" value="127.0.0.1" force="true"/>
-        <env name="DB_PORT" value="3306" force="true"/>
-        <env name="DB_DATABASE" value="db_dondu" force="true"/>
-        <env name="DB_USERNAME" value="root" force="true"/>
-        <env name="DB_PASSWORD" value="12" force="true"/>
-        <!--
-          $_SERVER inherits shell env vars via PHP's variables_order=GPCS.
-          Laravel's Env::getRepository() prioritises ServerConstAdapter ($_SERVER)
-          over EnvConstAdapter ($_ENV). <env force="true"> only touches putenv()+$_ENV,
-          leaving $_SERVER polluted with production pgsql values from the parent process.
-          Force-sync $_SERVER below so config loads MySQL on direct `vendor/bin/phpunit`.
-        -->
+        <env name="DB_CONNECTION" value="mysql"/>
+        <env name="DB_URL" value=""/>
+        <env name="DB_HOST" value="127.0.0.1"/>
+        <env name="DB_PORT" value="3306"/>
+        <env name="DB_DATABASE" value="db_dondu"/>
+        <env name="DB_USERNAME" value="root"/>
+        <env name="DB_PASSWORD" value="12"/>
         <server name="DB_CONNECTION" value="mysql"/>
         <server name="DB_HOST" value="127.0.0.1"/>
         <server name="DB_PORT" value="3306"/>
@@ -50,7 +43,7 @@
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
-        <env name="PAYMENT_GATEWAY_DRIVER" value="simulated" force="true"/>
+        <env name="PAYMENT_GATEWAY_DRIVER" value="simulated"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
