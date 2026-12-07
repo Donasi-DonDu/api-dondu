@@ -59,6 +59,8 @@ class FundraiserVerificationController extends Controller
             return ResponseHelper::success(new FundraiserVerificationResource($application), trans('fundraiser.submitted'), 201);
         } catch (ValidationException $e) {
             return ResponseHelper::error(null, $e->getMessage(), 422, $e->errors());
+        } catch (HttpExceptionInterface $e) {
+            return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
         } catch (Throwable $th) {
             Log::error('Failed to submit automated fundraiser verification.', ['exception' => $th]);
 

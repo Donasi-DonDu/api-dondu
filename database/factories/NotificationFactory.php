@@ -13,6 +13,30 @@ class NotificationFactory extends Factory
 {
     protected $model = Notification::class;
 
+    /** @var list<array{title: string, message: string, target_role: string}> */
+    private const NOTIFICATIONS = [
+        [
+            'title' => 'Donasi Anda telah diterima',
+            'message' => 'Terima kasih atas donasi Anda. Dana telah diteruskan ke kampanye tujuan.',
+            'target_role' => 'user',
+        ],
+        [
+            'title' => 'Laporan penyaluran terbaru',
+            'message' => 'Penggalang dana baru saja mengunggah laporan penyaluran dana dan dokumentasi.',
+            'target_role' => 'user',
+        ],
+        [
+            'title' => 'Pengajuan penggalang dana baru',
+            'message' => 'Terdapat pengajuan verifikasi KTP penggalang dana yang menunggu peninjauan.',
+            'target_role' => 'admin',
+        ],
+        [
+            'title' => 'Jadwal pengiriman barang terkonfirmasi',
+            'message' => 'Donatur telah menjadwalkan pengiriman bantuan barang ke posko Anda.',
+            'target_role' => 'user',
+        ],
+    ];
+
     /**
      * Define the model's default state.
      *
@@ -20,12 +44,14 @@ class NotificationFactory extends Factory
      */
     public function definition(): array
     {
+        $item = fake()->randomElement(self::NOTIFICATIONS);
+
         return [
             'user_id' => User::factory(),
-            'target_role' => fake()->randomElement(['user', 'admin', null]),
-            'title' => fake()->sentence(4),
-            'message' => fake()->paragraph(),
-            'read_at' => fake()->optional()->dateTimeBetween('-1 month', 'now'),
+            'target_role' => $item['target_role'],
+            'title' => $item['title'],
+            'message' => $item['message'],
+            'read_at' => fake()->optional()->dateTimeBetween('-1 week', 'now'),
         ];
     }
 }

@@ -20,8 +20,8 @@ class SettingFactory extends Factory
     public function definition(): array
     {
         return [
-            'key' => fake()->unique()->word(),
-            'value' => fake()->sentence(),
+            'key' => 'setting_'.fake()->unique()->numerify('###'),
+            'value' => 'Pengaturan operasional platform DonDu.',
         ];
     }
 }

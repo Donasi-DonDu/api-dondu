@@ -10,8 +10,10 @@ use App\Models\User;
 use App\Repositories\Contracts\AdminDashboardInterface;
 use App\Services\MoneyDonationService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Sanctum;
 use Laravel\Socialite\Contracts\Factory as SocialiteFactory;
@@ -141,5 +143,113 @@ class BugFixesTest extends TestCase
             'external_reference' => 'GW-MISMATCH-001',
         ]);
         $this->assertSame('pending', $donation->fresh()->payment_status);
+    }
+
+    public function test_store_automated_returns_403_for_admin(): void
+    {
+        Storage::fake('private');
+
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        Sanctum::actingAs($admin);
+
+        // Admin cannot submit automated KYC, should return 403 (not 500)
+        // Must pass FormRequest validation first (with valid files) to reach the service
+        $response = $this->postJson('/api/fundraiser-verifications', [
+            'full_name' => 'John Doe',
+            'nik' => '1234567890123456',
+            'ktp_image' => UploadedFile::fake()->image('ktp.jpg'),
+            'selfie_image' => UploadedFile::fake()->image('selfie.jpg'),
+        ]);
+
+        $response->assertStatus(403);
+        $this->assertFalse($response->json('success'));
+        $this->assertSame('Admin tidak dapat mengajukan verifikasi penggalang dana.', $response->json('meta.message'));
+    }
+
+    public function test_store_automated_returns_409_for_duplicate_application(): void
+    {
+        Storage::fake('private');
+
+        $user = User::factory()->create();
+
+        // Create an existing pending application for the user
+        // The duplicate check happens before any file processing
+        FundraiserApplication::factory()->create([
+            'user_id' => $user->id,
+            'status' => FundraiserStatus::Pending->value,
+            'full_name' => 'Existing User',
+            'nik' => '1234567890123456',
+        ]);
+
+        Sanctum::actingAs($user);
+
+        // User already has a pending application, should return 409 (not 500)
+        $response = $this->postJson('/api/fundraiser-verifications', [
+            'full_name' => 'John Doe',
+            'nik' => '1234567890123456',
+            'ktp_image' => UploadedFile::fake()->image('ktp.jpg'),
+            'selfie_image' => UploadedFile::fake()->image('selfie.jpg'),
+        ]);
+
+        $response->assertStatus(409);
+        $this->assertFalse($response->json('success'));
+        $this->assertSame('Data verifikasi Anda masih sedang ditinjau Admin.', $response->json('meta.message'));
+    }
+
+    public function test_admin_fundraiser_verifications_accepts_pending_verification_status(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        FundraiserApplication::factory()->create([
+            'user_id' => User::factory(),
+            'status' => FundraiserStatus::PENDING_VERIFICATION,
+            'full_name' => 'Jane Doe',
+            'nik' => '1234567890123456',
+        ]);
+
+        Sanctum::actingAs($admin);
+
+        $response = $this->getJson('/api/admin/fundraiser-verifications?status=pending_verification');
+
+        $response->assertStatus(200);
+        $response->assertJsonPath('success', true);
+    }
+
+    public function test_admin_fundraiser_verifications_accepts_revision_needed_status(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        FundraiserApplication::factory()->revisionNeeded()->create([
+            'user_id' => User::factory(),
+            'full_name' => 'Jane Doe',
+            'nik' => '1234567890123456',
+        ]);
+
+        Sanctum::actingAs($admin);
+
+        $response = $this->getJson('/api/admin/fundraiser-verifications?status=revision_needed');
+
+        $response->assertStatus(200);
+        $response->assertJsonPath('success', true);
+    }
+
+    public function test_admin_fundraiser_verifications_pending_still_works(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        FundraiserApplication::factory()->create([
+            'user_id' => User::factory(),
+            'status' => FundraiserStatus::Pending->value,
+            'full_name' => 'Test User',
+            'nik' => '1234567890123456',
+        ]);
+
+        Sanctum::actingAs($admin);
+
+        $response = $this->getJson('/api/admin/fundraiser-verifications?status=pending');
+
+        $response->assertStatus(200);
+        $response->assertJsonPath('success', true);
     }
 }

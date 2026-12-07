@@ -9,6 +9,6 @@ class CampaignCategorySeeder extends Seeder
 {
     public function run(): void
     {
-        CampaignCategory::factory()->count(5)->create();
+        CampaignCategory::factory()->count(6)->create();
     }
 }

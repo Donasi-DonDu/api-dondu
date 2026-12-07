@@ -46,7 +46,6 @@ class AdminFundraiserApplicationResource extends JsonResource
                 'face_similarity_score' => $this->face_similarity_score,
                 'face_matched' => $this->face_matched,
                 'kyc_notes' => $this->kyc_notes,
-                'rejection_reason' => $this->rejection_reason,
                 'status' => $this->status?->value === FundraiserStatus::PENDING_VERIFICATION->value ? FundraiserStatus::Pending->value : $this->status?->value,
             ]),
         ];

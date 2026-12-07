@@ -13,6 +13,8 @@ use App\Repositories\Contracts\FundraiserVerificationRepositoryInterface;
 use App\Repositories\Contracts\UserInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class FundraiserVerificationService implements FundraiserVerificationServiceInterface
@@ -30,11 +32,11 @@ class FundraiserVerificationService implements FundraiserVerificationServiceInte
     public function submitAutomated(User $user, array $data): FundraiserApplication
     {
         if ($user->isAdmin()) {
-            throw ValidationException::withMessages(['fundraiser' => trans('fundraiser.admin_cannot_submit')]);
+            throw new AccessDeniedHttpException(trans('fundraiser.admin_cannot_submit'));
         }
 
         if ($this->applicationRepository->findPendingOrApprovedByUserId($user->id)) {
-            throw ValidationException::withMessages(['fundraiser' => trans('fundraiser.already_submitted')]);
+            throw new ConflictHttpException(trans('fundraiser.already_submitted'));
         }
 
         $kyc = $this->kycVerificationService->verify($data['ktp_image'], $data['selfie_image']);
