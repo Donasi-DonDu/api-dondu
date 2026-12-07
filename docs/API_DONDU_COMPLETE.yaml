@@ -901,6 +901,65 @@ collection:
                     send: true
                     store: true
                   rebuildPath: true
+              - url: "{{ _['url-local'] }}/api/auth/google/exchange"
+                name: exchange
+                meta:
+                  id: req_7e4a9b12c3d44e5f8a1b2c3d4e5f6a7b
+                  created: 1795663183111
+                  modified: 1795683142405
+                  isPrivate: false
+                  description: ""
+                  sortKey: -1795699997950
+                method: POST
+                body:
+                  mimeType: application/json
+                  text: |-
+                    {
+                      "code": "{{ _.google_exchange_code }}"
+                    }
+                headers:
+                  - name: Content-Type
+                    value: application/json
+                scripts:
+                  afterResponse: |
+                    const response = insomnia.response.json();
+
+                    insomnia.test('HTTP status code is 200', () => {
+                      insomnia.expect(insomnia.response.code).to.equal(200);
+                    });
+
+                    insomnia.test('Validates DonDu JSON response envelope', () => {
+                      insomnia.expect(response).to.be.an('object');
+                      insomnia.expect(response).to.have.property('meta');
+                      insomnia.expect(response.meta).to.include.keys('code', 'status', 'message');
+                      insomnia.expect(response.meta.code).to.equal(200);
+                      insomnia.expect(response.meta.status).to.equal('success');
+                      insomnia.expect(response.meta.message).to.be.a('string');
+                      insomnia.expect(response).to.have.property('data');
+                      insomnia.expect(response).to.have.property('success', true);
+                    });
+
+                    insomnia.test('Validates response data payload structure', () => {
+                      insomnia.expect(response.data).to.be.an('object');
+                      insomnia.expect(response.data).to.include.keys('id', 'name', 'email', 'role', 'fundraiser_status', 'is_fundraiser', 'token', 'token_type');
+                      insomnia.expect(response.data.token).to.be.a('string').and.not.empty;
+                    });
+
+                    if (response.data && response.data.token) {
+                      const targetVar = response.data.role === 'admin' ? 'token_admin' : 'token_user';
+                      insomnia.environment.set(targetVar, response.data.token);
+                    }
+                    if (response.data && response.data.id) {
+                      insomnia.environment.set('user_id', String(response.data.id));
+                    }
+                settings:
+                  renderRequestBody: true
+                  encodeUrl: true
+                  followRedirects: global
+                  cookies:
+                    send: true
+                    store: true
+                  rebuildPath: true
       - name: admin
         meta:
           id: fld_ae49f3e60d8d49dba7ebb544e4d96ddd
@@ -6149,3 +6208,4 @@ environments:
     payment_callback_token: dondu-mock-callback-token
     google_state: mock-google-state
     google_code: mock-google-code
+    google_exchange_code: mock-google-exchange-code
