@@ -43,7 +43,7 @@ class FundraiserVerificationService implements FundraiserVerificationServiceInte
         $selfiePath = $this->fileStorage->store($data['selfie_image'], 'fundraiser/selfie/'.$user->id, 'private');
 
         return $this->transactionManager->run(function () use ($user, $data, $kyc, $ktpPath, $selfiePath): FundraiserApplication {
-            return $this->applicationRepository->create([
+            $application = $this->applicationRepository->create([
                 'user_id' => $user->id,
                 'full_name' => $data['full_name'],
                 'nik' => $data['nik'],
@@ -60,6 +60,10 @@ class FundraiserVerificationService implements FundraiserVerificationServiceInte
                 'kyc_notes' => $kyc['kyc_notes'] ?? null,
                 'status' => FundraiserStatus::Pending->value,
             ]);
+
+            $this->userRepository->updateFundraiserStatus($user, FundraiserStatus::PENDING_VERIFICATION->value);
+
+            return $application;
         });
     }
 
@@ -105,7 +109,10 @@ class FundraiserVerificationService implements FundraiserVerificationServiceInte
             ]);
         }
 
-        if ($user->fundraiser_status === FundraiserStatus::PENDING_VERIFICATION) {
+        if (
+            in_array($user->fundraiser_status, [FundraiserStatus::PENDING_VERIFICATION, FundraiserStatus::Pending], true)
+            || $this->applicationRepository->findPendingOrApprovedByUserId($user->id) !== null
+        ) {
             throw ValidationException::withMessages([
                 'fundraiser' => trans('fundraiser.already_submitted'),
             ]);
@@ -175,7 +182,11 @@ class FundraiserVerificationService implements FundraiserVerificationServiceInte
         }
 
         return $this->transactionManager->run(function () use ($id, $status, $adminNotes, $adminId): FundraiserApplication {
-            $application = $this->find($id);
+            $application = $this->applicationRepository->findByIdForUpdate($id);
+
+            if (! $application) {
+                throw new NotFoundHttpException(trans('fundraiser.not_found'));
+            }
 
             if (! in_array($application->status, [FundraiserStatus::Pending, FundraiserStatus::PENDING_VERIFICATION], true)) {
                 throw ValidationException::withMessages([

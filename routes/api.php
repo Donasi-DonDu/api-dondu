@@ -56,6 +56,7 @@ Route::post('/register', RegisterController::class)->middleware('throttle:5,1');
 Route::post('/login', LoginController::class)->middleware('throttle:5,1');
 Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect']);
 Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback']);
+Route::post('/auth/google/exchange', [GoogleAuthController::class, 'exchange'])->middleware('throttle:10,1');
 
 // Password reset with OTP flow.
 Route::post('/forgot-password', ForgotPasswordController::class)->middleware('throttle:3,1');

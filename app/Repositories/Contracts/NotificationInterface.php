@@ -19,5 +19,5 @@ interface NotificationInterface
 
     public function findById(int $id): ?Notification;
 
-    public function markAsRead(Notification $notification): Notification;
+    public function markAsRead(Notification $notification, User $user): Notification;
 }

@@ -51,6 +51,9 @@ class AdminDashboardEloquent implements AdminDashboardInterface
 
     public function getPendingFundraiserApplications(): int
     {
-        return FundraiserApplication::where('status', FundraiserStatus::PENDING_VERIFICATION->value)->count();
+        return FundraiserApplication::whereIn('status', [
+            FundraiserStatus::PENDING_VERIFICATION->value,
+            FundraiserStatus::Pending->value,
+        ])->count();
     }
 }

@@ -38,14 +38,16 @@ class FundraiserVerificationOtpService
             $cooldownEndsAt = $existing->sent_at->copy()->addSeconds(self::RESEND_COOLDOWN_SECONDS);
 
             if (now()->lessThan($cooldownEndsAt)) {
+                $retryAfter = max(1, (int) now()->diffInSeconds($cooldownEndsAt));
+
                 throw new TooManyRequestsHttpException(
-                    $cooldownEndsAt->diffInSeconds(now()),
+                    $retryAfter,
                     trans('fundraiser.otp_resend_too_soon')
                 );
             }
         }
 
-        return $this->transactionManager->run(function () use ($email): array {
+        return $this->transactionManager->run(function () use ($user, $email): array {
             $otp = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
             $otpRecord = $this->otpRepository->store($user->id, [
                 'otp' => Hash::make($otp),

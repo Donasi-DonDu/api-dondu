@@ -11,6 +11,8 @@ interface FundraiserApplicationInterface
 
     public function findById(int $id): ?FundraiserApplication;
 
+    public function findByIdForUpdate(int $id): ?FundraiserApplication;
+
     public function findLatestByUserId(int $userId): ?FundraiserApplication;
 
     public function getPending(int $perPage = 15): LengthAwarePaginator;
