@@ -18,17 +18,29 @@ class CampaignLocationSeeder extends Seeder
 
         self::$dropOffLocations['jakarta'] = Location::factory()->create([
             'campaign_id' => $activeCampaignId,
-            'name' => 'Posko utama Jakarta',
+            'name' => 'Posko Utama Jakarta',
+            'address' => 'Jl. Salemba Raya No. 45, Senen, Jakarta Pusat',
+            'city' => 'Jakarta Pusat',
+            'latitude' => -6.1914,
+            'longitude' => 106.8489,
         ]);
 
         self::$dropOffLocations['bandung'] = Location::factory()->create([
             'campaign_id' => $activeCampaignId,
-            'name' => 'Posko cabang Bandung',
+            'name' => 'Posko Cabang Bandung',
+            'address' => 'Jl. Diponegoro No. 22, Citarum, Bandung Wetan, Kota Bandung',
+            'city' => 'Bandung',
+            'latitude' => -6.9025,
+            'longitude' => 107.6188,
         ]);
 
         self::$dropOffLocations['surabaya'] = Location::factory()->create([
             'campaign_id' => $itemOnlyCampaignId,
             'name' => 'Posko Surabaya',
+            'address' => 'Jl. Ahmad Yani No. 118, Gayungan, Kota Surabaya',
+            'city' => 'Surabaya',
+            'latitude' => -7.3292,
+            'longitude' => 112.7311,
         ]);
     }
 }

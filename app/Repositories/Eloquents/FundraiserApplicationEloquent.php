@@ -20,6 +20,11 @@ class FundraiserApplicationEloquent implements FundraiserApplicationInterface, F
         return FundraiserApplication::with('user')->find($id);
     }
 
+    public function findByIdForUpdate(int $id): ?FundraiserApplication
+    {
+        return FundraiserApplication::with('user')->lockForUpdate()->find($id);
+    }
+
     public function findLatestByUserId(int $userId): ?FundraiserApplication
     {
         return FundraiserApplication::where('user_id', $userId)->latest()->first();
@@ -30,6 +35,7 @@ class FundraiserApplicationEloquent implements FundraiserApplicationInterface, F
         return FundraiserApplication::where('user_id', $userId)
             ->whereIn('status', [
                 FundraiserStatus::Pending->value,
+                FundraiserStatus::PENDING_VERIFICATION->value,
                 FundraiserStatus::APPROVED->value,
             ])
             ->latest()
@@ -59,7 +65,10 @@ class FundraiserApplicationEloquent implements FundraiserApplicationInterface, F
         $perPage = max(1, min($perPage, self::MAX_PER_PAGE));
 
         return FundraiserApplication::with('user')
-            ->where('status', FundraiserStatus::PENDING_VERIFICATION->value)
+            ->whereIn('status', [
+                FundraiserStatus::Pending->value,
+                FundraiserStatus::PENDING_VERIFICATION->value,
+            ])
             ->latest()
             ->paginate($perPage);
     }

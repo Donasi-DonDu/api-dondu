@@ -9,6 +9,7 @@ use App\Repositories\Contracts\UserInterface;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Laravel\Socialite\Contracts\Factory as SocialiteFactory;
 use Laravel\Socialite\Two\AbstractProvider;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -16,6 +17,8 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
 class GoogleAuthService
 {
     private const STATE_TTL_MINUTES = 5;
+
+    private const EXCHANGE_CODE_TTL_SECONDS = 60;
 
     private const TOKEN_TTL_DAYS = 7;
 
@@ -41,6 +44,78 @@ class GoogleAuthService
      */
     public function authenticate(?string $state): array
     {
+        $user = $this->authenticateUser($state);
+
+        $token = $this->userRepo->createToken(
+            $user,
+            'auth_token',
+            now()->addDays(self::TOKEN_TTL_DAYS)
+        );
+
+        return [
+            'user' => $user,
+            'token' => $token,
+        ];
+    }
+
+    /**
+     * @return array{code: string}
+     */
+    public function buildCallbackRedirectQuery(?string $state): array
+    {
+        $user = $this->authenticateUser($state);
+        $exchangeCode = Str::random(64);
+
+        Cache::put(
+            $this->exchangeCodeCacheKey($exchangeCode),
+            $user->id,
+            now()->addSeconds(self::EXCHANGE_CODE_TTL_SECONDS)
+        );
+
+        return [
+            'code' => $exchangeCode,
+        ];
+    }
+
+    /**
+     * @return array{user: User, token: string}
+     *
+     * @throws ValidationException
+     */
+    public function exchangeCode(string $code): array
+    {
+        $userId = Cache::pull($this->exchangeCodeCacheKey($code));
+
+        if (! is_int($userId) && ! is_numeric($userId)) {
+            throw ValidationException::withMessages([
+                'code' => [trans('auth.google_invalid_code')],
+            ]);
+        }
+
+        $user = $this->userRepo->findById((int) $userId);
+
+        if (! $user) {
+            throw ValidationException::withMessages([
+                'code' => [trans('auth.google_invalid_code')],
+            ]);
+        }
+
+        if ($user->account_status !== AccountStatus::ACTIVE) {
+            abort(403, trans('auth.account_inactive'));
+        }
+
+        return [
+            'user' => $user,
+            'token' => $this->userRepo->createToken(
+                $user,
+                'auth_token',
+                now()->addDays(self::TOKEN_TTL_DAYS)
+            ),
+        ];
+    }
+
+    private function authenticateUser(?string $state): User
+    {
         if (! is_string($state) || $state === '' || Cache::pull($this->stateCacheKey($state)) !== true) {
             abort(400, trans('auth.google_invalid_state'));
         }
@@ -56,7 +131,7 @@ class GoogleAuthService
             abort(400, trans('auth.google_failed'));
         }
 
-        $user = $this->transactionManager->run(function () use ($googleUser, $email, $googleId): User {
+        return $this->transactionManager->run(function () use ($googleUser, $email, $googleId): User {
             $userByGoogleId = $this->userRepo->findByGoogleId($googleId);
             $userByEmail = $this->userRepo->findByEmail($email);
 
@@ -85,45 +160,15 @@ class GoogleAuthService
                 'avatar' => $googleUser->getAvatar(),
             ]);
         });
-
-        $token = $this->userRepo->createToken(
-            $user,
-            'auth_token',
-            now()->addDays(self::TOKEN_TTL_DAYS)
-        );
-
-        return [
-            'user' => $user,
-            'token' => $token,
-        ];
-    }
-
-    /**
-     * @return array{token: string, user: string}
-     */
-    public function buildCallbackRedirectQuery(?string $state): array
-    {
-        $result = $this->authenticate($state);
-        $user = $result['user'];
-
-        $userPayload = [
-            'id' => $user->id,
-            'name' => $user->name,
-            'email' => $user->email,
-            'role' => $user->role,
-            'is_fundraiser' => $user->isFundraiser(),
-            'fundraiser_status' => $user->fundraiser_status?->value ?? $user->fundraiser_status,
-            'avatar' => $user->avatar,
-        ];
-
-        return [
-            'token' => $result['token'],
-            'user' => json_encode($userPayload, JSON_THROW_ON_ERROR),
-        ];
     }
 
     private function stateCacheKey(string $state): string
     {
         return 'google_oauth_state:'.hash('sha256', $state);
+    }
+
+    private function exchangeCodeCacheKey(string $code): string
+    {
+        return 'google_oauth_code:'.hash('sha256', $code);
     }
 }

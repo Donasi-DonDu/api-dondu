@@ -52,7 +52,7 @@ class NotificationService
             throw new AccessDeniedHttpException(trans('admin.notification_unauthorized'));
         }
 
-        return $this->notificationRepo->markAsRead($notification);
+        return $this->notificationRepo->markAsRead($notification, $user);
     }
 
     private function isAccessibleByUser(Notification $notification, User $user): bool

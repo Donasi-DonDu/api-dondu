@@ -18,7 +18,7 @@ class IndexAdminFundraiserVerificationRequest extends FormRequest
     {
         return [
             'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
-            'status' => ['nullable', 'in:pending,approved,rejected'],
+            'status' => ['nullable', 'in:pending,pending_verification,approved,rejected,revision_needed'],
         ];
     }
 

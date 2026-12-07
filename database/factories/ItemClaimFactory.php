@@ -52,7 +52,7 @@ class ItemClaimFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'status' => ItemClaimStatus::REJECTED,
-            'notes' => fake()->sentence(),
+            'notes' => 'Jumlah klaim melebihi stok barang yang tersedia di posko.',
         ]);
     }
 }

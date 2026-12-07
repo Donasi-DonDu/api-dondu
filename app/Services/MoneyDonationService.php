@@ -103,7 +103,9 @@ class MoneyDonationService
      */
     public function handleWebhook(array $payload): array
     {
-        return $this->transactionManager->run(function () use ($payload): array {
+        $amountMismatch = false;
+
+        $result = $this->transactionManager->run(function () use ($payload, &$amountMismatch): array {
             $donation = $this->moneyDonationRepo->findByTransactionCodeForUpdate((string) $payload['transaction_code']);
 
             if (! $donation) {
@@ -124,9 +126,13 @@ class MoneyDonationService
             $donationAmountCents = (int) round((float) $donation->amount * 100);
 
             if ($grossAmountCents !== $donationAmountCents) {
-                throw ValidationException::withMessages([
-                    'gross_amount' => [trans('money_donation.gross_amount_mismatch')],
-                ]);
+                $amountMismatch = true;
+
+                return [
+                    'payment_log_id' => $paymentLog->id,
+                    'transaction_code' => $donation->transaction_code,
+                    'updated_payment_status' => $donation->payment_status,
+                ];
             }
 
             if ($donation->payment_status === MoneyDonationStatus::Paid->value) {
@@ -179,6 +185,14 @@ class MoneyDonationService
                 'updated_payment_status' => $donation->payment_status,
             ];
         });
+
+        if ($amountMismatch) {
+            throw ValidationException::withMessages([
+                'gross_amount' => [trans('money_donation.gross_amount_mismatch')],
+            ]);
+        }
+
+        return $result;
     }
 
     private function generateUniqueTransactionCode(): string

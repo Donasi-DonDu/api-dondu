@@ -27,9 +27,9 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => fake()->name(),
+            'name' => fake('id_ID')->name(),
             'email' => fake()->unique()->safeEmail(),
-            'phone' => fake()->phoneNumber(),
+            'phone' => '08'.fake()->numerify('##########'),
             'role' => 'user',
             'account_status' => AccountStatus::ACTIVE,
             'fundraiser_status' => FundraiserStatus::NONE,

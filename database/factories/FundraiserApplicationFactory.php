@@ -23,11 +23,11 @@ class FundraiserApplicationFactory extends Factory
     {
         return [
             'user_id' => User::factory(),
-            'ktp_number' => fake()->numerify('################'),
-            'ktp_image_url' => fake()->imageUrl(),
-            'bank_name' => fake()->company(),
+            'ktp_number' => fake()->numerify('317#############'),
+            'ktp_image_url' => 'https://images.unsplash.com/photo-1586281380349-632531db7ed4?auto=format&fit=crop&w=800&q=80',
+            'bank_name' => fake()->randomElement(['BCA', 'BRI', 'BNI', 'Mandiri', 'BSI']),
             'bank_account_number' => fake()->numerify('############'),
-            'bank_account_name' => fake()->name(),
+            'bank_account_name' => fake('id_ID')->name(),
             'agreed_terms' => true,
             'status' => FundraiserStatus::PENDING_VERIFICATION,
             'admin_notes' => null,
