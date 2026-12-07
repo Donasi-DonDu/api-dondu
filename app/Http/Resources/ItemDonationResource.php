@@ -16,6 +16,7 @@ class ItemDonationResource extends JsonResource
         return [
             'id' => $this->id,
             'donation_code' => $this->donation_code,
+            'qr_payload' => $this->donation_code,
             'campaign_id' => $this->campaign_id,
             'requirement_id' => $this->requirement_id,
             'item_name' => $this->item_name,
