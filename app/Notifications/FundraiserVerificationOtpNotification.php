@@ -30,6 +30,7 @@ class FundraiserVerificationOtpNotification extends Notification implements Shou
             email: $notifiable->routeNotificationFor('mail'),
             otp: $this->otp,
             expiresInMinutes: $this->expiresInMinutes,
+            name: $notifiable->name ?? null,
         );
     }
 }
