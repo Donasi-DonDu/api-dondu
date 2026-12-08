@@ -69,7 +69,7 @@ Gunakan `Authorization: Bearer {token}` pada endpoint bertanda **Auth**. Endpoin
 
 | Method | Endpoint | Keterangan |
 |---|---|---|
-| POST | `/fundraiser-verifications` | Auth; submit automated KYC dengan `multipart/form-data`: `full_name`, `nik` (16 digit), `ktp_image`, `selfie_image`. Render KYC dipanggil sebelum application disimpan. Jika wajah tidak terdeteksi/tidak cocok, response `422` dan tidak ada application `pending` yang dibuat. |
+| POST | `/fundraiser-verifications` | Auth; submit automated KYC dengan `multipart/form-data`: `full_name`, `ktp_image`, `selfie_image` (NIK diambil otomatis dari hasil OCR KTP `extracted_nik`). Service KYC dipanggil sebelum application disimpan. Jika wajah tidak terdeteksi/tidak cocok, response `422` dan tidak ada application `pending` yang dibuat. |
 | GET | `/fundraiser-verifications/me` | Auth; status dan hasil KYC pengajuan terakhir user |
 | GET | `/fundraiser-verification/status` | Auth; status pengajuan sendiri |
 | POST | `/fundraiser-verification/send-otp` | Auth; kirim OTP verifikasi fundraiser ke email user |
@@ -868,10 +868,10 @@ Response:
 Request:
 ```text
 full_name: Budi Santoso
-nik: 3171234567890123
 ktp_image: [file KTP]
 selfie_image: [file selfie]
 ```
+*(NIK tidak diinput manual — `nik` dan `ktp_number` diisi otomatis dari `extracted_nik` hasil OCR KTP).*
 
 Response `data` (jika wajah cocok `is_matched=true`):
 ```json

@@ -3,7 +3,6 @@
 namespace App\Http\Resources;
 
 use App\Enums\FundraiserStatus;
-use App\Helpers\MaskingHelper;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -17,10 +16,10 @@ class AdminFundraiserApplicationResource extends JsonResource
         return [
             'id' => $this->id,
             'user_id' => $this->user_id,
-            'ktp_number' => MaskingHelper::maskSensitiveNumber($this->ktp_number),
+            'ktp_number' => $this->ktp_number,
             'has_ktp_document' => ! empty($this->ktp_image_url),
             'bank_name' => $this->bank_name,
-            'bank_account_number' => MaskingHelper::maskSensitiveNumber($this->bank_account_number),
+            'bank_account_number' => $this->bank_account_number,
             'bank_account_name' => $this->bank_account_name,
             'agreed_terms' => $this->agreed_terms,
             'status' => $this->status,
@@ -38,7 +37,7 @@ class AdminFundraiserApplicationResource extends JsonResource
             'updated_at' => $this->updated_at?->toISOString(),
             $this->mergeWhen($this->full_name !== null || $this->ktp_image_path !== null, [
                 'full_name' => $this->full_name,
-                'nik' => MaskingHelper::maskSensitiveNumber($this->nik),
+                'nik' => $this->nik,
                 'has_selfie_document' => ! empty($this->selfie_image_path),
                 'extracted_nik' => $this->extracted_nik,
                 'face_detected_in_ktp' => $this->face_detected_in_ktp,

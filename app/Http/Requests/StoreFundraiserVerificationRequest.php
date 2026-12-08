@@ -23,7 +23,6 @@ class StoreFundraiserVerificationRequest extends FormRequest
     {
         return [
             'full_name' => ['required', 'string', 'max:150'],
-            'nik' => ['required', 'digits:16'],
             'ktp_image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'selfie_image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ];

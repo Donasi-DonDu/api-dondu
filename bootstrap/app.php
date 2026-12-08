@@ -27,6 +27,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->redirectGuestsTo(fn (): ?string => null);
+
         $middleware->alias([
             'admin' => EnsureAdmin::class,
             'fundraiser' => EnsureApprovedFundraiser::class,

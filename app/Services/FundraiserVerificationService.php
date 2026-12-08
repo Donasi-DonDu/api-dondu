@@ -45,16 +45,18 @@ class FundraiserVerificationService implements FundraiserVerificationServiceInte
         $selfiePath = $this->fileStorage->store($data['selfie_image'], 'fundraiser/selfie/'.$user->id, 'private');
 
         return $this->transactionManager->run(function () use ($user, $data, $kyc, $ktpPath, $selfiePath): FundraiserApplication {
+            $extractedNik = $kyc['extracted_nik'] ?? null;
+
             $application = $this->applicationRepository->create([
                 'user_id' => $user->id,
                 'full_name' => $data['full_name'],
-                'nik' => $data['nik'],
-                'ktp_number' => $data['nik'],
+                'nik' => $extractedNik,
+                'ktp_number' => $extractedNik,
                 'ktp_image_path' => $ktpPath,
                 'ktp_image_url' => $ktpPath,
                 'selfie_image_path' => $selfiePath,
                 'agreed_terms' => true,
-                'extracted_nik' => $kyc['extracted_nik'] ?? null,
+                'extracted_nik' => $extractedNik,
                 'face_detected_in_ktp' => $kyc['face_detected_in_ktp'] ?? false,
                 'face_detected_in_selfie' => $kyc['face_detected_in_selfie'] ?? false,
                 'face_similarity_score' => $kyc['similarity_score'] ?? null,
