@@ -24,6 +24,7 @@ use App\Http\Controllers\CampaignCommentController;
 use App\Http\Controllers\CampaignController;
 use App\Http\Controllers\CampaignItemRequirementController;
 use App\Http\Controllers\CampaignLocationController;
+use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\DonationHistoryController;
 use App\Http\Controllers\FundraiserDonationController;
 use App\Http\Controllers\FundraiserVerificationController;
@@ -98,6 +99,15 @@ Route::middleware('auth:sanctum')->group(function () {
         // Campaign questions and answers.
         Route::post('/campaigns/{id}/comments', [CampaignCommentController::class, 'store'])->whereNumber('id')->middleware('throttle:30,1');
         Route::delete('/comments/{id}', [CampaignCommentController::class, 'destroy'])->whereNumber('id')->middleware('throttle:30,1');
+
+        // Private campaign conversations.
+        Route::get('/conversations', [ConversationController::class, 'index'])->middleware('throttle:60,1');
+        Route::post('/campaigns/{campaignId}/conversations', [ConversationController::class, 'start'])->whereNumber('campaignId')->middleware('throttle:20,1');
+        Route::get('/conversations/{id}/messages', [ConversationController::class, 'messages'])->whereNumber('id')->middleware('throttle:60,1');
+        Route::post('/conversations/{id}/messages', [ConversationController::class, 'storeMessage'])->whereNumber('id')->middleware('throttle:30,1');
+        Route::put('/conversations/{id}/read', [ConversationController::class, 'markRead'])->whereNumber('id')->middleware('throttle:30,1');
+        Route::put('/conversations/{id}/favorite', [ConversationController::class, 'favorite'])->whereNumber('id')->middleware('throttle:30,1');
+        Route::delete('/conversations/{id}', [ConversationController::class, 'archive'])->whereNumber('id')->middleware('throttle:20,1');
 
         // Bookmarked campaigns.
         Route::get('/bookmarks', [BookmarkController::class, 'index'])->middleware('throttle:60,1');

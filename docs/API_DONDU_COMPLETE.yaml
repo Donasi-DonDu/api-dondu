@@ -5822,6 +5822,212 @@ collection:
                         send: true
                         store: true
                       rebuildPath: true
+          - name: conversations & messages
+            meta:
+              id: fld_7f8b4d67df574a50bfc38d9c216afd10
+              created: 1796742000000
+              modified: 1796742000000
+              sortKey: -1795699986800
+              description: "Chat privat donatur dengan penggalang dana kampanye. Gunakan campaign_id dan conversation_id dari environment."
+            children:
+              - url: "{{ _['url-local'] }}/api/campaigns/{{ _.campaign_id }}/conversations"
+                name: start or continue conversation
+                meta:
+                  id: req_a1c3386c8ca1488698496c611e2a4910
+                  created: 1796742000000
+                  modified: 1796742000000
+                  isPrivate: false
+                  description: "Buat chat baru atau lanjutkan chat yang sudah ada untuk campaign dan donatur yang sama."
+                  sortKey: -1795699986790
+                method: POST
+                authentication:
+                  type: bearer
+                  disabled: false
+                  token: "{{ _.token_user }}"
+                  prefix: ""
+                headers:
+                  - name: Accept
+                    value: application/json
+                settings:
+                  renderRequestBody: true
+                  encodeUrl: true
+                  followRedirects: global
+                  cookies:
+                    send: true
+                    store: true
+                  rebuildPath: true
+              - url: "{{ _['url-local'] }}/api/conversations?filter=all&per_page=15"
+                name: conversation list
+                meta:
+                  id: req_9f0fd5b77ec04a37a4ac36d7da1d4211
+                  created: 1796742000000
+                  modified: 1796742000000
+                  isPrivate: false
+                  description: "Daftar chat akun login. Penggalang terverifikasi juga melihat inbox untuk kampanyenya. Filter: all, unread, favorite."
+                  sortKey: -1795699986780
+                method: GET
+                authentication:
+                  type: bearer
+                  disabled: false
+                  token: "{{ _.token_user }}"
+                  prefix: ""
+                headers:
+                  - name: Accept
+                    value: application/json
+                settings:
+                  renderRequestBody: true
+                  encodeUrl: true
+                  followRedirects: global
+                  cookies:
+                    send: true
+                    store: true
+                  rebuildPath: true
+              - url: "{{ _['url-local'] }}/api/conversations/{{ _.conversation_id }}/messages?per_page=30"
+                name: message history
+                meta:
+                  id: req_e80ed2042ec74e9cbdeab899c23e7f42
+                  created: 1796742000000
+                  modified: 1796742000000
+                  isPrivate: false
+                  description: "Ambil riwayat pesan; akses hanya untuk peserta percakapan."
+                  sortKey: -1795699986770
+                method: GET
+                authentication:
+                  type: bearer
+                  disabled: false
+                  token: "{{ _.token_user }}"
+                  prefix: ""
+                headers:
+                  - name: Accept
+                    value: application/json
+                settings:
+                  renderRequestBody: true
+                  encodeUrl: true
+                  followRedirects: global
+                  cookies:
+                    send: true
+                    store: true
+                  rebuildPath: true
+              - url: "{{ _['url-local'] }}/api/conversations/{{ _.conversation_id }}/messages"
+                name: send message
+                meta:
+                  id: req_3d19522b6f2249fc8ec2c501fe529988
+                  created: 1796742000000
+                  modified: 1796742000000
+                  isPrivate: false
+                  description: "Kirim pesan sebagai peserta yang sedang login."
+                  sortKey: -1795699986760
+                method: POST
+                body:
+                  mimeType: application/json
+                  text: |-
+                    {
+                      "content": "Halo, saya ingin menanyakan kampanye ini."
+                    }
+                authentication:
+                  type: bearer
+                  disabled: false
+                  token: "{{ _.token_user }}"
+                  prefix: ""
+                headers:
+                  - name: Accept
+                    value: application/json
+                  - name: Content-Type
+                    value: application/json
+                settings:
+                  renderRequestBody: true
+                  encodeUrl: true
+                  followRedirects: global
+                  cookies:
+                    send: true
+                    store: true
+                  rebuildPath: true
+              - url: "{{ _['url-local'] }}/api/conversations/{{ _.conversation_id }}/read"
+                name: mark conversation read
+                meta:
+                  id: req_44702d48ccfc4206ba460af77621a842
+                  created: 1796742000000
+                  modified: 1796742000000
+                  isPrivate: false
+                  description: "Tandai pesan masuk yang belum dibaca sebagai sudah dibaca."
+                  sortKey: -1795699986750
+                method: PUT
+                authentication:
+                  type: bearer
+                  disabled: false
+                  token: "{{ _.token_user }}"
+                  prefix: ""
+                headers:
+                  - name: Accept
+                    value: application/json
+                settings:
+                  renderRequestBody: true
+                  encodeUrl: true
+                  followRedirects: global
+                  cookies:
+                    send: true
+                    store: true
+                  rebuildPath: true
+              - url: "{{ _['url-local'] }}/api/conversations/{{ _.conversation_id }}/favorite"
+                name: update favorite
+                meta:
+                  id: req_1d256b9a2fe14e0a9ef61e855383c003
+                  created: 1796742000000
+                  modified: 1796742000000
+                  isPrivate: false
+                  description: "Atur favorite menjadi true atau false."
+                  sortKey: -1795699986740
+                method: PUT
+                body:
+                  mimeType: application/json
+                  text: |-
+                    {
+                      "favorite": true
+                    }
+                authentication:
+                  type: bearer
+                  disabled: false
+                  token: "{{ _.token_user }}"
+                  prefix: ""
+                headers:
+                  - name: Accept
+                    value: application/json
+                  - name: Content-Type
+                    value: application/json
+                settings:
+                  renderRequestBody: true
+                  encodeUrl: true
+                  followRedirects: global
+                  cookies:
+                    send: true
+                    store: true
+                  rebuildPath: true
+              - url: "{{ _['url-local'] }}/api/conversations/{{ _.conversation_id }}"
+                name: archive conversation
+                meta:
+                  id: req_82bd5142eaf74b96b8ea937289e6c225
+                  created: 1796742000000
+                  modified: 1796742000000
+                  isPrivate: false
+                  description: "Arsipkan percakapan untuk akun login; tidak menghapus chat peserta lain."
+                  sortKey: -1795699986730
+                method: DELETE
+                authentication:
+                  type: bearer
+                  disabled: false
+                  token: "{{ _.token_user }}"
+                  prefix: ""
+                headers:
+                  - name: Accept
+                    value: application/json
+                settings:
+                  renderRequestBody: true
+                  encodeUrl: true
+                  followRedirects: global
+                  cookies:
+                    send: true
+                    store: true
+                  rebuildPath: true
           - name: notifications
             meta:
               id: fld_5a3fb2344f1a2eb7bd10baa529a58f7d
@@ -6176,13 +6382,14 @@ environments:
     isPrivate: false
   data:
     url: https://dondu.co-id.id
-    url-local: http://127.0.0.1:8000
+    url-local: https://dondu.co-id.id
     slug: bantuan-korban-banjir
     token_user: 11|nb3yuexFCarpCFfsNpyJnllFfJlOdXxFPPTTnGare4b6321a
     token_admin: 8|hjQVTB6OUhHWz7tuxCk65d6QyTEAZ7yJOQVaXLDhb3b6c6ef
     id: '1'
     user_id: '2'
     campaign_id: '1'
+    conversation_id: ''
     requirement_id: '1'
     location_id: '1'
     allocation_id: '1'
