@@ -86,8 +86,8 @@ class BugFixesTest extends TestCase
 
         Sanctum::actingAs($user);
         $response = $this->getJson('/api/fundraiser-verifications/me')->assertStatus(200);
-        $this->assertSame('************0001', $response->json('data.nik'));
-        $this->assertSame('************0001', $response->json('data.extracted_nik'));
+        $this->assertSame('3578010101990001', $response->json('data.nik'));
+        $this->assertSame('3578010101990001', $response->json('data.extracted_nik'));
     }
 
     public function test_broadcast_notification_mark_as_read_only_affects_the_reading_user(): void

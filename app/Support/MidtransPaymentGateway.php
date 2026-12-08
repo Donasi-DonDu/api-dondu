@@ -13,9 +13,10 @@ use RuntimeException;
 class MidtransPaymentGateway implements PaymentGatewayInterface
 {
     /**
+     * @param  array<string, mixed>  $options
      * @return array{payment_code: string, payment_url: string, expired_at: Carbon}
      */
-    public function createTransaction(string $transactionCode, float $amount, string $paymentMethod): array
+    public function createTransaction(string $transactionCode, float $amount, string $paymentMethod, array $options = []): array
     {
         $method = $this->resolveSupportedMethod($paymentMethod);
         $paymentType = (string) $method->midtransPaymentType();
@@ -25,7 +26,7 @@ class MidtransPaymentGateway implements PaymentGatewayInterface
         $serverKey = (string) ($config['server_key'] ?? '');
         $grossAmount = (int) round($amount);
 
-        $payload = $this->buildChargePayload($method, $paymentType, $transactionCode, $grossAmount);
+        $payload = $this->buildChargePayload($method, $paymentType, $transactionCode, $grossAmount, $options);
 
         $response = Http::withBasicAuth($serverKey, '')
             ->acceptJson()
@@ -75,6 +76,7 @@ class MidtransPaymentGateway implements PaymentGatewayInterface
     }
 
     /**
+     * @param  array<string, mixed>  $options
      * @return array<string, mixed>
      */
     private function buildChargePayload(
@@ -82,6 +84,7 @@ class MidtransPaymentGateway implements PaymentGatewayInterface
         string $paymentType,
         string $transactionCode,
         int $grossAmount,
+        array $options = [],
     ): array {
         $payload = [
             'payment_type' => $paymentType,
@@ -89,13 +92,24 @@ class MidtransPaymentGateway implements PaymentGatewayInterface
                 'order_id' => $transactionCode,
                 'gross_amount' => $grossAmount,
             ],
-            'custom_expiry' => [
-                'expiry_duration' => 24,
-                'unit' => 'hour',
-            ],
         ];
 
+        if (! in_array($paymentType, ['ovo', 'credit_card'], true)) {
+            $payload['custom_expiry'] = [
+                'expiry_duration' => 24,
+                'unit' => 'hour',
+            ];
+        }
+
+        $customerDetails = $this->extractCustomerDetails($options);
+        if ($customerDetails !== []) {
+            $payload['customer_details'] = $customerDetails;
+        }
+
+        $callbackUrl = $this->resolveCallbackUrl($options);
         $bankCode = $method->midtransBankCode();
+        $cstoreName = $method->midtransCstoreName();
+
         if ($paymentType === 'bank_transfer' && $bankCode !== null) {
             $payload['bank_transfer'] = [
                 'bank' => $bankCode,
@@ -108,6 +122,45 @@ class MidtransPaymentGateway implements PaymentGatewayInterface
         } elseif ($paymentType === 'qris') {
             $payload['qris'] = [
                 'acquirer' => 'gopay',
+            ];
+        } elseif ($paymentType === 'gopay' && $callbackUrl !== null) {
+            $payload['gopay'] = [
+                'enable_callback' => true,
+                'callback_url' => $callbackUrl,
+            ];
+        } elseif ($paymentType === 'shopeepay') {
+            $payload['shopeepay'] = [
+                'callback_url' => $callbackUrl ?? rtrim((string) config('app.url', 'https://dondu.id'), '/'),
+            ];
+        } elseif ($paymentType === 'ovo') {
+            if (! isset($customerDetails['phone'])) {
+                throw ValidationException::withMessages([
+                    'customer_phone' => [trans('money_donation.customer_phone_required_for_ovo')],
+                ]);
+            }
+        } elseif ($paymentType === 'cstore' && $cstoreName !== null) {
+            $payload['cstore'] = [
+                'store' => $cstoreName,
+                'message' => 'Donasi DonDu',
+            ];
+        } elseif ($paymentType === 'bca_klikpay') {
+            $payload['bca_klikpay'] = [
+                'description' => mb_substr("Donasi {$transactionCode}", 0, 50),
+            ];
+        } elseif ($paymentType === 'credit_card') {
+            $cardTokenId = isset($options['card_token_id']) && is_string($options['card_token_id'])
+                ? trim($options['card_token_id'])
+                : '';
+
+            if ($cardTokenId === '') {
+                throw ValidationException::withMessages([
+                    'card_token_id' => [trans('money_donation.card_token_id_required')],
+                ]);
+            }
+
+            $payload['credit_card'] = [
+                'token_id' => $cardTokenId,
+                'authentication' => true,
             ];
         }
 
@@ -161,15 +214,39 @@ class MidtransPaymentGateway implements PaymentGatewayInterface
             } elseif ($paymentCode === '' && $qrCodeUrl !== '') {
                 $paymentCode = $qrCodeUrl;
             }
-        } elseif ($paymentType === 'gopay') {
+        } elseif (in_array($paymentType, ['gopay', 'shopeepay', 'dana'], true)) {
             $qrCodeUrl = $this->extractActionUrl($data, 'generate-qr-code');
             $deeplinkUrl = $this->extractActionUrl($data, 'deeplink-redirect');
+            $redirectUrl = isset($data['redirect_url']) && is_string($data['redirect_url'])
+                ? $data['redirect_url']
+                : '';
 
             if ($qrCodeUrl !== '') {
                 $paymentCode = $qrCodeUrl;
+            } elseif ($paymentCode === '' && isset($data['transaction_id']) && is_string($data['transaction_id'])) {
+                $paymentCode = $data['transaction_id'];
             }
+
             if ($deeplinkUrl !== '') {
                 $paymentUrl = $deeplinkUrl;
+            } elseif ($paymentUrl === '' && $redirectUrl !== '') {
+                $paymentUrl = $redirectUrl;
+            }
+        } elseif (in_array($paymentType, ['akulaku', 'kredivo', 'bca_klikpay', 'credit_card', 'ovo'], true)) {
+            $redirectUrl = isset($data['redirect_url']) && is_string($data['redirect_url'])
+                ? $data['redirect_url']
+                : $this->extractActionUrl($data, 'deeplink-redirect');
+
+            if ($paymentUrl === '' && $redirectUrl !== '') {
+                $paymentUrl = $redirectUrl;
+            }
+
+            if ($paymentCode === '') {
+                if (isset($data['masked_card']) && is_string($data['masked_card']) && $data['masked_card'] !== '') {
+                    $paymentCode = $data['masked_card'];
+                } elseif (isset($data['transaction_id']) && is_string($data['transaction_id'])) {
+                    $paymentCode = $data['transaction_id'];
+                }
             }
         }
 
@@ -178,6 +255,43 @@ class MidtransPaymentGateway implements PaymentGatewayInterface
             'payment_url' => $paymentUrl,
             'expired_at' => $expiredAt,
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $options
+     * @return array<string, string>
+     */
+    private function extractCustomerDetails(array $options): array
+    {
+        if (! isset($options['customer']) || ! is_array($options['customer'])) {
+            return [];
+        }
+
+        $details = [];
+        foreach (['first_name', 'last_name', 'email', 'phone'] as $key) {
+            if (isset($options['customer'][$key]) && is_string($options['customer'][$key])) {
+                $value = trim($options['customer'][$key]);
+                if ($value !== '') {
+                    $details[$key] = $value;
+                }
+            }
+        }
+
+        return $details;
+    }
+
+    /**
+     * @param  array<string, mixed>  $options
+     */
+    private function resolveCallbackUrl(array $options): ?string
+    {
+        if (isset($options['callback_url']) && is_string($options['callback_url'])) {
+            $url = trim($options['callback_url']);
+
+            return $url !== '' ? $url : null;
+        }
+
+        return null;
     }
 
     /**

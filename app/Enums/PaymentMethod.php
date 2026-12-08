@@ -10,9 +10,17 @@ enum PaymentMethod: string
     case BniVa = 'bniva';
     case MandiriVa = 'mandiriva';
     case PermataVa = 'permatava';
+    case CimbVa = 'cimbva';
+    case DanamonVa = 'danamonva';
     case Gopay = 'gopay';
+    case Shopeepay = 'shopeepay';
     case Ovo = 'ovo';
     case Dana = 'dana';
+    case Indomaret = 'indomaret';
+    case Alfamart = 'alfamart';
+    case Akulaku = 'akulaku';
+    case Kredivo = 'kredivo';
+    case BcaKlikpay = 'bca_klikpay';
     case CreditCard = 'credit_card';
 
     /**
@@ -36,6 +44,12 @@ enum PaymentMethod: string
             'va_bni', 'bni_va' => self::BniVa->value,
             'va_mandiri', 'mandiri_va' => self::MandiriVa->value,
             'va_permata', 'permata_va' => self::PermataVa->value,
+            'va_cimb', 'cimb_va', 'cimb' => self::CimbVa->value,
+            'va_danamon', 'danamon_va', 'danamon' => self::DanamonVa->value,
+            'cstore_indomaret' => self::Indomaret->value,
+            'cstore_alfamart' => self::Alfamart->value,
+            'klikpay' => self::BcaKlikpay->value,
+            'cc', 'card' => self::CreditCard->value,
             default => $normalized,
         };
     }
@@ -48,6 +62,8 @@ enum PaymentMethod: string
             self::BniVa,
             self::MandiriVa,
             self::PermataVa,
+            self::CimbVa,
+            self::DanamonVa,
         ], true);
     }
 
@@ -60,10 +76,22 @@ enum PaymentMethod: string
     {
         return match ($this) {
             self::Qris => 'qris',
-            self::BriVa, self::BcaVa, self::BniVa, self::PermataVa => 'bank_transfer',
+            self::BriVa,
+            self::BcaVa,
+            self::BniVa,
+            self::PermataVa,
+            self::CimbVa,
+            self::DanamonVa => 'bank_transfer',
             self::MandiriVa => 'echannel',
             self::Gopay => 'gopay',
-            default => null,
+            self::Shopeepay => 'shopeepay',
+            self::Ovo => 'ovo',
+            self::Dana => 'dana',
+            self::Indomaret, self::Alfamart => 'cstore',
+            self::Akulaku => 'akulaku',
+            self::Kredivo => 'kredivo',
+            self::BcaKlikpay => 'bca_klikpay',
+            self::CreditCard => 'credit_card',
         };
     }
 
@@ -74,6 +102,17 @@ enum PaymentMethod: string
             self::BcaVa => 'bca',
             self::BniVa => 'bni',
             self::PermataVa => 'permata',
+            self::CimbVa => 'cimb',
+            self::DanamonVa => 'danamon',
+            default => null,
+        };
+    }
+
+    public function midtransCstoreName(): ?string
+    {
+        return match ($this) {
+            self::Indomaret => 'indomaret',
+            self::Alfamart => 'alfamart',
             default => null,
         };
     }

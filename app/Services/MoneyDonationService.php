@@ -50,7 +50,16 @@ class MoneyDonationService
         $gatewayData = $this->paymentGateway->createTransaction(
             $transactionCode,
             (float) $data['amount'],
-            $data['payment_method']
+            $data['payment_method'],
+            [
+                'card_token_id' => $data['card_token_id'] ?? null,
+                'callback_url' => $data['callback_url'] ?? null,
+                'customer' => [
+                    'first_name' => $user->name,
+                    'email' => $user->email,
+                    'phone' => $data['customer_phone'] ?? $user->phone,
+                ],
+            ]
         );
 
         $donation = $this->moneyDonationRepo->create([

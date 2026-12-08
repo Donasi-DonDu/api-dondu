@@ -9,9 +9,10 @@ use Illuminate\Support\Carbon;
 class SimulatedPaymentGateway implements PaymentGatewayInterface
 {
     /**
+     * @param  array<string, mixed>  $options
      * @return array{payment_code: string, payment_url: string, expired_at: Carbon}
      */
-    public function createTransaction(string $transactionCode, float $amount, string $paymentMethod): array
+    public function createTransaction(string $transactionCode, float $amount, string $paymentMethod, array $options = []): array
     {
         $normalized = PaymentMethod::normalize($paymentMethod);
         $method = PaymentMethod::tryFrom($normalized);
