@@ -2,7 +2,6 @@
 
 namespace App\Http\Resources;
 
-use App\Helpers\MaskingHelper;
 use App\Models\FundraiserApplication;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -18,9 +17,9 @@ class FundraiserVerificationResource extends JsonResource
             return [
                 'id' => $this->id,
                 'full_name' => $this->full_name,
-                'nik' => MaskingHelper::maskSensitiveNumber($this->nik),
+                'nik' => $this->nik,
                 'status' => $this->status?->value === 'pending_verification' ? 'pending' : $this->status?->value,
-                'extracted_nik' => MaskingHelper::maskSensitiveNumber($this->extracted_nik),
+                'extracted_nik' => $this->extracted_nik,
                 'face_detected_in_ktp' => $this->face_detected_in_ktp,
                 'face_detected_in_selfie' => $this->face_detected_in_selfie,
                 'face_similarity_score' => $this->face_similarity_score,

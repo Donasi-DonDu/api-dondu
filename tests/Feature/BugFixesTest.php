@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Contracts\KycVerificationServiceInterface;
 use App\Enums\FundraiserStatus;
 use App\Models\FundraiserApplication;
 use App\Models\MoneyDonation;
@@ -157,7 +158,6 @@ class BugFixesTest extends TestCase
         // Must pass FormRequest validation first (with valid files) to reach the service
         $response = $this->postJson('/api/fundraiser-verifications', [
             'full_name' => 'John Doe',
-            'nik' => '1234567890123456',
             'ktp_image' => UploadedFile::fake()->image('ktp.jpg'),
             'selfie_image' => UploadedFile::fake()->image('selfie.jpg'),
         ]);
@@ -165,6 +165,43 @@ class BugFixesTest extends TestCase
         $response->assertStatus(403);
         $this->assertFalse($response->json('success'));
         $this->assertSame('Admin tidak dapat mengajukan verifikasi penggalang dana.', $response->json('meta.message'));
+    }
+
+    public function test_store_automated_sets_nik_from_extracted_nik_without_manual_input(): void
+    {
+        Storage::fake('private');
+
+        $user = User::factory()->create();
+
+        $kycMock = Mockery::mock(KycVerificationServiceInterface::class);
+        $kycMock->shouldReceive('verify')
+            ->once()
+            ->andReturn([
+                'extracted_nik' => '7471031102010001',
+                'face_detected_in_ktp' => true,
+                'face_detected_in_selfie' => true,
+                'similarity_score' => 0.85,
+                'is_matched' => true,
+                'kyc_notes' => 'Wajah cocok.',
+            ]);
+        $this->app->instance(KycVerificationServiceInterface::class, $kycMock);
+
+        Sanctum::actingAs($user);
+
+        $response = $this->postJson('/api/fundraiser-verifications', [
+            'full_name' => 'John Doe',
+            'ktp_image' => UploadedFile::fake()->image('ktp.jpg'),
+            'selfie_image' => UploadedFile::fake()->image('selfie.jpg'),
+        ]);
+
+        $response->assertStatus(201);
+        $this->assertDatabaseHas('fundraiser_applications', [
+            'user_id' => $user->id,
+            'full_name' => 'John Doe',
+            'nik' => '7471031102010001',
+            'ktp_number' => '7471031102010001',
+            'extracted_nik' => '7471031102010001',
+        ]);
     }
 
     public function test_store_automated_returns_409_for_duplicate_application(): void
@@ -187,7 +224,6 @@ class BugFixesTest extends TestCase
         // User already has a pending application, should return 409 (not 500)
         $response = $this->postJson('/api/fundraiser-verifications', [
             'full_name' => 'John Doe',
-            'nik' => '1234567890123456',
             'ktp_image' => UploadedFile::fake()->image('ktp.jpg'),
             'selfie_image' => UploadedFile::fake()->image('selfie.jpg'),
         ]);

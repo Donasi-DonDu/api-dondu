@@ -4770,8 +4770,6 @@ collection:
                   params:
                     - name: full_name
                       value: Budi Santoso
-                    - name: nik
-                      value: "3171234567890123"
                     - name: ktp_image
                       type: file
                       fileName: ""

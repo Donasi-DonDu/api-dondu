@@ -115,7 +115,7 @@ Callback yang valid mencatat `payment_logs`, mengubah `payment_status` menjadi `
 ### Fundraiser
 
 - `POST/GET /fundraiser-verification` dan `/fundraiser-verification/status` mengajukan (mengirim path KTP privat hasil `POST /uploads`) atau membaca status verifikasi KYC, dilengkapi alur OTP (`POST /fundraiser-verification/send-otp`, `POST /fundraiser-verification/resend-otp`, `POST /fundraiser-verification/verify-otp`).
-- `POST /fundraiser-verifications` dan `GET /fundraiser-verifications/me` mengajukan automated KYC (`multipart/form-data`: `full_name`, `nik`, `ktp_image`, `selfie_image`) dan melihat status/hasil pengajuan terakhir user.
+- `POST /fundraiser-verifications` dan `GET /fundraiser-verifications/me` mengajukan automated KYC (`multipart/form-data`: `full_name`, `ktp_image`, `selfie_image`; NIK diambil otomatis dari hasil pemindaian KTP) dan melihat status/hasil pengajuan terakhir user.
 - `GET/POST /my-campaigns` membaca dan membuat campaign milik fundraiser terverifikasi (`approved`).
 - `GET/PUT/DELETE /my-campaigns/{id}`, `GET /my-campaigns/{id}/preview`, `POST /my-campaigns/{id}/submit` mengelola, mem-preview, merevisi, dan mengajukan campaign.
 - `GET/POST/PUT/DELETE /my-campaigns/{campaign}/item-requirements[/{requirement}]` mengelola kebutuhan barang (`campaign_item_requirements`), dan `/my-campaigns/{campaign}/locations[/{location}]` mengelola lokasi penyerahan (posko master atau kustom via pivot `campaign_locations`). Rute alokasi lama fundraiser telah dihapus.
