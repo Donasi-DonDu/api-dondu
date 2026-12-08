@@ -55,6 +55,8 @@ class PaymentWebhookRequest extends FormRequest
                     'bca' => PaymentMethod::BcaVa->value,
                     'bni' => PaymentMethod::BniVa->value,
                     'permata' => PaymentMethod::PermataVa->value,
+                    'cimb' => PaymentMethod::CimbVa->value,
+                    'danamon' => PaymentMethod::DanamonVa->value,
                 ];
                 $bankKey = mb_strtolower($rawBank);
 
@@ -68,11 +70,30 @@ class PaymentWebhookRequest extends FormRequest
             return null;
         }
 
+        if ($method === 'cstore') {
+            $store = isset($body['store']) && is_string($body['store'])
+                ? mb_strtolower($body['store'])
+                : '';
+
+            return match ($store) {
+                'indomaret' => PaymentMethod::Indomaret->value,
+                'alfamart' => PaymentMethod::Alfamart->value,
+                default => null,
+            };
+        }
+
         $methodMap = [
             'qris' => PaymentMethod::Qris->value,
             'echannel' => PaymentMethod::MandiriVa->value,
             'permata' => PaymentMethod::PermataVa->value,
             'gopay' => PaymentMethod::Gopay->value,
+            'shopeepay' => PaymentMethod::Shopeepay->value,
+            'ovo' => PaymentMethod::Ovo->value,
+            'dana' => PaymentMethod::Dana->value,
+            'akulaku' => PaymentMethod::Akulaku->value,
+            'kredivo' => PaymentMethod::Kredivo->value,
+            'bca_klikpay' => PaymentMethod::BcaKlikpay->value,
+            'credit_card' => PaymentMethod::CreditCard->value,
         ];
 
         return $methodMap[$method] ?? null;
