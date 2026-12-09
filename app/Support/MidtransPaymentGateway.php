@@ -180,7 +180,7 @@ class MidtransPaymentGateway implements PaymentGatewayInterface
             ? $data['payment_url']
             : '';
         $expiredAt = isset($data['expiry_time']) && is_string($data['expiry_time'])
-            ? Carbon::parse($data['expiry_time'])
+            ? Carbon::parse($data['expiry_time'], 'Asia/Jakarta')->utc()
             : now()->addHours(24);
 
         if ($paymentType === 'bank_transfer') {

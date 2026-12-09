@@ -270,7 +270,7 @@ class DatabaseSeeder extends Seeder
             'city' => 'Jakarta Pusat',
             'latitude' => -6.1914,
             'longitude' => 106.8489,
-        ]);
+        ])->id;
 
         self::$dropOffLocations['bandung'] = Location::factory()->create([
             'campaign_id' => $activeBothId,
@@ -279,7 +279,7 @@ class DatabaseSeeder extends Seeder
             'city' => 'Bandung',
             'latitude' => -6.9025,
             'longitude' => 107.6188,
-        ]);
+        ])->id;
 
         self::$dropOffLocations['surabaya'] = Location::factory()->create([
             'campaign_id' => $activeItemId,
@@ -288,6 +288,15 @@ class DatabaseSeeder extends Seeder
             'city' => 'Surabaya',
             'latitude' => -7.3292,
             'longitude' => 112.7311,
+        ])->id;
+
+        self::$campaigns['active_both']->locations()->syncWithoutDetaching([
+            self::$dropOffLocations['jakarta'],
+            self::$dropOffLocations['bandung'],
+        ]);
+
+        self::$campaigns['active_item']->locations()->syncWithoutDetaching([
+            self::$dropOffLocations['surabaya'],
         ]);
 
         // ── Money donations ──────────────────────────────────────────────────────

@@ -14,7 +14,7 @@ class KycVerificationService implements KycVerificationServiceInterface
     public function verify(UploadedFile $ktpImage, UploadedFile $selfieImage): ?array
     {
         try {
-            $response = Http::timeout(65)
+            $response = Http::timeout(120)
                 ->withHeaders(['X-API-Key' => (string) config('services.kyc.api_key')])
                 ->attach('ktp_image', file_get_contents($ktpImage->getRealPath()), $ktpImage->getClientOriginalName())
                 ->attach('selfie_image', file_get_contents($selfieImage->getRealPath()), $selfieImage->getClientOriginalName())
