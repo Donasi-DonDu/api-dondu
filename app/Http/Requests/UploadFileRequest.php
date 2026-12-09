@@ -30,7 +30,7 @@ class UploadFileRequest extends FormRequest
         return [
             'type' => ['required', Rule::enum(UploadType::class)],
             'file' => $type === null
-                ? ['required', 'file']
+                ? ['required', 'file', 'max:5120']
                 : [
                     'required',
                     'file',

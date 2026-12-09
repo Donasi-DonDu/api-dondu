@@ -250,4 +250,21 @@ class MidtransPaymentMethodsTest extends TestCase
             $this->assertSame($expected, $request->input('payment_type'));
         }
     }
+
+    public function test_midtrans_gateway_parses_expiry_time_as_asia_jakarta_and_converts_to_utc(): void
+    {
+        Http::fake([
+            'https://api.sandbox.midtrans.com/v2/charge' => Http::response([
+                'status_code' => '201',
+                'qr_string' => '000201010212',
+                'expiry_time' => '2026-12-10 15:00:00',
+            ], 200),
+        ]);
+
+        $gateway = new MidtransPaymentGateway;
+        $result = $gateway->createTransaction('DONDU-20261209-100001', 50000, 'qris');
+
+        $this->assertSame('UTC', $result['expired_at']->timezoneName);
+        $this->assertSame('2026-12-10T08:00:00.000000Z', $result['expired_at']->toISOString());
+    }
 }
