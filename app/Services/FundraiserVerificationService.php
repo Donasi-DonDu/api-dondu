@@ -77,7 +77,6 @@ class FundraiserVerificationService implements FundraiserVerificationServiceInte
                 ]);
 
             $this->userRepository->updateFundraiserStatus($lockedUser, FundraiserStatus::PENDING_VERIFICATION->value);
-            $this->userRepository->updateFundraiserStatus($user, FundraiserStatus::PENDING_VERIFICATION->value);
             $this->cacheManager->forget(AdminDashboardService::CACHE_KEY);
 
                 return $application;
