@@ -4,10 +4,12 @@ namespace Tests\Feature;
 
 use App\Enums\PaymentMethod;
 use App\Http\Requests\PaymentWebhookRequest;
+use App\Http\Requests\StoreMoneyDonationRequest;
 use App\Support\MidtransPaymentGateway;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use ReflectionMethod;
 use Tests\TestCase;
@@ -266,5 +268,54 @@ class MidtransPaymentMethodsTest extends TestCase
 
         $this->assertSame('UTC', $result['expired_at']->timezoneName);
         $this->assertSame('2026-12-10T08:00:00.000000Z', $result['expired_at']->toISOString());
+    }
+
+    public function test_store_money_donation_request_enforces_per_method_minimum_amount(): void
+    {
+        $cases = [
+            ['qris', 1000, true, '1.000'],
+            ['qris', 999, false, '1.000'],
+            ['gopay', 1000, true, '1.000'],
+            ['briva', 1000, true, '1.000'],
+            ['akulaku', 5000, true, '5.000'],
+            ['akulaku', 4999, false, '5.000'],
+            ['bcava', 10000, true, '10.000'],
+            ['bcava', 9999, false, '10.000'],
+            ['credit_card', 9999, false, '10.000'],
+            ['indomaret', 9999, false, '10.000'],
+            ['bca_klikpay', 9999, false, '10.000'],
+        ];
+
+        foreach ($cases as [$method, $amount, $shouldPass, $formattedMin]) {
+            $request = StoreMoneyDonationRequest::create('/api/money-donations', 'POST', [
+                'payment_method' => $method,
+                'amount' => $amount,
+            ]);
+
+            $reflection = new ReflectionMethod($request, 'prepareForValidation');
+            $reflection->invoke($request);
+
+            $rules = $request->rules();
+            $messages = $request->messages();
+
+            $validator = Validator::make(
+                ['amount' => $amount],
+                ['amount' => $rules['amount']],
+                $messages
+            );
+
+            $this->assertSame(
+                $shouldPass,
+                $validator->passes(),
+                "Expected amount {$amount} for {$method} to ".($shouldPass ? 'pass' : 'fail')
+            );
+
+            if (! $shouldPass) {
+                $this->assertSame(
+                    "Nominal donasi minimal Rp{$formattedMin}.",
+                    $validator->errors()->first('amount')
+                );
+            }
+        }
     }
 }
