@@ -5468,7 +5468,14 @@ collection:
                       created: 1795663183111
                       modified: 1795683142405
                       isPrivate: false
-                      description: ""
+                      description: >-
+                        Buat transaksi donasi uang. Mendukung 18 metode pembayaran: qris, briva,
+                        bcava, bniva, mandiriva, permatava, cimbva, danamonva, gopay, shopeepay,
+                        ovo, dana, indomaret, alfamart, akulaku, kredivo, bca_klikpay, credit_card
+                        (serta alias seperti va_bri/bri_va, cstore_indomaret, klikpay, cc/card).
+                        Minimal nominal: 10000 (bcava, credit_card, indomaret, bca_klikpay), 5000
+                        (akulaku), 1000 (metode lainnya). Field opsional: card_token_id (wajib jika
+                        payment_method=credit_card), customer_phone, callback_url.
                       sortKey: -1795699987500
                     method: POST
                     body:
@@ -5478,6 +5485,9 @@ collection:
                           "campaign_id": {{ _.campaign_id }},
                           "amount": 150000,
                           "payment_method": "qris",
+                          "card_token_id": null,
+                          "customer_phone": null,
+                          "callback_url": null,
                           "is_anonymous": false,
                           "message": "Semoga bantuan ini bermanfaat dan warga terdampak segera pulih."
                         }
@@ -6150,7 +6160,9 @@ collection:
                   created: 1795663183111
                   modified: 1795683142405
                   isPrivate: false
-                  description: ""
+                  description: >-
+                    Unggah file (maksimal 5120 KB / 5 MB untuk seluruh tipe: ktp, poster,
+                    item_image, avatar, usage_report, transfer_proof).
                   sortKey: -1795699986300
                 method: POST
                 body:
@@ -6317,7 +6329,11 @@ collection:
               created: 1795663183111
               modified: 1795683142405
               isPrivate: false
-              description: ""
+              description: >-
+                Webhook callback payment gateway (membutuhkan header X-Callback-Token). Mendukung
+                payload simulasi maupun Midtrans (qris, bank_transfer termasuk cimb/danamon,
+                echannel, cstore indomaret/alfamart, gopay, shopeepay, ovo, dana, akulaku, kredivo,
+                bca_klikpay, credit_card).
               sortKey: -1795699985800
             method: POST
             body:
