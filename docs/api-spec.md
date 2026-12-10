@@ -73,7 +73,7 @@ Response sukses maupun error mengikuti envelope `meta`, `data`, dan `success`.
 
 - `POST /register/send-otp`, `POST /register/resend-otp`, `POST /register/verify-otp`, `POST /register` alur registrasi berbasis OTP & `registration_token`.
 - `POST /login` mengembalikan identitas user, status fundraiser, dan token Sanctum.
-- `GET /auth/google/redirect`, `GET /auth/google/callback` autentikasi Google OAuth dengan direct token redirect (`?token={urlencoded_token}&user={urlencoded_json_user}` atau `?error=google_authentication_failed|account_inactive`; `POST /auth/google/exchange` telah dihapus).
+- `GET /auth/google/redirect`, `GET /auth/google/callback`, `POST /auth/google/exchange` autentikasi Google OAuth (callback redirect `?token={urlencoded_token}&user={urlencoded_json_user}` atau `?error=google_authentication_failed|account_inactive`, serta penukaran one-time `code` via `POST /auth/google/exchange`).
 - `POST /forgot-password`, `POST /forgot-password/resend-otp`, `POST /forgot-password/verify-otp`, `POST /reset-password` alur reset kata sandi.
 - `POST /logout` mencabut token aktif.
 - `GET /master-data` mengambil data master (kategori campaign, kategori barang, dan lokasi posko aktif). *(Endpoint `GET /landing` telah dihapus).*
@@ -86,19 +86,19 @@ Response sukses maupun error mengikuti envelope `meta`, `data`, dan `success`.
 - `GET/PUT /profile` membaca atau memperbarui profil dan pengaturan keamanan.
 - `GET/PUT /profile/notification-preferences` membaca atau memperbarui preferensi notifikasi (10 toggle: `fundraiser_status_changes`, `fundraiser_revision_requests`, `fundraiser_reminders`, `money_donation_status`, `item_donation_status`, `campaign_updates`, `saved_campaign_reminders`, `login_activity`, `account_data_changes`, `bank_account_changes`; default `true` untuk user baru, merge parsial pada update).
 - `GET /notifications`, `PUT /notifications/{id}/read` membaca notifikasi user (`unread_count`) dan menandai telah dibaca.
-- `POST /uploads` mengunggah file dengan parameter `type`:
-  - `ktp` disimpan di disk privat `local` (gambar `jpg,jpeg,png,webp` atau `pdf`, maks `2048 KB`), mengembalikan `path` dan `url: null`.
-  - `poster`, `avatar` disimpan di disk publik `public` (gambar `jpg,jpeg,png,webp`, maks `2048 KB`), mengembalikan `path` dan `url`.
-  - `item_image` disimpan di disk publik `public` (gambar `jpg,jpeg,png,webp`, maks `5120 KB`), mengembalikan `path` dan `url`.
-  - `usage_report`, `transfer_proof` disimpan di disk publik `public` (gambar `jpg,jpeg,png,webp` atau `pdf`, maks `5120 KB`), mengembalikan `path` dan `url`.
+- `POST /uploads` mengunggah file dengan parameter `type` (maksimal `5120 KB` untuk seluruh tipe):
+  - `ktp` disimpan di disk privat `local` (gambar `jpg,jpeg,png,webp` atau `pdf`), mengembalikan `path` dan `url: null`.
+  - `poster`, `avatar`, `item_image` disimpan di disk publik `public` (gambar `jpg,jpeg,png,webp`), mengembalikan `path` dan `url`.
+  - `usage_report`, `transfer_proof` disimpan di disk publik `public` (gambar `jpg,jpeg,png,webp` atau `pdf`), mengembalikan `path` dan `url`.
 - `GET/POST /bookmarks`, `DELETE /bookmarks/{campaignId}` membaca daftar campaign aktif yang di-bookmark, menambah secara idempotent (`{ "campaign_id": 12 }`), atau menghapus bookmark secara idempotent.
 - `GET/POST /campaigns/{id}/comments`, `DELETE /comments/{id}` membaca komentar berpaginasi, mengirim komentar/balasan (`parent_id` opsional, sanitasi HTML) dengan `is_fundraiser` (boolean), atau soft-delete komentar (pemilik atau admin).
+- `GET /conversations`, `POST /campaigns/{campaignId}/conversations`, `GET/POST /conversations/{id}/messages`, `PUT /conversations/{id}/read`, `PUT /conversations/{id}/favorite`, `DELETE /conversations/{id}` mengelola percakapan privat antara donor dan fundraiser campaign (filter `all|unread|favorite`, paginasi pesan, tandai terbaca, favorit, dan arsip).
 
 ### Donasi uang (Mode Simulasi MVP & Midtrans Core API)
 
-- `POST /money-donations` membuat transaksi donasi uang dengan `campaign_id`, `amount` (`>= 10000`), `payment_method` (`qris`, `briva`, `bcava`, `bniva`, `mandiriva`, `permatava`, `gopay`), `is_anonymous`, dan `message` (mengembalikan `transaction_code` `DONDU-YYYYMMDD-XXXXXX`, `payment_code`, `payment_url`, dan `expired_at` melalui adapter `PaymentGatewayInterface`).
-  - **Driver Simulated (default MVP):** Mendukung semua metode di atas termasuk `ovo`, `dana`, `credit_card`. Mengembalikan `payment_code` simulasi dan `payment_url` ke halaman simulasi frontend.
-  - **Driver Midtrans Core API:** Mendukung `qris`, `briva`, `bcava`, `bniva`, `mandiriva` (echannel), `permatava`, `gopay`. Mengembalikan `payment_code` dan `payment_url` asli dari Midtrans (VA number, biller code + bill key, QR string/URL, deeplink). Metode `ovo`, `dana`, `credit_card`, `shopeepay` **tidak didukung** dan akan memicu error validasi (`422`).
+- `POST /money-donations` membuat transaksi donasi uang dengan `campaign_id`, `amount`, `payment_method` (18 metode: `qris`, `briva`, `bcava`, `bniva`, `mandiriva`, `permatava`, `cimbva`, `danamonva`, `gopay`, `shopeepay`, `ovo`, `dana`, `indomaret`, `alfamart`, `akulaku`, `kredivo`, `bca_klikpay`, `credit_card`, plus alias seperti `va_bri`/`bri_va`, `cstore_indomaret`, `klikpay`, `cc`/`card`), opsional `card_token_id` (wajib jika `credit_card`), `customer_phone`, `callback_url`, `is_anonymous`, dan `message` (mengembalikan `transaction_code` `DONDU-YYYYMMDD-XXXXXX`, `payment_code`, `payment_url`, dan `expired_at` melalui adapter `PaymentGatewayInterface`).
+  - **Minimal nominal per metode:** `10000` (`bcava`, `credit_card`, `indomaret`, `bca_klikpay`), `5000` (`akulaku`), `1000` (metode lainnya).
+  - **Driver Simulated (default MVP) & Midtrans Core API:** Keduanya mendukung seluruh 18 metode di atas. Simulated mengembalikan `payment_code` simulasi dan `payment_url` ke halaman simulasi frontend; Midtrans mengembalikan `payment_code` dan `payment_url` asli dari Midtrans (VA number, biller code + bill key, QR string/URL, deeplink).
 - `GET /money-donations/history` mengambil riwayat transaksi user dan `GET /money-donations/{id}` mengambil detail transaksi (pemilik, fundraiser campaign, atau admin).
 - `GET /donations/history` mengambil riwayat gabungan donasi uang dan barang milik user (berpaginasi, mendukung filter `type`, `status`, `search`, `per_page`, `page`).
 - `POST /webhooks/payment-gateway` menerima callback pembayaran:
@@ -183,7 +183,7 @@ Response mengembalikan `transaction_code`, `payment_code`, `payment_status: "pen
 }
 ```
 
-> Catatan: Untuk Midtrans, field `transaction_id` di-map ke `gateway_reference` secara internal. `payment_type` Midtrans (`qris`, `bank_transfer`, `echannel`, `permata`, `gopay`) dinormalisasi ke enum internal (`qris`, `briva`, `bcava`, `bniva`, `mandiriva`, `permatava`, `gopay`).
+> Catatan: Untuk Midtrans, field `transaction_id` di-map ke `gateway_reference` secara internal. `payment_type` Midtrans (`qris`, `bank_transfer`, `echannel`, `permata`, `cstore`, `gopay`, `shopeepay`, `ovo`, `dana`, `akulaku`, `kredivo`, `bca_klikpay`, `credit_card`) dinormalisasi ke enum internal (termasuk memetakan `va_numbers[0].bank` dan `store` pada `cstore`).
 
 ### Campaign dengan kebutuhan barang
 
@@ -195,4 +195,4 @@ Kode utama yang digunakan adalah `200`, `201`, `400`, `401`, `403`, `404`, `422`
 
 ## Pemetaan kebutuhan
 
-Katalog endpoint implementasi yang lebih rinci tersedia di [endpoint_dondu.txt](./endpoint_dondu.txt).
+Katalog endpoint implementasi yang lebih rinci tersedia di [endpoint_dondu.md](./endpoint_dondu.md).

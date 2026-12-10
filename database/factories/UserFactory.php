@@ -70,6 +70,16 @@ class UserFactory extends Factory
     }
 
     /**
+     * Indicate that the user's account is under review.
+     */
+    public function underReview(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'account_status' => AccountStatus::UNDER_REVIEW,
+        ]);
+    }
+
+    /**
      * Indicate that the model's email address should be unverified.
      */
     public function unverified(): static

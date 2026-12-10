@@ -22,6 +22,7 @@ Gunakan `Authorization: Bearer {token}` pada endpoint bertanda **Auth**. Endpoin
 | POST | `/login` | Publik |
 | GET | `/auth/google/redirect` | Publik |
 | GET | `/auth/google/callback` | Publik/callback Google; redirect ke frontend dengan `?token=...&user=...` atau `?error=...` |
+| POST | `/auth/google/exchange` | Publik; tukar one-time `code` dari callback Google menjadi token Sanctum & data user |
 | POST | `/logout` | Auth |
 | POST | `/forgot-password` | Publik |
 | POST | `/forgot-password/resend-otp` | Publik |
@@ -43,7 +44,7 @@ Gunakan `Authorization: Bearer {token}` pada endpoint bertanda **Auth**. Endpoin
 
 ---
 
-## Profile, Upload, Bookmark, Komentar Campaign, Notifikasi
+## Profile, Upload, Bookmark, Komentar Campaign, Pesan, Notifikasi
 
 | Method | Endpoint | Akses |
 |---|---|---|
@@ -60,6 +61,13 @@ Gunakan `Authorization: Bearer {token}` pada endpoint bertanda **Auth**. Endpoin
 | GET | `/campaigns/{id}/comments` | Publik; daftar komentar utama campaign berpaginasi (mendukung `is_fundraiser` & `replies`) |
 | POST | `/campaigns/{id}/comments` | Auth; kirim komentar atau balasan (`parent_id` opsional) pada campaign aktif |
 | DELETE | `/comments/{id}` | Auth; soft-delete komentar milik sendiri (atau admin) |
+| GET | `/conversations` | Auth; daftar percakapan privat user; query: `filter` (`all`, `unread`, `favorite`), `per_page` (`1`–`50`, default `15`) |
+| POST | `/campaigns/{campaignId}/conversations` | Auth; mulai atau buka kembali percakapan dengan fundraiser campaign (`201`) |
+| GET | `/conversations/{id}/messages` | Auth; riwayat pesan percakapan (paginasi); query: `per_page` (`1`–`50`, default `30`) |
+| POST | `/conversations/{id}/messages` | Auth; kirim pesan baru (`content` wajib, maks. `5000` karakter, sanitasi HTML) |
+| PUT | `/conversations/{id}/read` | Auth; tandai seluruh pesan masuk pada percakapan telah dibaca |
+| PUT | `/conversations/{id}/favorite` | Auth; ubah status favorit percakapan (`{ "favorite": true|false }`) |
+| DELETE | `/conversations/{id}` | Auth; arsipkan percakapan untuk user saat ini |
 
 > Catatan: Fitur Q&A (`/questions`) telah digantikan oleh Komentar Campaign (`/campaigns/{id}/comments` & `/comments/{id}`) dengan field `is_fundraiser` (boolean) dan `parent_id` (opsional untuk balasan).
 
@@ -127,7 +135,7 @@ Hanya untuk campaign milik user berstatus `draft`/`revision_needed` dengan `dona
 
 | Method | Endpoint | Akses & Keterangan |
 |---|---|---|
-| POST | `/money-donations` | Auth; buat transaksi donasi uang (`amount >= 10000`, `payment_method` dinormalisasi ke lowercase). **Driver Simulated (default):** `qris`, `briva`, `bcava`, `mandiriva`, `bniva`, `permatava`, `gopay`, `ovo`, `dana`, `credit_card`. **Driver Midtrans:** `qris`, `briva`, `bcava`, `bniva`, `mandiriva`, `permatava`, `gopay` (tidak mendukung `ovo`, `dana`, `credit_card`, `shopeepay`). Mengembalikan `payment_code`/`payment_url` dari Midtrans (VA number, biller code + bill key, QR string/URL, deeplink). |
+| POST | `/money-donations` | Auth; buat transaksi donasi uang (`payment_method` dinormalisasi ke lowercase). Mendukung 18 metode di driver **Simulated** maupun **Midtrans Core API**: `qris`, `briva`, `bcava`, `bniva`, `mandiriva`, `permatava`, `cimbva`, `danamonva`, `gopay`, `shopeepay`, `ovo`, `dana`, `indomaret`, `alfamart`, `akulaku`, `kredivo`, `bca_klikpay`, `credit_card` (serta alias seperti `va_bri`/`bri_va`, `cstore_indomaret`, `klikpay`, `cc`/`card`). Minimal nominal per metode: `10000` (`bcava`, `credit_card`, `indomaret`, `bca_klikpay`), `5000` (`akulaku`), `1000` (metode lainnya). Field opsional: `card_token_id` (wajib jika `credit_card`), `customer_phone`, `callback_url`. Mengembalikan `payment_code`/`payment_url` (VA number, biller code + bill key, QR string/URL, deeplink). |
 | GET | `/money-donations/history` | Auth; riwayat donasi uang user (paginasi) |
 | GET | `/donations/history` | Auth; riwayat gabungan donasi uang & barang user (`type`, `status`, `search`, `per_page`, `page`) |
 | GET | `/money-donations/{id}` | Auth; detail donasi uang (pemilik, fundraiser campaign, atau admin) |
@@ -355,6 +363,19 @@ Callback dari Google. Backend menerbitkan token Sanctum dan redirect ke frontend
   - `user`: `{ "id": 1, "name": "Ahmad", "email": "user@example.com", "role": "user", "is_fundraiser": false, "fundraiser_status": "none", "avatar": "https://..." }`
 - Gagal: `{FRONTEND_CALLBACK_URL}?error=google_authentication_failed`
 - Akun nonaktif: `{FRONTEND_CALLBACK_URL}?error=account_inactive`
+
+#### `POST /auth/google/exchange`
+
+Menukar one-time authorization `code` dari callback Google menjadi token Sanctum dan data user.
+
+Request:
+```json
+{
+    "code": "one-time-google-exchange-code"
+}
+```
+
+Response `data`: sama seperti `POST /login` (`user` + `token`).
 
 ---
 
@@ -650,7 +671,7 @@ Response `data`: array laporan penggunaan dana & barang dari campaign `active`/`
 
 Request: `file` (binary), `type` (`ktp`, `poster`, `item_image`, `avatar`, `usage_report`, `transfer_proof`)
 
-Maksimal ukuran: `ktp`/`poster`/`avatar` = 2048 KB; `item_image`/`usage_report`/`transfer_proof` = 5120 KB.
+Maksimal ukuran: `5120 KB` (5 MB) untuk seluruh tipe (`ktp`, `poster`, `item_image`, `avatar`, `usage_report`, `transfer_proof`).
 
 Response `data` (contoh `type=poster`):
 ```json
@@ -778,6 +799,90 @@ Response:
     "success": true
 }
 ```
+
+---
+
+### Pesan / Percakapan Campaign
+
+#### `GET /conversations?filter=all&per_page=15`
+
+Query: `filter` (`all`, `unread`, `favorite`), `per_page` (`1`–`50`, default `15`).
+
+Response `data`:
+```json
+{
+    "data": [
+        {
+            "id": 1,
+            "campaign": {
+                "id": 5,
+                "title": "Bantu Korban Bencana",
+                "poster_url": "https://example.com/storage/campaign-posters/poster.jpg"
+            },
+            "participant": {
+                "id": 12,
+                "name": "Yayasan Peduli",
+                "avatar": null,
+                "is_fundraiser": true
+            },
+            "is_fundraiser_inbox": false,
+            "last_message": {
+                "id": 42,
+                "sender_id": 12,
+                "sender_name": "Yayasan Peduli",
+                "content": "Halo, ada yang bisa kami bantu?",
+                "is_mine": false,
+                "read_at": null,
+                "created_at": "2026-12-08T10:00:00Z"
+            },
+            "unread_count": 1,
+            "is_favorite": false,
+            "last_message_at": "2026-12-08T10:00:00Z"
+        }
+    ],
+    "meta": {
+        "pagination": { "current_page": 1, "per_page": 15, "total": 1, "last_page": 1 }
+    }
+}
+```
+
+#### `POST /campaigns/5/conversations`
+
+Memulai atau membuka kembali percakapan antara donor dan fundraiser campaign (`201`). Mengembalikan objek percakapan (`ConversationResource`).
+
+#### `GET /conversations/1/messages?per_page=30`
+
+Query: `per_page` (`1`–`50`, default `30`). Mengembalikan daftar pesan berpaginasi (`MessageResource`).
+
+#### `POST /conversations/1/messages`
+
+Request:
+```json
+{
+    "content": "Apakah posko buka hari Minggu?"
+}
+```
+
+Response (`201`): objek pesan (`MessageResource`).
+
+#### `PUT /conversations/1/read`
+
+Menandai seluruh pesan masuk pada percakapan telah dibaca (`data: null`).
+
+#### `PUT /conversations/1/favorite`
+
+Request:
+```json
+{
+    "favorite": true
+}
+```
+
+Response: `200 OK` (`data: null`).
+
+#### `DELETE /conversations/1`
+
+Mengarsipkan percakapan untuk user saat ini (`data: null`).
 
 ---
 
@@ -1151,10 +1256,15 @@ Request:
     "campaign_id": 5,
     "amount": 150000,
     "payment_method": "qris",
+    "card_token_id": null,
+    "customer_phone": null,
+    "callback_url": null,
     "is_anonymous": false,
     "message": "Semoga membantu"
 }
 ```
+
+> Catatan: `card_token_id` wajib diisi jika `payment_method` = `credit_card`. Minimal `amount` bergantung pada `payment_method`: `10000` (`bcava`, `credit_card`, `indomaret`, `bca_klikpay`), `5000` (`akulaku`), dan `1000` untuk metode lainnya.
 
 Response `data` (driver Simulated):
 ```json
