@@ -77,6 +77,7 @@ Response sukses maupun error mengikuti envelope `meta`, `data`, dan `success`.
 - `POST /forgot-password`, `POST /forgot-password/resend-otp`, `POST /forgot-password/verify-otp`, `POST /reset-password` alur reset kata sandi.
 - `POST /logout` mencabut token aktif.
 - `GET /master-data` mengambil data master (kategori campaign, kategori barang, dan lokasi posko aktif). *(Endpoint `GET /landing` telah dihapus).*
+- `GET /faqs` menampilkan daftar FAQ publik.
 - `GET /campaigns` menampilkan campaign `active` dengan pencarian, kategori, dan jenis donasi (`campaigns` menyimpan `donor_count`, tanpa `slug`).
 - `GET /campaigns/{id}` menampilkan detail campaign, fundraiser, kebutuhan item (`campaign_item_requirements`), lokasi drop-off (`campaign_locations`), transparansi (`disbursements`, `usage_reports`), `recent_donations`, `comments_count`, dan 10 komentar terbaru (`campaign_comments`).
 - `GET /disbursements` menampilkan feed publik laporan penyaluran/penggunaan terbaru dari campaign `active`/`completed`.
@@ -99,7 +100,7 @@ Response sukses maupun error mengikuti envelope `meta`, `data`, dan `success`.
 - `POST /money-donations` membuat transaksi donasi uang dengan `campaign_id`, `amount`, `payment_method` (18 metode: `qris`, `briva`, `bcava`, `bniva`, `mandiriva`, `permatava`, `cimbva`, `danamonva`, `gopay`, `shopeepay`, `ovo`, `dana`, `indomaret`, `alfamart`, `akulaku`, `kredivo`, `bca_klikpay`, `credit_card`, plus alias seperti `va_bri`/`bri_va`, `cstore_indomaret`, `klikpay`, `cc`/`card`), opsional `card_token_id` (wajib jika `credit_card`), `customer_phone`, `callback_url`, `is_anonymous`, dan `message` (mengembalikan `transaction_code` `DONDU-YYYYMMDD-XXXXXX`, `payment_code`, `payment_url`, dan `expired_at` melalui adapter `PaymentGatewayInterface`).
   - **Minimal nominal per metode:** `10000` (`bcava`, `credit_card`, `indomaret`, `bca_klikpay`), `5000` (`akulaku`), `1000` (metode lainnya).
   - **Driver Simulated (default MVP) & Midtrans Core API:** Keduanya mendukung seluruh 18 metode di atas. Simulated mengembalikan `payment_code` simulasi dan `payment_url` ke halaman simulasi frontend; Midtrans mengembalikan `payment_code` dan `payment_url` asli dari Midtrans (VA number, biller code + bill key, QR string/URL, deeplink).
-- `GET /money-donations/history` mengambil riwayat transaksi user dan `GET /money-donations/{id}` mengambil detail transaksi (pemilik, fundraiser campaign, atau admin).
+- `GET /money-donations/history` (dengan filter `type`, `status`, `search`, `per_page`, `page`) mengambil riwayat transaksi user dan `GET /money-donations/{id}` mengambil detail transaksi (pemilik, fundraiser campaign, atau admin).
 - `GET /donations/history` mengambil riwayat gabungan donasi uang dan barang milik user (berpaginasi, mendukung filter `type`, `status`, `search`, `per_page`, `page`).
 - `POST /webhooks/payment-gateway` menerima callback pembayaran:
   - **Simulated driver:** Header `X-Callback-Token` harus cocok dengan `PAYMENT_CALLBACK_TOKEN` di `.env`.
@@ -122,7 +123,7 @@ Callback yang valid mencatat `payment_logs`, mengubah `payment_status` menjadi `
 - `GET /fundraiser/campaigns/{id}/donations` memonitor progress kebutuhan barang dan daftar alokasi donasi masuk (filter `status`, `code`, `location_id`, `per_page`).
 - `PUT /fundraiser/item-allocations/{id}/receive` mengonfirmasi penerimaan barang (mencatat `received_at`, `received_by`, menambah `collected_quantity` dan `donor_count`), dan `PUT /fundraiser/item-allocations/{id}/status` memperbarui tahap berurutan `received` → `in_distribution` → `distributed`.
 - `POST/GET /fundraiser/withdrawals` mengajukan dan membaca pencairan dana (validasi saldo tersedia atomik, anti pencairan ganda `pending`).
-- `GET/POST /fundraiser/campaigns/{id}/usage-reports` membaca dan mengunggah laporan penggunaan dana (`money`, `amount_used` wajib) atau laporan penyaluran barang (`item`, `items_distributed` wajib, `amount_used` dan `receipt_image_url` bersifat `nullable`).
+- `GET/POST /fundraiser/campaigns/{id}/usage-reports` membaca (dengan filter `status`, `per_page`, `page`) dan mengunggah laporan penggunaan dana (`money`, `amount_used` wajib) atau laporan penyaluran barang (`item`, `items_distributed` wajib, `amount_used` dan `receipt_image_url` bersifat `nullable`).
 
 ### Admin
 
@@ -131,6 +132,7 @@ Callback yang valid mencatat `payment_logs`, mengubah `payment_status` menjadi `
 - `GET /admin/fundraiser-verifications`, `GET /admin/fundraiser-verifications/{id}`, `GET /admin/fundraiser-verifications/{id}/ktp`, `POST /admin/fundraiser-verifications/{id}/approve|reject|reject-automated|revision` meninjau antrean verifikasi fundraiser dan mengakses file KTP privat.
 - `GET /admin/campaigns`, `GET /admin/campaigns/{id}`, `POST /admin/campaigns/{id}/approve|reject|revision` meninjau antrean persetujuan campaign.
 - `GET/POST/PUT/DELETE /admin/campaign-categories[/{id}]`, `/admin/item-categories[/{id}]`, dan `/admin/locations[/{id}]` mengelola master data dengan proteksi relasi (`422` jika masih dipakai) serta pencatatan `audit_logs`.
+- `GET/POST/PUT/DELETE /admin/faqs[/{id}]` mengelola FAQ publik.
 - `GET /admin/money-donations` dan `GET /admin/item-donations` memonitor transaksi berpaginasi.
 - `GET /admin/withdrawals` dan `PUT /admin/withdrawals/{id}/verify` memonitor dan memproses pencairan (`disbursed` / `rejected`) serta mencatat `audit_logs`.
 - `GET /admin/monitoring` dan `GET /admin/payment-logs` mengaudit transparansi platform dan log webhook pembayaran.

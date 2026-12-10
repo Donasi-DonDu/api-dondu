@@ -36,7 +36,8 @@ Gunakan `Authorization: Bearer {token}` pada endpoint bertanda **Auth**. Endpoin
 | Method | Endpoint | Keterangan |
 |---|---|---|
 | GET | `/master-data` | Data master (kategori campaign, kategori barang, dan lokasi posko aktif) |
-| GET | `/campaigns` | Daftar campaign aktif; query: `category_id`, `status`, `search`, `per_page` |
+| GET | `/faqs` | Daftar FAQ publik |
+| GET | `/campaigns` | Daftar campaign aktif; query: `category_id`, `status`, `donation_type`, `search`, `per_page` |
 | GET | `/campaigns/{id}` | Detail campaign publik (menggunakan `id`, tanpa `slug`; menyertakan `comments_count`, maks. 10 `comments` terbaru beserta `replies`, `recent_donations`, `disbursements`, dan `usage_reports`) |
 | GET | `/disbursements` | Daftar laporan penyaluran / transparansi publik terbaru (campaign `active`/`completed`, paginasi) |
 
@@ -1264,7 +1265,7 @@ Request:
 }
 ```
 
-> Catatan: `card_token_id` wajib diisi jika `payment_method` = `credit_card`. Minimal `amount` bergantung pada `payment_method`: `10000` (`bcava`, `credit_card`, `indomaret`, `bca_klikpay`), `5000` (`akulaku`), dan `1000` untuk metode lainnya.
+> Catatan: `card_token_id` wajib diisi jika `payment_method` = `credit_card`. Minimal `amount` bergantung pada `payment_method`: `10000` (`bcava`, `credit_card`, `indomaret`, `bca_klikpay`, `danamonva`, `permatava`), `5000` (`akulaku`), `1000` untuk metode lainnya. `payment_method` dinormalisasi ke lowercase.
 
 Response `data` (driver Simulated):
 ```json
@@ -1312,9 +1313,13 @@ Response `data` (driver Midtrans — contoh QRIS):
 
 #### `GET /money-donations/history?per_page=15`
 
+Query parameters: `type` (`money`), `status` (`pending`, `paid`, `failed`, `expired`), `search`, `per_page`, `page`.
+
 Response `data`: array donasi uang milik user (format sama seperti `MoneyDonationResource`).
 
 #### `GET /donations/history?type=money&status=paid&search=banjir&per_page=15&page=1`
+
+Query parameters: `type` (`money`, `item`), `status`, `search`, `per_page`, `page`.
 
 Response:
 ```json
@@ -1468,7 +1473,9 @@ Response:
 
 ### Fundraiser Monitoring & Transparansi
 
-#### `GET /fundraiser/campaigns/1/donations?status=received&per_page=15`
+#### `GET /fundraiser/campaigns/{id}/donations?status=received&per_page=15`
+
+Query parameters: `status` (`scheduled`, `waiting_delivery`, `received`, `cancelled`, `in_distribution`, `distributed`), `code`, `location_id`, `per_page`, `page`.
 
 Response `data`: progress kebutuhan barang dan daftar alokasi donasi masuk.
 
@@ -1545,9 +1552,28 @@ Response:
 }
 ```
 
-#### `GET /fundraiser/campaigns/1/usage-reports` — daftar laporan penggunaan dana & barang.
+#### `GET /fundraiser/campaigns/{id}/usage-reports?per_page=15` — daftar laporan penggunaan dana & barang milik fundraiser.
 
-#### `POST /fundraiser/campaigns/1/usage-reports` (multipart/form-data)
+Response `data` (paginated):
+```json
+{
+    "meta": { "code": 200, "status": "success", "message": "Berhasil", "pagination": {...} },
+    "data": [
+        {
+            "id": 1,
+            "campaign_id": 1,
+            "report_type": "money",
+            "amount_used": 3000000.0,
+            "description": "Beli beras 100kg",
+            "receipt_image_url": "https://example.com/storage/reports/1/receipt.jpg",
+            "created_at": "2026-12-01T10:00:00Z"
+        }
+    ],
+    "success": true
+}
+```
+
+#### `POST /fundraiser/campaigns/{id}/usage-reports` (multipart/form-data)
 
 Request (type=money):
 ```json
@@ -1661,6 +1687,28 @@ Request:
 #### `PUT /admin/locations/1` — update.
 
 #### `DELETE /admin/locations/1` — hapus (422 jika masih dipakai).
+
+---
+
+### FAQ Management (Admin)
+
+#### `GET /admin/faqs?per_page=15` — daftar FAQ publik.
+
+#### `POST /admin/faqs`
+
+Request:
+```json
+{
+    "question": "Bagaimama cara berdonasi?",
+    "answer": "Anda dapat berdonasi melalui..."
+}
+```
+
+#### `GET /admin/faqs/1` — detail FAQ.
+
+#### `PUT /admin/faqs/1` — update FAQ.
+
+#### `DELETE /admin/faqs/1` — hapus FAQ.
 
 ---
 
@@ -1814,11 +1862,23 @@ Request (rejected):
 | `bniva` | ✓ | ✓ | Bank Transfer (BNI VA) |
 | `mandiriva` | ✓ | ✓ | eChannel (Mandiri Bill Payment) |
 | `permatava` | ✓ | ✓ | Bank Transfer (Permata VA) |
+| `cimbva` | ✓ | ✓ | Bank Transfer (CIMB VA) |
+| `danamonva` | ✓ | ✓ | Bank Transfer (Danamon VA) |
 | `gopay` | ✓ | ✓ | GoPay QR + deeplink |
+| `shopeepay` | ✓ | ✓ | ShopeePay QR + deeplink |
 | `ovo` | ✓ | ✗ | Tidak didukung Midtrans Core API |
 | `dana` | ✓ | ✗ | Tidak didukung Midtrans Core API |
 | `credit_card` | ✓ | ✗ | Tidak didukung Midtrans Core API |
-| `shopeepay` | ✗ | ✗ | Tidak didukung keduanya |
+| `indomaret` | ✓ | ✗ | Tidak didukung Midtrans Core API |
+| `alfamart` | ✓ | ✗ | Tidak didukung Midtrans Core API |
+| `kredivo` | ✓ | ✗ | Tidak didukung Midtrans Core API |
+| `bca_klikpay` | ✓ | ✗ | Tidak didukung Midtrans Core API |
+| `bca_va` (alias `va_bri`, `bri_va`) | ✓ | ✓ | Alias untuk `bcava` |
+| `cstore_indomaret` (alias `indomaret`) | ✓ | ✗ | Alias untuk `indomaret` |
+| `klikpay` (alias `bca_klikpay`) | ✓ | ✗ | Alias untuk `bca_klikpay` |
+| `cc`/`card` (alias `credit_card`) | ✓ | ✗ | Alias untuk `credit_card` |
+
+> **Catatan:** Beberapa metode memiliki alias untuk kemudahan penggunaan.
 
 ---
 
