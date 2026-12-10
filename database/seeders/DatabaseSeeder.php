@@ -1162,7 +1162,6 @@ class DatabaseSeeder extends Seeder
         $donors[3]->bookmarks()->create(['campaign_id' => self::$campaigns['active_urgent']->id]);
     }
 
-<<<<<<< Updated upstream
     /**
      * @param  array{
      *     approved: list<FundraiserApplication>,
@@ -1221,8 +1220,8 @@ class DatabaseSeeder extends Seeder
             'action' => 'disburse_withdrawal',
             'auditable_type' => Withdrawal::class,
             'auditable_id' => self::$withdrawals['disbursed']->id,
-            'old_values' => ['status' => WithdrawalStatus::PENDING->value],
-            'new_values' => ['status' => WithdrawalStatus::DISBURSED->value],
+            'old_values' => ['status' => WithdrawalStatus::Pending->value],
+            'new_values' => ['status' => WithdrawalStatus::Disbursed->value],
             'notes' => 'Dana dicairkan ke rekening resmi Yayasan Peduli Nusantara.',
             'created_at' => now()->subDays(6),
         ]);
@@ -1237,11 +1236,9 @@ class DatabaseSeeder extends Seeder
             'notes' => 'Akun dinonaktifkan untuk keperluan uji coba middleware account.active.',
             'created_at' => now()->subDays(10),
         ]);
-=======
-        // ── FAQs ─────────────────────────────────────────────────────────────────
+
         $this->call(FaqSeeder::class);
 
         $this->command->info('✓ Database seeded successfully.');
->>>>>>> Stashed changes
     }
 }
