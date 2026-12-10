@@ -1162,6 +1162,7 @@ class DatabaseSeeder extends Seeder
         $donors[3]->bookmarks()->create(['campaign_id' => self::$campaigns['active_urgent']->id]);
     }
 
+<<<<<<< Updated upstream
     /**
      * @param  array{
      *     approved: list<FundraiserApplication>,
@@ -1236,5 +1237,11 @@ class DatabaseSeeder extends Seeder
             'notes' => 'Akun dinonaktifkan untuk keperluan uji coba middleware account.active.',
             'created_at' => now()->subDays(10),
         ]);
+=======
+        // ── FAQs ─────────────────────────────────────────────────────────────────
+        $this->call(FaqSeeder::class);
+
+        $this->command->info('✓ Database seeded successfully.');
+>>>>>>> Stashed changes
     }
 }

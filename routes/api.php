@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\CampaignReviewController;
+use App\Http\Controllers\Admin\FaqController as AdminFaqController;
 use App\Http\Controllers\Admin\FundraiserVerificationController as AdminFundraiserVerificationController;
 use App\Http\Controllers\Admin\MasterDataManagementController;
 use App\Http\Controllers\Admin\MonitoringController;
@@ -26,6 +27,7 @@ use App\Http\Controllers\CampaignItemRequirementController;
 use App\Http\Controllers\CampaignLocationController;
 use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\DonationHistoryController;
+use App\Http\Controllers\FaqController;
 use App\Http\Controllers\FundraiserDonationController;
 use App\Http\Controllers\FundraiserVerificationController;
 use App\Http\Controllers\FundraiserVerificationOtpController;
@@ -72,8 +74,9 @@ Route::post('/reset-password', ResetPasswordController::class)->middleware('thro
 | Endpoints below can be accessed without authentication.
 */
 
-// Public master data, transparency data, and payment gateway callback.
+// Public master data, FAQs, transparency data, and payment gateway callback.
 Route::get('/master-data', MasterDataController::class)->middleware('throttle:60,1');
+Route::get('/faqs', [FaqController::class, 'index'])->middleware('throttle:60,1');
 Route::get('/disbursements', [UsageReportController::class, 'publicDisbursements'])->middleware('throttle:60,1');
 Route::post('/webhooks/payment-gateway', PaymentWebhookController::class)->middleware(['callback.token', 'throttle:60,1']);
 
@@ -237,6 +240,13 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'account.active', 'admin'])-
     // Platform settings.
     Route::get('/settings', [SettingController::class, 'index'])->middleware('throttle:60,1');
     Route::put('/settings', [SettingController::class, 'update'])->middleware('throttle:30,1');
+
+    // FAQ management.
+    Route::get('/faqs', [AdminFaqController::class, 'index'])->middleware('throttle:60,1');
+    Route::post('/faqs', [AdminFaqController::class, 'store'])->middleware('throttle:30,1');
+    Route::get('/faqs/{id}', [AdminFaqController::class, 'show'])->whereNumber('id')->middleware('throttle:60,1');
+    Route::put('/faqs/{id}', [AdminFaqController::class, 'update'])->whereNumber('id')->middleware('throttle:30,1');
+    Route::delete('/faqs/{id}', [AdminFaqController::class, 'destroy'])->whereNumber('id')->middleware('throttle:30,1');
 
     // Fundraiser verification queue.
     Route::get('/fundraiser-verifications', [AdminFundraiserVerificationController::class, 'index'])->middleware('throttle:60,1');
