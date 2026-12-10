@@ -108,6 +108,18 @@ enum PaymentMethod: string
         };
     }
 
+    public function minAmount(): int
+    {
+        return match ($this) {
+            self::BcaVa,
+            self::CreditCard,
+            self::Indomaret,
+            self::BcaKlikpay => 10000,
+            self::Akulaku => 5000,
+            default => 1000,
+        };
+    }
+
     public function midtransCstoreName(): ?string
     {
         return match ($this) {

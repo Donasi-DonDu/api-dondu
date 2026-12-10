@@ -18,7 +18,7 @@ return [
     'campaign_id_exists' => 'Campaign tidak ditemukan.',
     'amount_required' => 'Nominal donasi wajib diisi.',
     'amount_numeric' => 'Nominal donasi harus berupa angka.',
-    'amount_min' => 'Nominal donasi minimal Rp10.000.',
+    'amount_min' => 'Nominal donasi minimal Rp:min.',
     'payment_method_required' => 'Metode pembayaran wajib dipilih.',
     'payment_method_invalid' => 'Metode pembayaran tidak didukung.',
     'midtrans_method_unsupported' => "Metode pembayaran ':method' belum didukung pada Midtrans Core API.",
