@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Helpers\ResponseHelper;
+use App\Http\Requests\IndexNotificationRequest;
 use App\Http\Resources\NotificationResource;
 use App\Services\NotificationService;
 use Illuminate\Http\JsonResponse;
@@ -12,9 +13,9 @@ class NotificationController extends Controller
 {
     public function __construct(private readonly NotificationService $notificationService) {}
 
-    public function index(Request $request): JsonResponse
+    public function index(IndexNotificationRequest $request): JsonResponse
     {
-        $perPage = (int) $request->query('per_page', 15);
+        $perPage = (int) ($request->validated()['per_page'] ?? 15);
         $result = $this->notificationService->getForUser($request->user(), $perPage);
         $paginator = $result['notifications'];
 

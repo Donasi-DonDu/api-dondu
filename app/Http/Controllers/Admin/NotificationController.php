@@ -4,20 +4,20 @@ namespace App\Http\Controllers\Admin;
 
 use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\IndexNotificationRequest;
 use App\Http\Requests\StoreNotificationRequest;
 use App\Http\Resources\NotificationCollection;
 use App\Http\Resources\NotificationResource;
 use App\Services\NotificationService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 
 class NotificationController extends Controller
 {
     public function __construct(private readonly NotificationService $notificationService) {}
 
-    public function index(Request $request): JsonResponse
+    public function index(IndexNotificationRequest $request): JsonResponse
     {
-        $perPage = (int) $request->query('per_page', 15);
+        $perPage = (int) ($request->validated()['per_page'] ?? 15);
 
         return ResponseHelper::success(
             new NotificationCollection($this->notificationService->getAllPaginated($perPage)),

@@ -39,7 +39,7 @@ class WithdrawalFactory extends Factory
             'bank_account_name' => fake('id_ID')->name(),
             'purpose_note' => fake()->randomElement(self::PURPOSE_NOTES),
             'proof_transfer_url' => null,
-            'status' => WithdrawalStatus::PENDING,
+            'status' => WithdrawalStatus::Pending,
             'admin_notes' => null,
             'processed_at' => null,
             'reviewed_at' => null,
@@ -50,7 +50,7 @@ class WithdrawalFactory extends Factory
     public function disbursed(): static
     {
         return $this->state(fn (array $attributes) => [
-            'status' => WithdrawalStatus::DISBURSED,
+            'status' => WithdrawalStatus::Disbursed,
             'processed_at' => now(),
             'reviewed_at' => now()->subHours(2),
             'proof_transfer_url' => 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&w=800&q=80',
@@ -61,7 +61,7 @@ class WithdrawalFactory extends Factory
     public function rejected(): static
     {
         return $this->state(fn (array $attributes) => [
-            'status' => WithdrawalStatus::REJECTED,
+            'status' => WithdrawalStatus::Rejected,
             'reviewed_at' => now(),
             'admin_notes' => 'Mohon lampirkan rincian rencana penggunaan dana yang lebih jelas.',
         ]);

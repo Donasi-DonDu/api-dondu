@@ -9,6 +9,7 @@ use App\Models\Campaign;
 use App\Repositories\Contracts\CampaignInterface;
 use App\Repositories\Contracts\CampaignItemRequirementInterface;
 use App\Repositories\Contracts\LocationInterface;
+use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -122,6 +123,11 @@ class CampaignService
             $this->ensureTargetAmountMatchesDonationType(
                 $data['donation_type'] ?? $campaign->donation_type->value,
                 array_key_exists('target_amount', $data) ? $data['target_amount'] : $campaign->target_amount,
+            );
+
+            $this->ensureDateRangeIsValid(
+                $data['start_date'] ?? $campaign->start_date,
+                $data['end_date'] ?? $campaign->end_date,
             );
 
             return ['campaign' => $this->campaignRepo->update($campaign, $data)];
@@ -239,6 +245,22 @@ class CampaignService
         if (in_array($type, [DonationType::MONEY->value, DonationType::BOTH->value], true) && (float) $targetAmount <= 0) {
             throw ValidationException::withMessages([
                 'target_amount' => trans('campaign.target_amount_required'),
+            ]);
+        }
+    }
+
+    private function ensureDateRangeIsValid(mixed $startDate, mixed $endDate): void
+    {
+        if ($startDate === null || $endDate === null) {
+            return;
+        }
+
+        $parsedStart = Carbon::parse($startDate)->startOfDay();
+        $parsedEnd = Carbon::parse($endDate)->startOfDay();
+
+        if ($parsedEnd->lt($parsedStart)) {
+            throw ValidationException::withMessages([
+                'end_date' => trans('campaign.end_date_after_start'),
             ]);
         }
     }

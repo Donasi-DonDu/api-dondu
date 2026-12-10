@@ -58,8 +58,8 @@ class DonationHistoryEloquent implements DonationHistoryInterface
             ])
             ->where('money_donations.user_id', $userId)
             ->whereNull('money_donations.deleted_at')
-            ->when($status, fn (Builder $q) => $q->where('money_donations.payment_status', $status))
-            ->when($search, fn (Builder $q) => $q->where(function (Builder $sub) use ($search): void {
+            ->when($status, fn (Builder $q): Builder => $q->where('money_donations.payment_status', $status))
+            ->when($search, fn (Builder $q): Builder => $q->where(function (Builder $sub) use ($search): void {
                 $sub->where('money_donations.transaction_code', 'like', "%{$search}%")
                     ->orWhere('money_donations.payment_method', 'like', "%{$search}%");
             }));
@@ -84,8 +84,8 @@ class DonationHistoryEloquent implements DonationHistoryInterface
             ])
             ->where('item_donations.user_id', $userId)
             ->whereNull('item_donations.deleted_at')
-            ->when($status, fn (Builder $q) => $q->where('item_donations.status', $status))
-            ->when($search, fn (Builder $q) => $q->where(function (Builder $sub) use ($search): void {
+            ->when($status, fn (Builder $q): Builder => $q->where('item_donations.status', $status))
+            ->when($search, fn (Builder $q): Builder => $q->where(function (Builder $sub) use ($search): void {
                 $sub->where('item_donations.donation_code', 'like', "%{$search}%")
                     ->orWhere('item_donations.item_name', 'like', "%{$search}%");
             }));

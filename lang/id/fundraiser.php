@@ -4,6 +4,7 @@ return [
     'status_retrieved' => 'Status verifikasi penggalang berhasil diambil.',
     'otp_sent' => 'Kode OTP verifikasi penggalang telah dikirim ke email Anda.',
     'otp_verified' => 'Email pengajuan penggalang berhasil diverifikasi.',
+    'otp_not_verified' => 'Email pengajuan penggalang belum diverifikasi melalui OTP.',
     'otp_invalid' => 'Kode OTP tidak valid atau sudah kedaluwarsa.',
     'otp_attempts_exhausted' => 'Batas percobaan OTP telah habis. Silakan minta kode baru.',
     'otp_resend_too_soon' => 'Silakan tunggu sebelum meminta kode OTP baru.',

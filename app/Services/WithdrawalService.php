@@ -70,11 +70,12 @@ class WithdrawalService
                 ]);
             }
 
-            $paidTotal = $this->withdrawalRepo->sumPaidMoneyDonationsForCampaign($campaign->id);
-            $reservedTotal = $this->withdrawalRepo->sumReservedWithdrawalsForCampaign($campaign->id);
-            $availableBalance = $paidTotal - $reservedTotal;
+            $paidTotalCents = (int) round($this->withdrawalRepo->sumPaidMoneyDonationsForCampaign($campaign->id) * 100);
+            $reservedTotalCents = (int) round($this->withdrawalRepo->sumReservedWithdrawalsForCampaign($campaign->id) * 100);
+            $availableBalanceCents = $paidTotalCents - $reservedTotalCents;
+            $requestedAmountCents = (int) round((float) $data['amount'] * 100);
 
-            if ((float) $data['amount'] > $availableBalance) {
+            if ($requestedAmountCents > $availableBalanceCents) {
                 throw ValidationException::withMessages([
                     'amount' => [trans('withdrawal.insufficient_balance')],
                 ]);
@@ -88,7 +89,7 @@ class WithdrawalService
                 'bank_account_number' => $data['bank_account_number'],
                 'bank_account_name' => $data['bank_account_name'],
                 'purpose_note' => $data['purpose_note'],
-                'status' => WithdrawalStatus::PENDING->value,
+                'status' => WithdrawalStatus::Pending->value,
             ]);
 
             $this->auditLogService->record(
@@ -100,7 +101,7 @@ class WithdrawalService
                 [
                     'campaign_id' => $campaign->id,
                     'amount' => (float) $withdrawal->amount,
-                    'status' => WithdrawalStatus::PENDING->value,
+                    'status' => WithdrawalStatus::Pending->value,
                 ]
             );
 
@@ -121,14 +122,14 @@ class WithdrawalService
                 throw new NotFoundHttpException(trans('withdrawal.not_found'));
             }
 
-            if ($withdrawal->status !== WithdrawalStatus::PENDING) {
+            if ($withdrawal->status !== WithdrawalStatus::Pending) {
                 throw ValidationException::withMessages([
                     'status' => [trans('withdrawal.not_pending')],
                 ]);
             }
 
             $newStatus = $data['status'];
-            $isDisbursed = $newStatus === WithdrawalStatus::DISBURSED->value;
+            $isDisbursed = $newStatus === WithdrawalStatus::Disbursed->value;
 
             $updated = $this->withdrawalRepo->update($withdrawal, [
                 'status' => $newStatus,
@@ -144,7 +145,7 @@ class WithdrawalService
                 $isDisbursed ? 'disburse' : 'reject',
                 Withdrawal::class,
                 $updated->id,
-                ['status' => WithdrawalStatus::PENDING->value],
+                ['status' => WithdrawalStatus::Pending->value],
                 [
                     'status' => $newStatus,
                     'transfer_reference' => $updated->transfer_reference,

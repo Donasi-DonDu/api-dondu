@@ -21,7 +21,11 @@ class UpdateCampaignRequest extends FormRequest
      */
     public function rules(): array
     {
-        $needsMoney = in_array($this->input('donation_type'), [DonationType::MONEY->value, DonationType::BOTH->value], true);
+        $endDateRules = ['sometimes', 'date'];
+
+        if ($this->filled('start_date')) {
+            $endDateRules[] = 'after_or_equal:start_date';
+        }
 
         return [
             'category_id' => ['sometimes', 'integer', 'exists:campaign_categories,id'],
@@ -32,11 +36,9 @@ class UpdateCampaignRequest extends FormRequest
             'beneficiaries' => ['nullable', 'string'],
             'fund_usage_plan' => ['nullable', 'string'],
             'donation_type' => ['sometimes', 'string', Rule::in(array_column(DonationType::cases(), 'value'))],
-            'target_amount' => $needsMoney
-                ? ['required', 'numeric', 'gt:0']
-                : ['sometimes', 'nullable', 'numeric', 'min:0'],
+            'target_amount' => ['sometimes', 'nullable', 'numeric', 'min:0'],
             'start_date' => ['sometimes', 'date'],
-            'end_date' => ['sometimes', 'date', 'after_or_equal:start_date'],
+            'end_date' => $endDateRules,
         ];
     }
 

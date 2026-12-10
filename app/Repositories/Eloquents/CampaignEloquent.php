@@ -76,7 +76,7 @@ class CampaignEloquent implements CampaignInterface
                 ->orderByDesc('id')
                 ->limit(10),
             'withdrawals' => fn ($query) => $query
-                ->where('status', WithdrawalStatus::DISBURSED->value)
+                ->where('status', WithdrawalStatus::Disbursed->value)
                 ->orderByDesc('processed_at')
                 ->orderByDesc('id')
                 ->limit(10),
@@ -158,6 +158,7 @@ class CampaignEloquent implements CampaignInterface
 
         $query = Campaign::with(['category'])
             ->where('user_id', $userId)
+            ->when($filters['category_id'] ?? null, fn ($q, $v) => $q->where('category_id', (int) $v))
             ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
             ->when($filters['search'] ?? null, fn ($q, $v) => $q->where(function ($sub) use ($v): void {
                 $sub->where('title', 'like', "%{$v}%")

@@ -79,41 +79,41 @@ class OtpService
      */
     public function verify(string $email, string $otp): array
     {
-        return $this->transactionManager->run(function () use ($email, $otp) {
-            $email = strtolower(trim($email));
+        $email = strtolower(trim($email));
 
-            $record = $this->otpRepo->findByEmail($email);
+        $record = $this->otpRepo->findByEmail($email);
 
-            if (! $record || $record->verified_at !== null || $record->expires_at->isPast()) {
-                throw ValidationException::withMessages([
-                    'otp' => trans('auth.otp_invalid'),
-                ]);
+        if (! $record || $record->verified_at !== null || $record->expires_at->isPast()) {
+            throw ValidationException::withMessages([
+                'otp' => trans('auth.otp_invalid'),
+            ]);
+        }
+
+        if (! Hash::check($otp, $record->otp)) {
+            $attempts = $this->otpRepo->incrementAttempts($record);
+
+            if ($attempts >= self::MAX_ATTEMPTS) {
+                $this->otpRepo->deleteByEmail($email);
+
+                throw new TooManyRequestsHttpException(null, trans('auth.otp_attempts_exhausted'));
             }
 
-            if (! Hash::check($otp, $record->otp)) {
-                $attempts = $this->otpRepo->incrementAttempts($record);
+            throw ValidationException::withMessages([
+                'otp' => trans('auth.otp_invalid'),
+            ]);
+        }
 
-                if ($attempts >= self::MAX_ATTEMPTS) {
-                    $this->otpRepo->deleteByEmail($email);
-
-                    throw new TooManyRequestsHttpException(null, trans('auth.otp_attempts_exhausted'));
-                }
-
-                throw ValidationException::withMessages([
-                    'otp' => trans('auth.otp_invalid'),
-                ]);
-            }
-
+        return $this->transactionManager->run(function () use ($email, $record): array {
             $token = Str::random(64);
 
-            $record = $this->otpRepo->update($record, [
+            $updatedRecord = $this->otpRepo->update($record, [
                 'verified_at' => now(),
             ]);
 
             $this->resetTokenRepo->updateOrInsert($email, $token);
 
             return [
-                'otp' => $record,
+                'otp' => $updatedRecord,
                 'reset_token' => $token,
             ];
         });

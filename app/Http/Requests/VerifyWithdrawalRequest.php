@@ -25,7 +25,7 @@ class VerifyWithdrawalRequest extends FormRequest
             'status' => [
                 'required',
                 'string',
-                Rule::in([WithdrawalStatus::DISBURSED->value, WithdrawalStatus::REJECTED->value]),
+                Rule::in([WithdrawalStatus::Disbursed->value, WithdrawalStatus::Rejected->value]),
             ],
             'transfer_reference' => ['required_if:status,disbursed', 'nullable', 'string', 'max:100'],
             'proof_transfer_url' => [
