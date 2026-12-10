@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Contracts\CacheManagerInterface;
 use App\Models\CampaignCategory;
 use App\Models\ItemCategory;
 use App\Models\Location;
@@ -16,6 +17,7 @@ class AdminMasterDataService
     public function __construct(
         private readonly AdminMasterDataInterface $masterDataRepo,
         private readonly AuditLogService $auditLogService,
+        private readonly CacheManagerInterface $cacheManager,
     ) {}
 
     /** @return Collection<int, CampaignCategory> */
@@ -29,7 +31,10 @@ class AdminMasterDataService
     {
         $data['slug'] = ! empty($data['slug']) ? Str::slug($data['slug']) : Str::slug($data['name']);
 
-        return $this->masterDataRepo->createCampaignCategory($data);
+        $created = $this->masterDataRepo->createCampaignCategory($data);
+        $this->invalidateMasterDataCache();
+
+        return $created;
     }
 
     /** @param array<string, mixed> $data */
@@ -45,7 +50,10 @@ class AdminMasterDataService
             $data['slug'] = Str::slug($data['slug']);
         }
 
-        return $this->masterDataRepo->updateCampaignCategory($category, $data);
+        $updated = $this->masterDataRepo->updateCampaignCategory($category, $data);
+        $this->invalidateMasterDataCache();
+
+        return $updated;
     }
 
     public function deleteCampaignCategory(int $id, int $adminId): void
@@ -66,6 +74,7 @@ class AdminMasterDataService
         $this->masterDataRepo->deleteCampaignCategory($category);
 
         $this->auditLogService->record($adminId, 'delete', CampaignCategory::class, $id, $oldValues);
+        $this->invalidateMasterDataCache();
     }
 
     /** @return Collection<int, ItemCategory> */
@@ -77,7 +86,10 @@ class AdminMasterDataService
     /** @param array<string, mixed> $data */
     public function createItemCategory(array $data): ItemCategory
     {
-        return $this->masterDataRepo->createItemCategory($data);
+        $created = $this->masterDataRepo->createItemCategory($data);
+        $this->invalidateMasterDataCache();
+
+        return $created;
     }
 
     /** @param array<string, mixed> $data */
@@ -89,7 +101,10 @@ class AdminMasterDataService
             throw new NotFoundHttpException(trans('admin.category_not_found'));
         }
 
-        return $this->masterDataRepo->updateItemCategory($category, $data);
+        $updated = $this->masterDataRepo->updateItemCategory($category, $data);
+        $this->invalidateMasterDataCache();
+
+        return $updated;
     }
 
     public function deleteItemCategory(int $id, int $adminId): void
@@ -110,6 +125,7 @@ class AdminMasterDataService
         $this->masterDataRepo->deleteItemCategory($category);
 
         $this->auditLogService->record($adminId, 'delete', ItemCategory::class, $id, $oldValues);
+        $this->invalidateMasterDataCache();
     }
 
     /** @return Collection<int, Location> */
@@ -121,7 +137,10 @@ class AdminMasterDataService
     /** @param array<string, mixed> $data */
     public function createMasterLocation(array $data): Location
     {
-        return $this->masterDataRepo->createMasterLocation($data);
+        $created = $this->masterDataRepo->createMasterLocation($data);
+        $this->invalidateMasterDataCache();
+
+        return $created;
     }
 
     /** @param array<string, mixed> $data */
@@ -133,7 +152,10 @@ class AdminMasterDataService
             throw new NotFoundHttpException(trans('admin.location_not_found'));
         }
 
-        return $this->masterDataRepo->updateMasterLocation($location, $data);
+        $updated = $this->masterDataRepo->updateMasterLocation($location, $data);
+        $this->invalidateMasterDataCache();
+
+        return $updated;
     }
 
     public function deleteMasterLocation(int $id, int $adminId): void
@@ -154,5 +176,12 @@ class AdminMasterDataService
         $this->masterDataRepo->deleteMasterLocation($location);
 
         $this->auditLogService->record($adminId, 'delete', Location::class, $id, $oldValues);
+        $this->invalidateMasterDataCache();
+    }
+
+    private function invalidateMasterDataCache(): void
+    {
+        $this->cacheManager->forget(MasterDataService::CACHE_KEY);
+        $this->cacheManager->invalidateNamespace(CampaignService::PUBLIC_CACHE_NAMESPACE);
     }
 }

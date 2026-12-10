@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Contracts\CacheManagerInterface;
 use App\Contracts\FileStorageInterface;
 use App\Contracts\FundraiserVerificationServiceInterface;
 use App\Contracts\KycVerificationServiceInterface;
@@ -66,6 +67,7 @@ use App\Repositories\Eloquents\UserEloquent;
 use App\Repositories\Eloquents\WithdrawalEloquent;
 use App\Services\FundraiserVerificationService;
 use App\Services\KycVerificationService;
+use App\Support\LaravelCacheManager;
 use App\Support\LaravelFileStorage;
 use App\Support\LaravelTransactionManager;
 use App\Support\MidtransPaymentGateway;
@@ -109,6 +111,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(NotificationInterface::class, NotificationEloquent::class);
         $this->app->bind(SettingInterface::class, SettingEloquent::class);
         $this->app->bind(TransactionManagerInterface::class, LaravelTransactionManager::class);
+        $this->app->bind(CacheManagerInterface::class, LaravelCacheManager::class);
         $this->app->bind(FileStorageInterface::class, LaravelFileStorage::class);
         $this->app->bind(KycVerificationServiceInterface::class, KycVerificationService::class);
         $this->app->bind(FundraiserVerificationServiceInterface::class, FundraiserVerificationService::class);

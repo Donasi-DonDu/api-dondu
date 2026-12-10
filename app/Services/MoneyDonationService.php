@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Contracts\CacheManagerInterface;
 use App\Contracts\PaymentGatewayInterface;
 use App\Contracts\TransactionManagerInterface;
 use App\Enums\CampaignStatus;
@@ -26,6 +27,7 @@ class MoneyDonationService
         private readonly CampaignInterface $campaignRepo,
         private readonly PaymentGatewayInterface $paymentGateway,
         private readonly TransactionManagerInterface $transactionManager,
+        private readonly CacheManagerInterface $cacheManager,
     ) {}
 
     /**
@@ -171,6 +173,8 @@ class MoneyDonationService
                     if ($campaign) {
                         $this->moneyDonationRepo->incrementCampaignCollectedAndDonorCount($campaign, $donation->amount);
                     }
+                    $this->cacheManager->invalidateNamespace(CampaignService::PUBLIC_CACHE_NAMESPACE);
+                    $this->cacheManager->forget(AdminDashboardService::CACHE_KEY);
                 }
             } elseif (
                 in_array($webhookStatus, ['expire', 'expired'], true)

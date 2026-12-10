@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Contracts\CacheManagerInterface;
 use App\Contracts\TransactionManagerInterface;
 use App\Models\Faq;
 use App\Repositories\Contracts\FaqInterface;
@@ -10,10 +11,15 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class FaqService
 {
+    public const PUBLIC_CACHE_NAMESPACE = 'faqs_public';
+
+    private const CACHE_TTL_SECONDS = 3600;
+
     public function __construct(
         private readonly FaqInterface $faqRepository,
         private readonly AuditLogService $auditLogService,
         private readonly TransactionManagerInterface $transactionManager,
+        private readonly CacheManagerInterface $cacheManager,
     ) {}
 
     /**
@@ -21,7 +27,15 @@ class FaqService
      */
     public function getPublic(?string $search = null): Collection
     {
-        return $this->faqRepository->getActive($search);
+        $normalizedSearch = $search !== null ? strtolower(trim($search)) : '';
+        $keySuffix = 'search:'.md5($normalizedSearch);
+
+        return $this->cacheManager->rememberVersioned(
+            self::PUBLIC_CACHE_NAMESPACE,
+            $keySuffix,
+            self::CACHE_TTL_SECONDS,
+            fn (): Collection => $this->faqRepository->getActive($search)
+        );
     }
 
     /**
@@ -69,6 +83,8 @@ class FaqService
                 ]
             );
 
+            $this->cacheManager->invalidateNamespace(self::PUBLIC_CACHE_NAMESPACE);
+
             return $faq;
         });
     }
@@ -103,6 +119,8 @@ class FaqService
                 ]
             );
 
+            $this->cacheManager->invalidateNamespace(self::PUBLIC_CACHE_NAMESPACE);
+
             return $updated;
         });
     }
@@ -127,6 +145,8 @@ class FaqService
                 $oldValues,
                 null
             );
+
+            $this->cacheManager->invalidateNamespace(self::PUBLIC_CACHE_NAMESPACE);
         });
     }
 }
