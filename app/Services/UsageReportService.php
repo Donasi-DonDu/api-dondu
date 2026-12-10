@@ -67,7 +67,7 @@ class UsageReportService
             if (
                 ! $withdrawal
                 || $withdrawal->campaign_id !== $campaign->id
-                || $withdrawal->status !== WithdrawalStatus::DISBURSED
+                || $withdrawal->status !== WithdrawalStatus::Disbursed
             ) {
                 throw ValidationException::withMessages([
                     'withdrawal_id' => [trans('usage_report.invalid_withdrawal')],

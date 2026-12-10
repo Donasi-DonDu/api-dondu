@@ -9,6 +9,7 @@ use App\Models\MoneyDonation;
 use App\Models\Withdrawal;
 use App\Repositories\Contracts\WithdrawalInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 
 class WithdrawalEloquent implements WithdrawalInterface
 {
@@ -49,8 +50,8 @@ class WithdrawalEloquent implements WithdrawalInterface
         return Withdrawal::query()
             ->with(['campaign:id,title,user_id'])
             ->where('user_id', $userId)
-            ->when($filters['campaign_id'] ?? null, fn ($q, $v) => $q->where('campaign_id', $v))
-            ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
+            ->when($filters['campaign_id'] ?? null, fn (Builder $q, mixed $v): Builder => $q->where('campaign_id', $v))
+            ->when($filters['status'] ?? null, fn (Builder $q, mixed $v): Builder => $q->where('status', $v))
             ->latest()
             ->orderByDesc('id')
             ->paginate($perPage);
@@ -65,8 +66,8 @@ class WithdrawalEloquent implements WithdrawalInterface
 
         return Withdrawal::query()
             ->with(['campaign:id,title,user_id', 'user:id,name,email'])
-            ->when($filters['campaign_id'] ?? null, fn ($q, $v) => $q->where('campaign_id', $v))
-            ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
+            ->when($filters['campaign_id'] ?? null, fn (Builder $q, mixed $v): Builder => $q->where('campaign_id', $v))
+            ->when($filters['status'] ?? null, fn (Builder $q, mixed $v): Builder => $q->where('status', $v))
             ->latest()
             ->orderByDesc('id')
             ->paginate($perPage);
@@ -94,7 +95,7 @@ class WithdrawalEloquent implements WithdrawalInterface
     {
         return Withdrawal::query()
             ->where('campaign_id', $campaignId)
-            ->where('status', WithdrawalStatus::PENDING->value)
+            ->where('status', WithdrawalStatus::Pending->value)
             ->exists();
     }
 
@@ -111,8 +112,8 @@ class WithdrawalEloquent implements WithdrawalInterface
         return (float) Withdrawal::query()
             ->where('campaign_id', $campaignId)
             ->whereIn('status', [
-                WithdrawalStatus::PENDING->value,
-                WithdrawalStatus::DISBURSED->value,
+                WithdrawalStatus::Pending->value,
+                WithdrawalStatus::Disbursed->value,
             ])
             ->sum('amount');
     }

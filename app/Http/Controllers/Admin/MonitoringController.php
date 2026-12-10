@@ -4,25 +4,30 @@ namespace App\Http\Controllers\Admin;
 
 use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\IndexAdminItemDonationRequest;
+use App\Http\Requests\IndexAdminMoneyDonationRequest;
+use App\Http\Requests\IndexAdminMonitoringRequest;
+use App\Http\Requests\IndexAdminPaymentLogRequest;
 use App\Http\Resources\ItemDonationCollection;
 use App\Http\Resources\MoneyDonationCollection;
+use App\Http\Resources\MonitoringCampaignResource;
 use App\Http\Resources\PaymentLogCollection;
 use App\Services\AdminMonitoringService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 
 class MonitoringController extends Controller
 {
     public function __construct(private readonly AdminMonitoringService $monitoringService) {}
 
-    public function itemDonations(Request $request): JsonResponse
+    public function itemDonations(IndexAdminItemDonationRequest $request): JsonResponse
     {
+        $validated = $request->validated();
         $filters = array_filter([
-            'status' => $request->query('status'),
-            'campaign_id' => $request->query('campaign_id'),
-            'search' => $request->query('search'),
+            'status' => $validated['status'] ?? null,
+            'campaign_id' => $validated['campaign_id'] ?? null,
+            'search' => $validated['search'] ?? null,
         ], fn (mixed $v): bool => $v !== null && $v !== '');
-        $perPage = (int) $request->query('per_page', 15);
+        $perPage = (int) ($validated['per_page'] ?? 15);
 
         return ResponseHelper::success(
             new ItemDonationCollection($this->monitoringService->getItemDonations($filters, $perPage)),
@@ -30,14 +35,15 @@ class MonitoringController extends Controller
         );
     }
 
-    public function moneyDonations(Request $request): JsonResponse
+    public function moneyDonations(IndexAdminMoneyDonationRequest $request): JsonResponse
     {
+        $validated = $request->validated();
         $filters = array_filter([
-            'payment_status' => $request->query('payment_status'),
-            'campaign_id' => $request->query('campaign_id'),
-            'search' => $request->query('search'),
+            'payment_status' => $validated['payment_status'] ?? null,
+            'campaign_id' => $validated['campaign_id'] ?? null,
+            'search' => $validated['search'] ?? null,
         ], fn (mixed $v): bool => $v !== null && $v !== '');
-        $perPage = (int) $request->query('per_page', 15);
+        $perPage = (int) ($validated['per_page'] ?? 15);
 
         return ResponseHelper::success(
             new MoneyDonationCollection($this->monitoringService->getMoneyDonations($filters, $perPage)),
@@ -45,30 +51,15 @@ class MonitoringController extends Controller
         );
     }
 
-    public function monitoring(Request $request): JsonResponse
+    public function monitoring(IndexAdminMonitoringRequest $request): JsonResponse
     {
-        $perPage = (int) $request->query('per_page', 15);
+        $perPage = (int) ($request->validated()['per_page'] ?? 15);
         $result = $this->monitoringService->getMonitoring($perPage);
         $paginator = $result['campaigns'];
 
-        $campaigns = collect($paginator->items())->map(fn ($campaign): array => [
-            'id' => $campaign->id,
-            'title' => $campaign->title,
-            'status' => $campaign->status?->value ?? $campaign->status,
-            'donation_type' => $campaign->donation_type?->value ?? $campaign->donation_type,
-            'target_amount' => (float) $campaign->target_amount,
-            'collected_amount' => (float) $campaign->collected_amount,
-            'disbursed_amount' => (float) ($campaign->disbursed_amount ?? 0),
-            'usage_reports_count' => (int) ($campaign->usage_reports_count ?? 0),
-            'fundraiser' => $campaign->user ? [
-                'id' => $campaign->user->id,
-                'name' => $campaign->user->name,
-            ] : null,
-        ])->values()->all();
-
         return ResponseHelper::success([
             'summary' => $result['summary'],
-            'campaigns' => $campaigns,
+            'campaigns' => MonitoringCampaignResource::collection($paginator->items())->resolve($request),
             'pagination' => [
                 'current_page' => $paginator->currentPage(),
                 'per_page' => $paginator->perPage(),
@@ -78,13 +69,14 @@ class MonitoringController extends Controller
         ], trans('admin.monitoring_success'));
     }
 
-    public function paymentLogs(Request $request): JsonResponse
+    public function paymentLogs(IndexAdminPaymentLogRequest $request): JsonResponse
     {
+        $validated = $request->validated();
         $filters = array_filter([
-            'webhook_status' => $request->query('webhook_status'),
-            'transaction_code' => $request->query('transaction_code'),
+            'webhook_status' => $validated['webhook_status'] ?? null,
+            'transaction_code' => $validated['transaction_code'] ?? null,
         ], fn (mixed $v): bool => $v !== null && $v !== '');
-        $perPage = (int) $request->query('per_page', 15);
+        $perPage = (int) ($validated['per_page'] ?? 15);
 
         return ResponseHelper::success(
             new PaymentLogCollection($this->monitoringService->getPaymentLogs($filters, $perPage)),

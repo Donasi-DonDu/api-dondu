@@ -24,7 +24,7 @@ class WithdrawalSeeder extends Seeder
             ]);
 
         self::$withdrawals['pending'] = Withdrawal::factory()
-            ->state(['status' => WithdrawalStatus::PENDING])
+            ->state(['status' => WithdrawalStatus::Pending])
             ->create([
                 'campaign_id' => $campaigns['completed']->id,
                 'user_id' => $campaigns['completed']->user_id,

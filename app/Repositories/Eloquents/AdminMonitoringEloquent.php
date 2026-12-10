@@ -60,7 +60,7 @@ class AdminMonitoringEloquent implements AdminMonitoringInterface
             ->sum('amount');
 
         $totalDisbursedFunds = (float) Withdrawal::query()
-            ->where('status', WithdrawalStatus::DISBURSED->value)
+            ->where('status', WithdrawalStatus::Disbursed->value)
             ->sum('amount');
 
         $totalReceivedItems = (int) ItemDonationLocation::query()
@@ -90,7 +90,7 @@ class AdminMonitoringEloquent implements AdminMonitoringInterface
             ->with('user:id,name')
             ->withCount('usageReports')
             ->withSum([
-                'withdrawals as disbursed_amount' => fn ($q) => $q->where('status', WithdrawalStatus::DISBURSED->value),
+                'withdrawals as disbursed_amount' => fn ($q) => $q->where('status', WithdrawalStatus::Disbursed->value),
             ], 'amount')
             ->latest()
             ->orderByDesc('id')

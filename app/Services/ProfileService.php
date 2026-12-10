@@ -50,6 +50,8 @@ class ProfileService
         return $this->transactionManager->run(function () use ($user, $validated): User {
             if (! empty($validated['new_password'])) {
                 $this->userRepo->updatePassword($user, Hash::make((string) $validated['new_password']));
+                $this->userRepo->revokeAllTokens($user);
+                $this->userRepo->revokeAllSessions($user);
             }
 
             $profileData = array_diff_key($validated, array_flip(['current_password', 'new_password']));

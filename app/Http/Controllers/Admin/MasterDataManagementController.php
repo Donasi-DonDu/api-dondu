@@ -10,6 +10,8 @@ use App\Http\Requests\StoreMasterLocationRequest;
 use App\Http\Requests\UpdateCampaignCategoryRequest;
 use App\Http\Requests\UpdateItemCategoryRequest;
 use App\Http\Requests\UpdateMasterLocationRequest;
+use App\Http\Resources\CampaignCategoryResource;
+use App\Http\Resources\ItemCategoryResource;
 use App\Http\Resources\LocationResource;
 use App\Services\AdminMasterDataService;
 use Illuminate\Http\JsonResponse;
@@ -22,7 +24,7 @@ class MasterDataManagementController extends Controller
     public function indexCampaignCategories(): JsonResponse
     {
         return ResponseHelper::success(
-            $this->masterDataService->getCampaignCategories(),
+            CampaignCategoryResource::collection($this->masterDataService->getCampaignCategories()),
             trans('admin.category_list_success')
         );
     }
@@ -31,14 +33,14 @@ class MasterDataManagementController extends Controller
     {
         $category = $this->masterDataService->createCampaignCategory($request->validated());
 
-        return ResponseHelper::success($category, trans('admin.category_created'), 201);
+        return ResponseHelper::success(new CampaignCategoryResource($category), trans('admin.category_created'), 201);
     }
 
     public function updateCampaignCategory(UpdateCampaignCategoryRequest $request, int $id): JsonResponse
     {
         $category = $this->masterDataService->updateCampaignCategory($id, $request->validated());
 
-        return ResponseHelper::success($category, trans('admin.category_updated'));
+        return ResponseHelper::success(new CampaignCategoryResource($category), trans('admin.category_updated'));
     }
 
     public function destroyCampaignCategory(Request $request, int $id): JsonResponse
@@ -51,7 +53,7 @@ class MasterDataManagementController extends Controller
     public function indexItemCategories(): JsonResponse
     {
         return ResponseHelper::success(
-            $this->masterDataService->getItemCategories(),
+            ItemCategoryResource::collection($this->masterDataService->getItemCategories()),
             trans('admin.category_list_success')
         );
     }
@@ -60,14 +62,14 @@ class MasterDataManagementController extends Controller
     {
         $category = $this->masterDataService->createItemCategory($request->validated());
 
-        return ResponseHelper::success($category, trans('admin.category_created'), 201);
+        return ResponseHelper::success(new ItemCategoryResource($category), trans('admin.category_created'), 201);
     }
 
     public function updateItemCategory(UpdateItemCategoryRequest $request, int $id): JsonResponse
     {
         $category = $this->masterDataService->updateItemCategory($id, $request->validated());
 
-        return ResponseHelper::success($category, trans('admin.category_updated'));
+        return ResponseHelper::success(new ItemCategoryResource($category), trans('admin.category_updated'));
     }
 
     public function destroyItemCategory(Request $request, int $id): JsonResponse

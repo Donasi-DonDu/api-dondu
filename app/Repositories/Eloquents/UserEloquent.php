@@ -14,6 +14,11 @@ class UserEloquent implements UserInterface
         return User::find($id);
     }
 
+    public function findByIdForUpdate(int $id): ?User
+    {
+        return User::where('id', $id)->lockForUpdate()->first();
+    }
+
     public function findByEmail(string $email): ?User
     {
         return User::where('email', $email)->first();

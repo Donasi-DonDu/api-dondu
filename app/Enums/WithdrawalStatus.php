@@ -4,7 +4,7 @@ namespace App\Enums;
 
 enum WithdrawalStatus: string
 {
-    case PENDING = 'pending';
-    case DISBURSED = 'disbursed';
-    case REJECTED = 'rejected';
+    case Pending = 'pending';
+    case Disbursed = 'disbursed';
+    case Rejected = 'rejected';
 }
