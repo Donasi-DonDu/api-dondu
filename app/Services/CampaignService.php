@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Contracts\CacheManagerInterface;
 use App\Contracts\TransactionManagerInterface;
 use App\Enums\CampaignStatus;
 use App\Enums\DonationType;
@@ -17,12 +18,17 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class CampaignService
 {
+    public const PUBLIC_CACHE_NAMESPACE = 'public_campaigns';
+
+    private const PUBLIC_CACHE_TTL_SECONDS = 300;
+
     public function __construct(
         private readonly CampaignInterface $campaignRepo,
         private readonly CampaignItemRequirementInterface $requirementRepo,
         private readonly LocationInterface $locationRepo,
         private readonly TransactionManagerInterface $transactionManager,
         private readonly AuditLogService $auditLogService,
+        private readonly CacheManagerInterface $cacheManager,
     ) {}
 
     /**
@@ -56,7 +62,25 @@ class CampaignService
      */
     public function getPublic(array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
-        return $this->campaignRepo->getPublic($filters, $perPage);
+        if (! empty($filters['user_id'])) {
+            return $this->campaignRepo->getPublic($filters, $perPage);
+        }
+
+        $cacheFilters = $filters;
+        ksort($cacheFilters);
+        $page = max(1, (int) request()->integer('page', 1));
+        $keySuffix = 'list:'.md5(json_encode([
+            'filters' => $cacheFilters,
+            'per_page' => $perPage,
+            'page' => $page,
+        ], JSON_THROW_ON_ERROR));
+
+        return $this->cacheManager->rememberVersioned(
+            self::PUBLIC_CACHE_NAMESPACE,
+            $keySuffix,
+            self::PUBLIC_CACHE_TTL_SECONDS,
+            fn (): LengthAwarePaginator => $this->campaignRepo->getPublic($filters, $perPage)
+        );
     }
 
     /**
@@ -94,7 +118,16 @@ class CampaignService
      */
     public function findPublicById(int $id, ?int $userId = null): array
     {
-        $campaign = $this->campaignRepo->findPublicById($id, $userId);
+        if ($userId !== null) {
+            $campaign = $this->campaignRepo->findPublicById($id, $userId);
+        } else {
+            $campaign = $this->cacheManager->rememberVersioned(
+                self::PUBLIC_CACHE_NAMESPACE,
+                "detail:{$id}",
+                self::PUBLIC_CACHE_TTL_SECONDS,
+                fn (): ?Campaign => $this->campaignRepo->findPublicById($id, null)
+            );
+        }
 
         if (! $campaign || $campaign->status !== CampaignStatus::ACTIVE) {
             throw new NotFoundHttpException(trans('campaign.not_found'));
@@ -162,11 +195,15 @@ class CampaignService
                 }
             }
 
-            return ['campaign' => $this->campaignRepo->update($campaign, [
+            $submitted = $this->campaignRepo->update($campaign, [
                 'status' => CampaignStatus::PENDING_VERIFICATION->value,
                 'admin_notes' => null,
                 'reviewed_at' => null,
-            ])];
+            ]);
+
+            $this->cacheManager->forget(AdminDashboardService::CACHE_KEY);
+
+            return ['campaign' => $submitted];
         });
     }
 
@@ -208,6 +245,9 @@ class CampaignService
                 ['status' => $status],
                 $adminNotes
             );
+
+            $this->cacheManager->invalidateNamespace(self::PUBLIC_CACHE_NAMESPACE);
+            $this->cacheManager->forget(AdminDashboardService::CACHE_KEY);
 
             return ['campaign' => $reviewed];
         });

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Contracts\CacheManagerInterface;
 use App\Contracts\TransactionManagerInterface;
 use App\Enums\CampaignStatus;
 use App\Enums\DonationType;
@@ -26,6 +27,7 @@ class ItemDonationService
         private readonly MoneyDonationInterface $moneyDonationRepo,
         private readonly CampaignInterface $campaignRepo,
         private readonly TransactionManagerInterface $transactionManager,
+        private readonly CacheManagerInterface $cacheManager,
     ) {}
 
     /**
@@ -286,6 +288,8 @@ class ItemDonationService
             }
 
             $this->itemDonationRepo->incrementCampaignDonorCount($campaign);
+            $this->cacheManager->invalidateNamespace(CampaignService::PUBLIC_CACHE_NAMESPACE);
+            $this->cacheManager->forget(AdminDashboardService::CACHE_KEY);
 
             return ['allocation' => $updatedAllocation];
         });
@@ -334,6 +338,8 @@ class ItemDonationService
             $this->itemDonationRepo->update($itemDonation, [
                 'status' => $newStatus,
             ]);
+
+            $this->cacheManager->invalidateNamespace(CampaignService::PUBLIC_CACHE_NAMESPACE);
 
             return ['allocation' => $updatedAllocation];
         });

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Contracts\CacheManagerInterface;
 use App\Contracts\FileStorageInterface;
 use App\Contracts\FundraiserVerificationServiceInterface;
 use App\Contracts\KycVerificationServiceInterface;
@@ -28,6 +29,7 @@ class FundraiserVerificationService implements FundraiserVerificationServiceInte
         private readonly KycVerificationServiceInterface $kycVerificationService,
         private readonly FileStorageInterface $fileStorage,
         private readonly FundraiserVerificationOtpInterface $otpRepository,
+        private readonly CacheManagerInterface $cacheManager,
     ) {}
 
     /** @param array<string, mixed> $data */
@@ -74,6 +76,7 @@ class FundraiserVerificationService implements FundraiserVerificationServiceInte
             ]);
 
             $this->userRepository->updateFundraiserStatus($user, FundraiserStatus::PENDING_VERIFICATION->value);
+            $this->cacheManager->forget(AdminDashboardService::CACHE_KEY);
 
             return $application;
         });
@@ -169,6 +172,7 @@ class FundraiserVerificationService implements FundraiserVerificationServiceInte
             }
 
             $this->userRepository->updateFundraiserStatus($lockedUser, FundraiserStatus::PENDING_VERIFICATION->value);
+            $this->cacheManager->forget(AdminDashboardService::CACHE_KEY);
 
             return $application;
         });
@@ -247,6 +251,8 @@ class FundraiserVerificationService implements FundraiserVerificationServiceInte
                 ['status' => $status],
                 $adminNotes
             );
+
+            $this->cacheManager->forget(AdminDashboardService::CACHE_KEY);
 
             return $application;
         });
