@@ -11,12 +11,15 @@ class FaqEloquent implements FaqInterface
 {
     public function getActive(?string $search = null): Collection
     {
+        $normalizedSearch = $search !== null ? strtolower(trim($search)) : '';
+
         return Faq::query()
             ->where('is_active', true)
-            ->when($search !== null && $search !== '', function (Builder $query) use ($search): void {
-                $query->where(function (Builder $sub) use ($search): void {
-                    $sub->where('question', 'like', "%{$search}%")
-                        ->orWhere('answer', 'like', "%{$search}%");
+            ->when($normalizedSearch !== '', function (Builder $query) use ($normalizedSearch): void {
+                $pattern = "%{$normalizedSearch}%";
+                $query->where(function (Builder $sub) use ($pattern): void {
+                    $sub->whereRaw('LOWER(question) LIKE ?', [$pattern])
+                        ->orWhereRaw('LOWER(answer) LIKE ?', [$pattern]);
                 });
             })
             ->orderBy('sort_order')

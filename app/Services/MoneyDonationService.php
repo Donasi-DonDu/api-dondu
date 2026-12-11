@@ -115,8 +115,9 @@ class MoneyDonationService
     public function handleWebhook(array $payload): array
     {
         $amountMismatch = false;
+        $didTransitionToPaid = false;
 
-        $result = $this->transactionManager->run(function () use ($payload, &$amountMismatch): array {
+        $result = $this->transactionManager->run(function () use ($payload, &$amountMismatch, &$didTransitionToPaid): array {
             $donation = $this->moneyDonationRepo->findByTransactionCodeForUpdate((string) $payload['transaction_code']);
 
             if (! $donation) {
@@ -173,8 +174,7 @@ class MoneyDonationService
                     if ($campaign) {
                         $this->moneyDonationRepo->incrementCampaignCollectedAndDonorCount($campaign, $donation->amount);
                     }
-                    $this->cacheManager->invalidateNamespace(CampaignService::PUBLIC_CACHE_NAMESPACE);
-                    $this->cacheManager->forget(AdminDashboardService::CACHE_KEY);
+                    $didTransitionToPaid = true;
                 }
             } elseif (
                 in_array($webhookStatus, ['expire', 'expired'], true)
@@ -198,6 +198,11 @@ class MoneyDonationService
                 'updated_payment_status' => $donation->payment_status,
             ];
         });
+
+        if ($didTransitionToPaid) {
+            $this->cacheManager->invalidateNamespace(CampaignService::PUBLIC_CACHE_NAMESPACE);
+            $this->cacheManager->forget(AdminDashboardService::CACHE_KEY);
+        }
 
         if ($amountMismatch) {
             throw ValidationException::withMessages([

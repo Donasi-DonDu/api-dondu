@@ -48,38 +48,48 @@ class FundraiserVerificationService implements FundraiserVerificationServiceInte
         $ktpPath = $this->fileStorage->store($data['ktp_image'], 'fundraiser/ktp/'.$user->id, 'private');
         $selfiePath = $this->fileStorage->store($data['selfie_image'], 'fundraiser/selfie/'.$user->id, 'private');
 
-        return $this->transactionManager->run(function () use ($user, $data, $kyc, $ktpPath, $selfiePath): FundraiserApplication {
-            $lockedUser = $this->userRepository->findByIdForUpdate($user->id) ?? $user;
+        try {
+            $application = $this->transactionManager->run(function () use ($user, $data, $kyc, $ktpPath, $selfiePath): FundraiserApplication {
+                $lockedUser = $this->userRepository->findByIdForUpdate($user->id) ?? $user;
 
-            if ($this->applicationRepository->findPendingOrApprovedByUserId($lockedUser->id)) {
-                throw new ConflictHttpException(trans('fundraiser.already_submitted'));
-            }
+                if ($this->applicationRepository->findPendingOrApprovedByUserId($lockedUser->id)) {
+                    throw new ConflictHttpException(trans('fundraiser.already_submitted'));
+                }
 
-            $extractedNik = $kyc['extracted_nik'] ?? null;
+                $extractedNik = $kyc['extracted_nik'] ?? null;
 
-            $application = $this->applicationRepository->create([
-                'user_id' => $lockedUser->id,
-                'full_name' => $data['full_name'],
-                'nik' => $extractedNik,
-                'ktp_number' => $extractedNik,
-                'ktp_image_path' => $ktpPath,
-                'ktp_image_url' => $ktpPath,
-                'selfie_image_path' => $selfiePath,
-                'agreed_terms' => true,
-                'extracted_nik' => $extractedNik,
-                'face_detected_in_ktp' => $kyc['face_detected_in_ktp'] ?? false,
-                'face_detected_in_selfie' => $kyc['face_detected_in_selfie'] ?? false,
-                'face_similarity_score' => $kyc['similarity_score'] ?? null,
-                'face_matched' => $kyc['is_matched'] ?? false,
-                'kyc_notes' => $kyc['kyc_notes'] ?? null,
-                'status' => FundraiserStatus::Pending->value,
-            ]);
+                $application = $this->applicationRepository->create([
+                    'user_id' => $lockedUser->id,
+                    'full_name' => $data['full_name'],
+                    'nik' => $extractedNik,
+                    'ktp_number' => $extractedNik,
+                    'ktp_image_path' => $ktpPath,
+                    'ktp_image_url' => $ktpPath,
+                    'selfie_image_path' => $selfiePath,
+                    'agreed_terms' => true,
+                    'extracted_nik' => $extractedNik,
+                    'face_detected_in_ktp' => $kyc['face_detected_in_ktp'] ?? false,
+                    'face_detected_in_selfie' => $kyc['face_detected_in_selfie'] ?? false,
+                    'face_similarity_score' => $kyc['similarity_score'] ?? null,
+                    'face_matched' => $kyc['is_matched'] ?? false,
+                    'kyc_notes' => $kyc['kyc_notes'] ?? null,
+                    'status' => FundraiserStatus::Pending->value,
+                ]);
 
-            $this->userRepository->updateFundraiserStatus($user, FundraiserStatus::PENDING_VERIFICATION->value);
-            $this->cacheManager->forget(AdminDashboardService::CACHE_KEY);
+                $this->userRepository->updateFundraiserStatus($lockedUser, FundraiserStatus::PENDING_VERIFICATION->value);
 
-            return $application;
-        });
+                return $application;
+            });
+        } catch (\Throwable $e) {
+            $this->fileStorage->delete($ktpPath, 'private');
+            $this->fileStorage->delete($selfiePath, 'private');
+
+            throw $e;
+        }
+
+        $this->cacheManager->forget(AdminDashboardService::CACHE_KEY);
+
+        return $application;
     }
 
     /** @param array<string, mixed>|null $kyc */
@@ -118,7 +128,7 @@ class FundraiserVerificationService implements FundraiserVerificationServiceInte
             ]);
         }
 
-        return $this->transactionManager->run(function () use ($user, $data): FundraiserApplication {
+        $application = $this->transactionManager->run(function () use ($user, $data): FundraiserApplication {
             $lockedUser = $this->userRepository->findByIdForUpdate($user->id) ?? $user;
 
             if ($lockedUser->fundraiser_status === FundraiserStatus::APPROVED) {
@@ -172,10 +182,13 @@ class FundraiserVerificationService implements FundraiserVerificationServiceInte
             }
 
             $this->userRepository->updateFundraiserStatus($lockedUser, FundraiserStatus::PENDING_VERIFICATION->value);
-            $this->cacheManager->forget(AdminDashboardService::CACHE_KEY);
 
             return $application;
         });
+
+        $this->cacheManager->forget(AdminDashboardService::CACHE_KEY);
+
+        return $application;
     }
 
     public function getPending(int $perPage = 15): LengthAwarePaginator
@@ -211,7 +224,7 @@ class FundraiserVerificationService implements FundraiserVerificationServiceInte
             ]);
         }
 
-        return $this->transactionManager->run(function () use ($id, $status, $adminNotes, $adminId): FundraiserApplication {
+        $application = $this->transactionManager->run(function () use ($id, $status, $adminNotes, $adminId): FundraiserApplication {
             $application = $this->applicationRepository->findByIdForUpdate($id);
 
             if (! $application) {
@@ -252,9 +265,11 @@ class FundraiserVerificationService implements FundraiserVerificationServiceInte
                 $adminNotes
             );
 
-            $this->cacheManager->forget(AdminDashboardService::CACHE_KEY);
-
             return $application;
         });
+
+        $this->cacheManager->forget(AdminDashboardService::CACHE_KEY);
+
+        return $application;
     }
 }

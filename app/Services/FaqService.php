@@ -34,7 +34,7 @@ class FaqService
             self::PUBLIC_CACHE_NAMESPACE,
             $keySuffix,
             self::CACHE_TTL_SECONDS,
-            fn (): Collection => $this->faqRepository->getActive($search)
+            fn (): Collection => $this->faqRepository->getActive($normalizedSearch !== '' ? $normalizedSearch : null)
         );
     }
 
@@ -62,7 +62,7 @@ class FaqService
      */
     public function create(array $data, int $adminId): Faq
     {
-        return $this->transactionManager->run(function () use ($data, $adminId): Faq {
+        $faq = $this->transactionManager->run(function () use ($data, $adminId): Faq {
             $faq = $this->faqRepository->create([
                 'question' => $data['question'],
                 'answer' => $data['answer'],
@@ -83,10 +83,12 @@ class FaqService
                 ]
             );
 
-            $this->cacheManager->invalidateNamespace(self::PUBLIC_CACHE_NAMESPACE);
-
             return $faq;
         });
+
+        $this->cacheManager->invalidateNamespace(self::PUBLIC_CACHE_NAMESPACE);
+
+        return $faq;
     }
 
     /**
@@ -94,7 +96,7 @@ class FaqService
      */
     public function update(int $id, array $data, int $adminId): Faq
     {
-        return $this->transactionManager->run(function () use ($id, $data, $adminId): Faq {
+        $updated = $this->transactionManager->run(function () use ($id, $data, $adminId): Faq {
             $faq = $this->findById($id);
             $oldValues = [
                 'question' => $faq->question,
@@ -119,10 +121,12 @@ class FaqService
                 ]
             );
 
-            $this->cacheManager->invalidateNamespace(self::PUBLIC_CACHE_NAMESPACE);
-
             return $updated;
         });
+
+        $this->cacheManager->invalidateNamespace(self::PUBLIC_CACHE_NAMESPACE);
+
+        return $updated;
     }
 
     public function delete(int $id, int $adminId): void
@@ -145,8 +149,8 @@ class FaqService
                 $oldValues,
                 null
             );
-
-            $this->cacheManager->invalidateNamespace(self::PUBLIC_CACHE_NAMESPACE);
         });
+
+        $this->cacheManager->invalidateNamespace(self::PUBLIC_CACHE_NAMESPACE);
     }
 }

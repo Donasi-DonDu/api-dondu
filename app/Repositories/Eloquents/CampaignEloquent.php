@@ -36,16 +36,18 @@ class CampaignEloquent implements CampaignInterface
     {
         return Campaign::with([
             'category',
-            'user' => fn ($query) => $query->withCount('campaigns'),
+            'user' => fn ($query) => $query
+                ->select(['users.id', 'users.name', 'users.phone', 'users.role', 'users.fundraiser_status'])
+                ->withCount('campaigns'),
             'itemRequirements' => fn ($query) => $query->with('itemCategory')->orderBy('id'),
             'locations' => fn ($query) => $query->orderBy('id'),
             'comments' => fn ($query) => $query
                 ->whereNull('parent_id')
                 ->with([
-                    'user',
+                    'user:id,name,avatar',
                     'campaign:id,user_id',
                     'replies' => fn ($replyQuery) => $replyQuery
-                        ->with(['user', 'campaign:id,user_id'])
+                        ->with(['user:id,name,avatar', 'campaign:id,user_id'])
                         ->orderBy('created_at', 'asc'),
                 ])
                 ->latest()
@@ -102,7 +104,7 @@ class CampaignEloquent implements CampaignInterface
     {
         $perPage = max(1, min($perPage, self::MAX_PER_PAGE));
 
-        $query = Campaign::with(['category', 'user'])
+        $query = Campaign::with(['category', 'user:id,name,role,fundraiser_status'])
             ->when($filters['category_id'] ?? null, fn ($q, $v) => $q->where('category_id', $v))
             ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
             ->when($filters['search'] ?? null, fn ($q, $v) => $q->where(function ($sub) use ($v): void {
@@ -124,7 +126,7 @@ class CampaignEloquent implements CampaignInterface
         $userId = isset($filters['user_id']) ? (int) $filters['user_id'] : null;
         $sort = $filters['sort'] ?? 'latest';
 
-        $query = Campaign::with(['category', 'user'])
+        $query = Campaign::with(['category', 'user:id,name,role,fundraiser_status'])
             ->when($userId !== null, fn ($q) => $q->withExists([
                 'bookmarks as is_bookmarked' => fn ($bookmarkQuery) => $bookmarkQuery->where('user_id', $userId),
             ]))

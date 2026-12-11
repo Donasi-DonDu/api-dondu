@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Contracts\CacheManagerInterface;
 use App\Models\CampaignComment;
 use App\Models\User;
 use App\Repositories\Contracts\CampaignCommentInterface;
@@ -16,6 +17,7 @@ class CampaignCommentService
     public function __construct(
         private readonly CampaignCommentInterface $commentRepo,
         private readonly CampaignInterface $campaignRepo,
+        private readonly CacheManagerInterface $cacheManager,
     ) {}
 
     public function getPublicByCampaignId(int $campaignId, int $perPage = 10): LengthAwarePaginator
@@ -66,6 +68,11 @@ class CampaignCommentService
             'content' => $data['content'],
         ]);
 
+        $this->cacheManager->forgetVersioned(
+            CampaignService::PUBLIC_CACHE_NAMESPACE,
+            CampaignService::detailCacheKeySuffix($campaign->id)
+        );
+
         return ['comment' => $comment];
     }
 
@@ -81,6 +88,12 @@ class CampaignCommentService
             throw new AccessDeniedHttpException(trans('comment.unauthorized'));
         }
 
+        $campaignId = (int) $comment->campaign_id;
         $this->commentRepo->delete($comment);
+
+        $this->cacheManager->forgetVersioned(
+            CampaignService::PUBLIC_CACHE_NAMESPACE,
+            CampaignService::detailCacheKeySuffix($campaignId)
+        );
     }
 }
