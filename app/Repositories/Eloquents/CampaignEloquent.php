@@ -27,7 +27,7 @@ class CampaignEloquent implements CampaignInterface
         return Campaign::with([
             'category',
             'user',
-            'itemRequirements' => fn ($query) => $query->orderBy('id'),
+            'itemRequirements' => fn ($query) => $query->with('itemCategory')->orderBy('id'),
             'locations' => fn ($query) => $query->orderBy('locations.id'),
         ])->find($id);
     }
@@ -39,7 +39,7 @@ class CampaignEloquent implements CampaignInterface
             'user' => fn ($query) => $query
                 ->select(['users.id', 'users.name', 'users.phone', 'users.role', 'users.fundraiser_status'])
                 ->withCount('campaigns'),
-            'itemRequirements' => fn ($query) => $query->orderBy('id'),
+            'itemRequirements' => fn ($query) => $query->with('itemCategory')->orderBy('id'),
             'locations' => fn ($query) => $query->orderBy('id'),
             'comments' => fn ($query) => $query
                 ->whereNull('parent_id')
@@ -203,7 +203,7 @@ class CampaignEloquent implements CampaignInterface
         return $campaign->load([
             'category',
             'user',
-            'itemRequirements' => fn ($query) => $query->orderBy('id'),
+            'itemRequirements' => fn ($query) => $query->with('itemCategory')->orderBy('id'),
             'locations' => fn ($query) => $query->orderBy('locations.id'),
         ]);
     }

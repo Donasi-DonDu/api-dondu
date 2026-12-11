@@ -20,8 +20,24 @@ class MasterDataEloquent implements MasterDataInterface
     public function getItemCategories(): Collection
     {
         return ItemCategory::query()
-            ->orderBy('name')
-            ->get(['id', 'name', 'type', 'unit', 'icon']);
+            ->orderBy('id')
+            ->get([
+                'id',
+                'name',
+                'slug',
+                'description',
+                'examples',
+                'type',
+                'unit',
+                'default_unit',
+                'min_quantity',
+                'guidelines',
+                'allowed_conditions',
+                'requires_expiry',
+                'min_expiry_days',
+                'requires_medicine_type',
+                'icon',
+            ]);
     }
 
     public function getActiveMasterLocations(): Collection

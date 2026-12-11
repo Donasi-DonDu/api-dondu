@@ -80,6 +80,7 @@ class ItemDonationEloquent implements ItemDonationInterface
     public function findRequirementForUpdate(int $requirementId): ?CampaignItemRequirement
     {
         return CampaignItemRequirement::query()
+            ->with('itemCategory')
             ->where('id', $requirementId)
             ->lockForUpdate()
             ->first();

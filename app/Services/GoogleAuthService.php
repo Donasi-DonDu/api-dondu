@@ -26,6 +26,7 @@ class GoogleAuthService
         private readonly SocialiteFactory $socialite,
         private readonly UserInterface $userRepo,
         private readonly TransactionManagerInterface $transactionManager,
+        private readonly AuthService $authService,
     ) {}
 
     public function redirect(): RedirectResponse
@@ -40,21 +41,22 @@ class GoogleAuthService
     }
 
     /**
-     * @return array{user: User, token: string}
+     * @return array{
+     *     user: User,
+     *     token: string,
+     *     token_type: string,
+     *     expires_at: string,
+     *     refresh_token: string,
+     *     refresh_expires_at: string,
+     * }
      */
     public function authenticate(?string $state): array
     {
         $user = $this->authenticateUser($state);
 
-        $token = $this->userRepo->createToken(
-            $user,
-            'auth_token',
-            now()->addDays(self::TOKEN_TTL_DAYS)
-        );
-
         return [
             'user' => $user,
-            'token' => $token,
+            ...$this->authService->issueTokenPair($user),
         ];
     }
 
@@ -78,7 +80,14 @@ class GoogleAuthService
     }
 
     /**
-     * @return array{user: User, token: string}
+     * @return array{
+     *     user: User,
+     *     token: string,
+     *     token_type: string,
+     *     expires_at: string,
+     *     refresh_token: string,
+     *     refresh_expires_at: string,
+     * }
      *
      * @throws ValidationException
      */
@@ -106,11 +115,7 @@ class GoogleAuthService
 
         return [
             'user' => $user,
-            'token' => $this->userRepo->createToken(
-                $user,
-                'auth_token',
-                now()->addDays(self::TOKEN_TTL_DAYS)
-            ),
+            ...$this->authService->issueTokenPair($user),
         ];
     }
 

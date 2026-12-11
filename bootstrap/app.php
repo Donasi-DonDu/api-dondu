@@ -1,6 +1,7 @@
 <?php
 
 use App\Helpers\ResponseHelper;
+use App\Http\Middleware\EnsureAccessToken;
 use App\Http\Middleware\EnsureAccountActive;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureApprovedFundraiser;
@@ -32,6 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo(fn (): ?string => null);
 
         $middleware->alias([
+            'access.token' => EnsureAccessToken::class,
             'admin' => EnsureAdmin::class,
             'fundraiser' => EnsureApprovedFundraiser::class,
             'account.active' => EnsureAccountActive::class,

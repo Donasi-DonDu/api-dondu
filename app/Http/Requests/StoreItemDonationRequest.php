@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Contracts\FileStorageInterface;
 use App\Enums\ItemCondition;
+use App\Enums\MedicineType;
 use App\Helpers\UploadType;
 use App\Rules\OwnedUploadPath;
 use Illuminate\Foundation\Http\FormRequest;
@@ -26,8 +27,9 @@ class StoreItemDonationRequest extends FormRequest
             'quantity' => ['required', 'integer', 'min:1'],
             'condition' => ['required', 'string', Rule::enum(ItemCondition::class)],
             'image_path' => ['nullable', 'string', 'max:255', new OwnedUploadPath(UploadType::ItemImage, app(FileStorageInterface::class))],
-            'metadata' => ['nullable', 'array'],
-            'metadata.product_name' => ['nullable', 'string', 'max:200'],
+            'metadata' => ['required', 'array'],
+            'metadata.product_name' => ['required', 'string', 'max:150'],
+            'metadata.medicine_type' => ['nullable', 'string', Rule::enum(MedicineType::class)],
             'metadata.brand' => ['nullable', 'string', 'max:100'],
             'metadata.size_volume' => ['nullable', 'string', 'max:100'],
             'metadata.storage_condition' => ['nullable', 'string', 'max:100'],
@@ -56,6 +58,10 @@ class StoreItemDonationRequest extends FormRequest
             'condition.enum' => trans('item_donation.condition_invalid'),
             'expired_at.date' => trans('item_donation.expired_at_invalid'),
             'expired_at.after' => trans('item_donation.expired_at_after'),
+            'metadata.required' => trans('item_donation.product_name_required'),
+            'metadata.product_name.required' => trans('item_donation.product_name_required'),
+            'metadata.product_name.max' => trans('item_donation.product_name_max'),
+            'metadata.medicine_type.enum' => trans('item_donation.medicine_type_required'),
             'notes.max' => trans('item_donation.notes_max'),
             'location_id.required' => trans('item_donation.location_required'),
             'location_id.exists' => trans('item_donation.location_exists'),

@@ -2,7 +2,9 @@
 
 Base URL: `/api`
 
-Gunakan `Authorization: Bearer {token}` pada endpoint bertanda **Auth**. Endpoint **Admin** juga membutuhkan role `admin`. Seluruh response mengikuti envelope `{ "meta", "data", "success" }` (jika ada paginasi, `meta.pagination` memuat `current_page`, `per_page`, `total`, `last_page`; untuk error `422`, `meta.errors` memuat detail validasi).
+Gunakan `Authorization: Bearer {token}` dengan **access token** pada endpoint bertanda **Auth**. Endpoint **Admin** juga membutuhkan role `admin`. Seluruh response mengikuti envelope `{ "meta", "data", "success" }` (jika ada paginasi, `meta.pagination` memuat `current_page`, `per_page`, `total`, `last_page`; untuk error `422`, `meta.errors` memuat detail validasi).
+
+Login dan Google exchange mengembalikan `token`, `token_type`, `expires_at`, `refresh_token`, dan `refresh_expires_at`. Access token berlaku sesuai `SANCTUM_ACCESS_TOKEN_TTL` (default `60` menit); refresh token sesuai `SANCTUM_REFRESH_TOKEN_TTL` (default `20160` menit) dan hanya digunakan pada endpoint refresh.
 
 **Payment Gateway:** Konfigurasi via `.env`:
 - `PAYMENT_GATEWAY_DRIVER=simulated` (default MVP) atau `midtrans`
@@ -19,11 +21,12 @@ Gunakan `Authorization: Bearer {token}` pada endpoint bertanda **Auth**. Endpoin
 | POST | `/register/resend-otp` | Publik |
 | POST | `/register/verify-otp` | Publik |
 | POST | `/register` | Publik; membutuhkan `registration_token` |
-| POST | `/login` | Publik |
+| POST | `/login` | Publik; mengembalikan pasangan access dan refresh token |
+| POST | `/auth/refresh` | Publik; body wajib `{ "refresh_token": "..." }`, merotasi refresh token dan mengembalikan pasangan token baru |
 | GET | `/auth/google/redirect` | Publik |
-| GET | `/auth/google/callback` | Publik/callback Google; redirect ke frontend dengan `?token=...&user=...` atau `?error=...` |
-| POST | `/auth/google/exchange` | Publik; tukar one-time `code` dari callback Google menjadi token Sanctum & data user |
-| POST | `/logout` | Auth |
+| GET | `/auth/google/callback` | Publik/callback Google; redirect ke frontend dengan one-time `?code=...` atau `?error=...` |
+| POST | `/auth/google/exchange` | Publik; tukar one-time `code` dari callback Google menjadi pasangan access dan refresh token beserta data user |
+| POST | `/logout` | Auth; body opsional `{ "refresh_token": "..." }` untuk mencabut refresh token pasangan sesi |
 | POST | `/forgot-password` | Publik |
 | POST | `/forgot-password/resend-otp` | Publik |
 | POST | `/forgot-password/verify-otp` | Publik |
@@ -347,7 +350,10 @@ Response:
         "fundraiser_status": "none",
         "is_fundraiser": false,
         "token": "1|abcdef...",
-        "token_type": "Bearer"
+        "token_type": "Bearer",
+        "expires_at": "2026-12-11T10:00:00.000000Z",
+        "refresh_token": "2|ghijkl...",
+        "refresh_expires_at": "2026-12-25T09:00:00.000000Z"
     },
     "success": true
 }
@@ -359,15 +365,14 @@ Mengarahkan user ke halaman consent Google OAuth.
 
 #### `GET /auth/google/callback`
 
-Callback dari Google. Backend menerbitkan token Sanctum dan redirect ke frontend:
-- Sukses: `{FRONTEND_CALLBACK_URL}?token={urlencoded_token}&user={urlencoded_json_user}`
-  - `user`: `{ "id": 1, "name": "Ahmad", "email": "user@example.com", "role": "user", "is_fundraiser": false, "fundraiser_status": "none", "avatar": "https://..." }`
+Callback dari Google. Backend menerbitkan one-time exchange code dan redirect ke frontend:
+- Sukses: `{FRONTEND_CALLBACK_URL}?code={one-time-google-exchange-code}`
 - Gagal: `{FRONTEND_CALLBACK_URL}?error=google_authentication_failed`
 - Akun nonaktif: `{FRONTEND_CALLBACK_URL}?error=account_inactive`
 
 #### `POST /auth/google/exchange`
 
-Menukar one-time authorization `code` dari callback Google menjadi token Sanctum dan data user.
+Menukar one-time authorization `code` dari callback Google menjadi pasangan access dan refresh token beserta data user.
 
 Request:
 ```json
@@ -376,7 +381,27 @@ Request:
 }
 ```
 
-Response `data`: sama seperti `POST /login` (`user` + `token`).
+Response `data`: sama seperti `POST /login` (data user dan pasangan token).
+
+#### `POST /auth/refresh`
+
+Merotasi refresh token yang masih valid. Endpoint ini tidak menggunakan header `Authorization`; kirim refresh token sebelumnya pada body.
+
+Request:
+```json
+{ "refresh_token": "2|ghijkl..." }
+```
+
+Response `data`:
+```json
+{
+    "token": "3|mnopqr...",
+    "token_type": "Bearer",
+    "expires_at": "2026-12-11T11:00:00.000000Z",
+    "refresh_token": "4|stuvwx...",
+    "refresh_expires_at": "2026-12-25T10:00:00.000000Z"
+}
+```
 
 ---
 
@@ -440,6 +465,12 @@ Response:
 ### Logout
 
 #### `POST /logout`
+
+Kirim access token pada header `Authorization`. Tambahkan `refresh_token` pada body bila refresh token pasangan sesi juga harus dicabut:
+
+```json
+{ "refresh_token": "4|stuvwx..." }
+```
 
 Response:
 ```json

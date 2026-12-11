@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Repositories\Contracts\UserInterface;
 use DateTimeInterface;
 use Illuminate\Support\Facades\DB;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class UserEloquent implements UserInterface
 {
@@ -96,9 +97,33 @@ class UserEloquent implements UserInterface
         return DB::table('sessions')->where('user_id', $user->getKey())->delete();
     }
 
-    public function createToken(User $user, string $name, ?DateTimeInterface $expiresAt = null): string
+    /**
+     * @param  array<int, string>  $abilities
+     */
+    public function createToken(User $user, string $name, ?DateTimeInterface $expiresAt = null, array $abilities = ['*']): string
     {
-        return $user->createToken($name, ['*'], $expiresAt)->plainTextToken;
+        return $user->createToken($name, $abilities, $expiresAt)->plainTextToken;
+    }
+
+    public function findPersonalAccessToken(string $plainTextToken): ?PersonalAccessToken
+    {
+        return PersonalAccessToken::findToken($plainTextToken);
+    }
+
+    public function deletePersonalAccessToken(PersonalAccessToken $token): bool
+    {
+        return (bool) $token->delete();
+    }
+
+    public function revokeTokenByPlainText(User $user, string $plainTextToken): bool
+    {
+        $token = PersonalAccessToken::findToken($plainTextToken);
+
+        if (! $token || $token->tokenable_type !== $user->getMorphClass() || (int) $token->tokenable_id !== (int) $user->getKey()) {
+            return false;
+        }
+
+        return (bool) $token->delete();
     }
 
     public function updateNotificationPreferences(User $user, array $preferences): User

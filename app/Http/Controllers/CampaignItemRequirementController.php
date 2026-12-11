@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Helpers\ResponseHelper;
 use App\Http\Requests\StoreCampaignItemRequirementRequest;
+use App\Http\Requests\SyncCampaignItemRequirementsRequest;
 use App\Http\Requests\UpdateCampaignItemRequirementRequest;
 use App\Http\Resources\CampaignItemRequirementResource;
 use App\Models\Campaign;
@@ -28,12 +29,42 @@ class CampaignItemRequirementController extends Controller
 
     public function store(StoreCampaignItemRequirementRequest $request, Campaign $campaign): JsonResponse
     {
-        $requirement = $this->requirementService->create($campaign, (int) $request->user()->id, $request->validated());
+        $validated = $request->validated();
+
+        if (isset($validated['item_category_ids'])) {
+            $requirements = $this->requirementService->createBulk(
+                $campaign,
+                (int) $request->user()->id,
+                $validated['item_category_ids']
+            );
+
+            return ResponseHelper::success(
+                CampaignItemRequirementResource::collection($requirements),
+                trans('campaign.item_created'),
+                201
+            );
+        }
+
+        $requirement = $this->requirementService->create($campaign, (int) $request->user()->id, $validated);
 
         return ResponseHelper::success(
             new CampaignItemRequirementResource($requirement),
             trans('campaign.item_created'),
             201
+        );
+    }
+
+    public function sync(SyncCampaignItemRequirementsRequest $request, Campaign $campaign): JsonResponse
+    {
+        $requirements = $this->requirementService->sync(
+            $campaign,
+            (int) $request->user()->id,
+            $request->validated('item_category_ids')
+        );
+
+        return ResponseHelper::success(
+            CampaignItemRequirementResource::collection($requirements),
+            trans('campaign.item_updated')
         );
     }
 

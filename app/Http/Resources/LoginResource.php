@@ -8,7 +8,16 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class LoginResource extends JsonResource
 {
-    public function __construct(User $resource, private readonly string $token)
+    /**
+     * @param  array{
+     *     token: string,
+     *     token_type?: string,
+     *     expires_at?: string,
+     *     refresh_token?: string,
+     *     refresh_expires_at?: string,
+     * }|string  $tokenData
+     */
+    public function __construct(User $resource, private readonly array|string $tokenData)
     {
         parent::__construct($resource);
     }
@@ -18,6 +27,19 @@ class LoginResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $tokens = is_string($this->tokenData)
+            ? [
+                'token' => $this->tokenData,
+                'token_type' => 'Bearer',
+            ]
+            : array_filter([
+                'token' => $this->tokenData['token'],
+                'token_type' => $this->tokenData['token_type'] ?? 'Bearer',
+                'expires_at' => $this->tokenData['expires_at'] ?? null,
+                'refresh_token' => $this->tokenData['refresh_token'] ?? null,
+                'refresh_expires_at' => $this->tokenData['refresh_expires_at'] ?? null,
+            ], static fn (mixed $value): bool => $value !== null);
+
         return [
             'id' => $this->id,
             'name' => $this->name,
@@ -25,8 +47,7 @@ class LoginResource extends JsonResource
             'role' => $this->role,
             'fundraiser_status' => $this->fundraiser_status?->value ?? $this->fundraiser_status,
             'is_fundraiser' => $this->isFundraiser(),
-            'token' => $this->token,
-            'token_type' => 'Bearer',
+            ...$tokens,
         ];
     }
 }

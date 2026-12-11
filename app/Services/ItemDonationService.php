@@ -6,7 +6,10 @@ use App\Contracts\CacheManagerInterface;
 use App\Contracts\TransactionManagerInterface;
 use App\Enums\CampaignStatus;
 use App\Enums\DonationType;
+use App\Enums\ItemCondition;
 use App\Enums\ItemDonationStatus;
+use App\Enums\MedicineType;
+use App\Models\CampaignItemRequirement;
 use App\Models\ItemDonation;
 use App\Models\ItemDonationLocation;
 use App\Models\User;
@@ -15,6 +18,7 @@ use App\Repositories\Contracts\ItemDonationInterface;
 use App\Repositories\Contracts\ItemDonationLocationInterface;
 use App\Repositories\Contracts\MoneyDonationInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -57,12 +61,6 @@ class ItemDonationService
                 ]);
             }
 
-            if (! in_array($data['condition'], $requirement->accepted_conditions ?? [], true)) {
-                throw ValidationException::withMessages([
-                    'condition' => [trans('item_donation.condition_not_accepted')],
-                ]);
-            }
-
             $locationId = (int) $data['location_id'];
             if (! $this->itemDonationRepo->campaignHasLocation($campaign->id, $locationId)) {
                 throw ValidationException::withMessages([
@@ -71,14 +69,7 @@ class ItemDonationService
             }
 
             $quantity = (int) $data['quantity'];
-            $pendingQuantity = $this->itemDonationRepo->sumPendingQuantityForRequirement($requirement->id);
-            $remainingQuantity = $requirement->target_quantity - $requirement->collected_quantity - $pendingQuantity;
-
-            if ($quantity > $remainingQuantity) {
-                throw ValidationException::withMessages([
-                    'quantity' => [trans('item_donation.quantity_exceeds_remaining', ['remaining' => max(0, $remainingQuantity)])],
-                ]);
-            }
+            $this->validateCategoryAndRequirementRules($requirement, $data, $quantity);
 
             $itemDonation = $this->itemDonationRepo->create([
                 'user_id' => $userId,
@@ -215,9 +206,9 @@ class ItemDonationService
             'id' => $requirement->id,
             'item_name' => $requirement->item_name,
             'unit' => $requirement->unit,
-            'target_quantity' => (int) $requirement->target_quantity,
+            'target_quantity' => $requirement->target_quantity !== null ? (int) $requirement->target_quantity : null,
             'collected_quantity' => (int) $requirement->collected_quantity,
-            'progress_percentage' => $requirement->target_quantity > 0
+            'progress_percentage' => $requirement->target_quantity !== null && $requirement->target_quantity > 0
                 ? min(100, round(($requirement->collected_quantity / $requirement->target_quantity) * 100, 2))
                 : 0,
         ])->values()->all();
@@ -348,6 +339,74 @@ class ItemDonationService
         $this->cacheManager->invalidateNamespace(CampaignService::PUBLIC_CACHE_NAMESPACE);
 
         return $result;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function validateCategoryAndRequirementRules(CampaignItemRequirement $requirement, array $data, int $quantity): void
+    {
+        $category = $requirement->itemCategory;
+        $allowedConditions = $category && is_array($category->allowed_conditions) && $category->allowed_conditions !== []
+            ? $category->allowed_conditions
+            : ($requirement->accepted_conditions ?? []);
+
+        if (! in_array($data['condition'], $allowedConditions, true) || ! in_array($data['condition'], $requirement->accepted_conditions ?? $allowedConditions, true)) {
+            throw ValidationException::withMessages([
+                'condition' => [trans('item_donation.condition_not_accepted')],
+            ]);
+        }
+
+        if ($category && $category->requires_medicine_type && ! in_array($data['condition'], [ItemCondition::New->value, ItemCondition::Sealed->value], true)) {
+            throw ValidationException::withMessages([
+                'condition' => [trans('item_donation.condition_not_accepted')],
+            ]);
+        }
+
+        $minQuantity = max(1, (int) ($category?->min_quantity ?? 1));
+        if ($quantity < $minQuantity) {
+            throw ValidationException::withMessages([
+                'quantity' => [trans('item_donation.quantity_below_category_min', ['min' => $minQuantity])],
+            ]);
+        }
+
+        if ($requirement->target_quantity !== null) {
+            $pendingQuantity = $this->itemDonationRepo->sumPendingQuantityForRequirement($requirement->id);
+            $remainingQuantity = $requirement->target_quantity - $requirement->collected_quantity - $pendingQuantity;
+
+            if ($quantity > $remainingQuantity) {
+                throw ValidationException::withMessages([
+                    'quantity' => [trans('item_donation.quantity_exceeds_remaining', ['remaining' => max(0, $remainingQuantity)])],
+                ]);
+            }
+        }
+
+        if ($category && $category->requires_expiry) {
+            if (empty($data['expired_at'])) {
+                throw ValidationException::withMessages([
+                    'expired_at' => [trans('item_donation.expired_at_required')],
+                ]);
+            }
+
+            $minExpiryDays = (int) ($category->min_expiry_days ?? 0);
+            $minExpiryDate = now()->startOfDay()->addDays($minExpiryDays);
+
+            if (Carbon::parse((string) $data['expired_at'])->startOfDay()->lt($minExpiryDate)) {
+                throw ValidationException::withMessages([
+                    'expired_at' => [trans('item_donation.expired_at_min_days', ['days' => $minExpiryDays])],
+                ]);
+            }
+        }
+
+        if ($category && $category->requires_medicine_type) {
+            $medicineType = $data['metadata']['medicine_type'] ?? null;
+
+            if (! is_string($medicineType) || MedicineType::tryFrom($medicineType) === null) {
+                throw ValidationException::withMessages([
+                    'metadata.medicine_type' => [trans('item_donation.medicine_type_required')],
+                ]);
+            }
+        }
     }
 
     private function generateUniqueDonationCode(): string

@@ -19,13 +19,15 @@ class StoreCampaignItemRequirementRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'item_category_id' => ['required', 'integer', 'exists:item_categories,id'],
-            'item_name' => ['required', 'string', 'max:200'],
-            'specification' => ['required', 'string'],
-            'accepted_conditions' => ['required', 'array', 'min:1'],
+            'item_category_id' => ['required_without:item_category_ids', 'integer', 'exists:item_categories,id'],
+            'item_category_ids' => ['required_without:item_category_id', 'array', 'min:1'],
+            'item_category_ids.*' => ['required', 'integer', 'distinct', 'exists:item_categories,id'],
+            'item_name' => ['sometimes', 'nullable', 'string', 'max:200'],
+            'specification' => ['sometimes', 'nullable', 'string'],
+            'accepted_conditions' => ['sometimes', 'nullable', 'array', 'min:1'],
             'accepted_conditions.*' => ['required', 'string', Rule::enum(ItemCondition::class), 'distinct'],
-            'unit' => ['required', 'string', 'max:50'],
-            'target_quantity' => ['required', 'integer', 'min:1'],
+            'unit' => ['sometimes', 'nullable', 'string', 'max:50'],
+            'target_quantity' => ['sometimes', 'nullable', 'integer', 'min:1'],
         ];
     }
 
@@ -35,16 +37,13 @@ class StoreCampaignItemRequirementRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'item_category_id.required' => trans('campaign.item_category_not_found'),
+            'item_category_id.required_without' => trans('campaign.item_category_not_found'),
             'item_category_id.exists' => trans('campaign.item_category_not_found'),
-            'item_name.required' => trans('campaign.item_name_required'),
+            'item_category_ids.required_without' => trans('campaign.item_category_not_found'),
+            'item_category_ids.*.exists' => trans('campaign.item_category_not_found'),
             'item_name.max' => trans('campaign.item_name_max'),
-            'specification.required' => trans('campaign.item_specification_required'),
-            'accepted_conditions.required' => trans('campaign.item_condition_required'),
             'accepted_conditions.min' => trans('campaign.item_condition_required'),
-            'unit.required' => trans('campaign.item_unit_required'),
             'unit.max' => trans('campaign.item_unit_max'),
-            'target_quantity.required' => trans('campaign.item_quantity_required'),
             'target_quantity.integer' => trans('campaign.item_quantity_integer'),
             'target_quantity.min' => trans('campaign.item_quantity_min'),
         ];

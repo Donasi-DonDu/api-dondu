@@ -3,8 +3,10 @@
 namespace Database\Factories;
 
 use App\Enums\ItemCategoryType;
+use App\Enums\ItemCondition;
 use App\Models\ItemCategory;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Str;
 
 /**
  * @extends Factory<ItemCategory>
@@ -43,8 +45,22 @@ class ItemCategoryFactory extends Factory
 
         return [
             'name' => $name,
+            'slug' => Str::slug($name),
+            'description' => 'Kebutuhan barang '.$name,
+            'examples' => strtolower($name),
             'type' => $item['type'],
             'unit' => $item['unit'],
+            'default_unit' => $item['unit'],
+            'min_quantity' => 1,
+            'guidelines' => ['Minimum: Minimal 1 '.$item['unit'].'.'],
+            'allowed_conditions' => [
+                ItemCondition::New->value,
+                ItemCondition::GoodUsed->value,
+                ItemCondition::Sealed->value,
+            ],
+            'requires_expiry' => false,
+            'min_expiry_days' => 0,
+            'requires_medicine_type' => false,
             'icon' => null,
         ];
     }

@@ -53,7 +53,7 @@ class GoogleAuthController extends Controller
             $result = $this->googleAuthService->exchangeCode($request->validated('code'));
 
             return ResponseHelper::success(
-                new LoginResource($result['user'], $result['token']),
+                new LoginResource($result['user'], $result),
                 trans('auth.success')
             );
         } catch (ValidationException $e) {
