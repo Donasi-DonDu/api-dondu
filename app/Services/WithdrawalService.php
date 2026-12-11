@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Contracts\CacheManagerInterface;
 use App\Contracts\TransactionManagerInterface;
 use App\Enums\CampaignStatus;
 use App\Enums\DonationType;
@@ -20,6 +21,7 @@ class WithdrawalService
         private readonly WithdrawalInterface $withdrawalRepo,
         private readonly AuditLogService $auditLogService,
         private readonly TransactionManagerInterface $transactionManager,
+        private readonly CacheManagerInterface $cacheManager,
     ) {}
 
     /**
@@ -115,7 +117,7 @@ class WithdrawalService
      */
     public function verify(int $id, User $admin, array $data): array
     {
-        return $this->transactionManager->run(function () use ($id, $admin, $data): array {
+        $result = $this->transactionManager->run(function () use ($id, $admin, $data): array {
             $withdrawal = $this->withdrawalRepo->findByIdForUpdate($id);
 
             if (! $withdrawal) {
@@ -155,5 +157,14 @@ class WithdrawalService
 
             return ['withdrawal' => $updated];
         });
+
+        if ($result['withdrawal']->status === WithdrawalStatus::Disbursed) {
+            $this->cacheManager->forgetVersioned(
+                CampaignService::PUBLIC_CACHE_NAMESPACE,
+                CampaignService::detailCacheKeySuffix((int) $result['withdrawal']->campaign_id)
+            );
+        }
+
+        return $result;
     }
 }

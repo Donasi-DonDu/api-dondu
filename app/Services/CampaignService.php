@@ -22,6 +22,11 @@ class CampaignService
 
     private const PUBLIC_CACHE_TTL_SECONDS = 300;
 
+    public static function detailCacheKeySuffix(int $campaignId): string
+    {
+        return "detail:{$campaignId}";
+    }
+
     public function __construct(
         private readonly CampaignInterface $campaignRepo,
         private readonly CampaignItemRequirementInterface $requirementRepo,
@@ -64,6 +69,10 @@ class CampaignService
     {
         if (! empty($filters['user_id'])) {
             return $this->campaignRepo->getPublic($filters, $perPage);
+        }
+
+        if (isset($filters['search']) && is_string($filters['search'])) {
+            $filters['search'] = trim($filters['search']);
         }
 
         $cacheFilters = $filters;
@@ -123,7 +132,7 @@ class CampaignService
         } else {
             $campaign = $this->cacheManager->rememberVersioned(
                 self::PUBLIC_CACHE_NAMESPACE,
-                "detail:{$id}",
+                self::detailCacheKeySuffix($id),
                 self::PUBLIC_CACHE_TTL_SECONDS,
                 fn (): ?Campaign => $this->campaignRepo->findPublicById($id, null)
             );
@@ -172,7 +181,7 @@ class CampaignService
      */
     public function submit(int $id, int $userId): array
     {
-        return $this->transactionManager->run(function () use ($id, $userId): array {
+        $result = $this->transactionManager->run(function () use ($id, $userId): array {
             $campaign = $this->findOwnedCampaign($id, $userId);
 
             if (! $this->isEditable($campaign)) {
@@ -201,10 +210,12 @@ class CampaignService
                 'reviewed_at' => null,
             ]);
 
-            $this->cacheManager->forget(AdminDashboardService::CACHE_KEY);
-
             return ['campaign' => $submitted];
         });
+
+        $this->cacheManager->forget(AdminDashboardService::CACHE_KEY);
+
+        return $result;
     }
 
     /**
@@ -218,7 +229,7 @@ class CampaignService
             ]);
         }
 
-        return $this->transactionManager->run(function () use ($id, $status, $adminNotes, $adminId): array {
+        $result = $this->transactionManager->run(function () use ($id, $status, $adminNotes, $adminId): array {
             $campaign = $this->findById($id)['campaign'];
 
             if ($campaign->status !== CampaignStatus::PENDING_VERIFICATION) {
@@ -246,11 +257,13 @@ class CampaignService
                 $adminNotes
             );
 
-            $this->cacheManager->invalidateNamespace(self::PUBLIC_CACHE_NAMESPACE);
-            $this->cacheManager->forget(AdminDashboardService::CACHE_KEY);
-
             return ['campaign' => $reviewed];
         });
+
+        $this->cacheManager->invalidateNamespace(self::PUBLIC_CACHE_NAMESPACE);
+        $this->cacheManager->forget(AdminDashboardService::CACHE_KEY);
+
+        return $result;
     }
 
     /**

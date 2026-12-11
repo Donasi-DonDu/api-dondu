@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Contracts\CacheManagerInterface;
 use App\Enums\CampaignStatus;
 use App\Enums\UsageReportType;
 use App\Enums\WithdrawalStatus;
@@ -20,6 +21,7 @@ class UsageReportService
         private readonly UsageReportInterface $usageReportRepo,
         private readonly CampaignInterface $campaignRepo,
         private readonly WithdrawalInterface $withdrawalRepo,
+        private readonly CacheManagerInterface $cacheManager,
     ) {}
 
     public function getByCampaignId(int $campaignId, int $fundraiserId, int $perPage = 15): LengthAwarePaginator
@@ -88,6 +90,11 @@ class UsageReportService
             'receipt_image_url' => $data['receipt_image_url'] ?? null,
             'reported_at' => now(),
         ]);
+
+        $this->cacheManager->forgetVersioned(
+            CampaignService::PUBLIC_CACHE_NAMESPACE,
+            CampaignService::detailCacheKeySuffix($campaign->id)
+        );
 
         return ['usage_report' => $report];
     }
