@@ -24,7 +24,7 @@ Dokumen ini merangkum ERD konseptual dan struktur entitas implementasi aplikasi 
 |---|---|
 | `campaigns` | `id`, `user_id`, `category_id`, `title`, `description`, `poster_url`, `purpose`, `beneficiaries`, `fund_usage_plan`, `donation_type`, `target_amount`, `collected_amount`, `donor_count`, `start_date`, `end_date`, `status`, `admin_notes`, `reviewed_at` |
 | `campaign_categories` | `id`, `name`, `slug`, `icon` |
-| `campaign_item_requirements` | `id`, `campaign_id`, `item_category_id`, `item_name`, `specification`, `accepted_conditions`, `unit`, `target_quantity`, `collected_quantity` |
+| `campaign_item_requirements` | `id`, `campaign_id`, `item_category_id`, `item_name`, `specification`, `accepted_conditions`, `unit`, `target_quantity` (nullable), `collected_quantity` |
 | `campaign_locations` | `id`, `campaign_id`, `location_id` |
 | `bookmarks` | `id`, `user_id`, `campaign_id`, `deleted_at`, `created_at`, `updated_at` |
 | `campaign_comments` | `id`, `campaign_id`, `user_id`, `parent_id` (nullable), `content`, `deleted_at`, `created_at`, `updated_at` |
@@ -35,12 +35,12 @@ Satu user dapat membuat banyak campaign. Setiap campaign berada pada satu katego
 
 | Entitas (Tabel) | Kolom Utama |
 |---|---|
-| `item_categories` | `id`, `name`, `type`, `unit`, `icon` |
+| `item_categories` | `id`, `name`, `slug`, `description`, `examples`, `type`, `unit`, `default_unit`, `min_quantity`, `guidelines` (JSON), `allowed_conditions` (JSON), `requires_expiry`, `min_expiry_days`, `requires_medicine_type`, `icon` |
 | `item_donations` | `id`, `user_id`, `campaign_id`, `item_category_id`, `requirement_id`, `donation_code`, `item_name`, `total_quantity`, `unit`, `specifications`, `condition`, `rejected_condition`, `expired_at`, `description`, `metadata`, `status` |
 | `item_images` | `id`, `item_donation_id`, `image_url`, `is_primary` |
 | `item_claims` | `id`, `item_donation_id`, `location_id`, `user_id`, `quantity_claimed`, `claim_date`, `status`, `notes` |
 
-`item_donations` dikategorikan oleh `item_categories`, dapat merujuk kebutuhan spesifik pada `campaign_item_requirements` (`requirement_id`), memiliki kode unik `donation_code` serta `metadata` (JSON), memiliki banyak `item_images`, dan dapat dialokasikan ke banyak lokasi penyerahan. User dapat mengajukan klaim atas donasi barang melalui `item_claims`.
+`item_donations` dikategorikan oleh `item_categories`, dapat merujuk kebutuhan spesifik pada `campaign_item_requirements` (`requirement_id`), memiliki kode unik `donation_code` serta `metadata` (JSON; termasuk nama produk dan tipe obat saat diwajibkan kategori), memiliki banyak `item_images`, dan dapat dialokasikan ke banyak lokasi penyerahan. Aturan kategori menentukan kondisi barang, jumlah minimum, serta kebutuhan kedaluwarsa atau tipe obat. User dapat mengajukan klaim atas donasi barang melalui `item_claims`.
 
 ### Lokasi dan alokasi
 

@@ -38,7 +38,7 @@ Login dan Google exchange mengembalikan `token`, `token_type`, `expires_at`, `re
 
 | Method | Endpoint | Keterangan |
 |---|---|---|
-| GET | `/master-data` | Data master (kategori campaign, kategori barang, dan lokasi posko aktif) |
+| GET | `/master-data` | Data master kategori campaign, kategori barang beserta aturan donasi, tipe obat, dan lokasi posko aktif |
 | GET | `/faqs` | Daftar FAQ publik |
 | GET | `/campaigns` | Daftar campaign aktif; query: `category_id`, `status`, `donation_type`, `search`, `per_page` |
 | GET | `/campaigns/{id}` | Detail campaign publik (menggunakan `id`, tanpa `slug`; menyertakan `comments_count`, maks. 10 `comments` terbaru beserta `replies`, `recent_donations`, `disbursements`, dan `usage_reports`) |
@@ -115,6 +115,7 @@ Hanya untuk campaign milik user berstatus `draft`/`revision_needed` dengan `dona
 |---|---|
 | GET | `/my-campaigns/{campaign}/item-requirements` |
 | POST | `/my-campaigns/{campaign}/item-requirements` |
+| PUT | `/my-campaigns/{campaign}/item-requirements/sync` |
 | GET | `/my-campaigns/{campaign}/item-requirements/{requirement}` |
 | PUT | `/my-campaigns/{campaign}/item-requirements/{requirement}` |
 | DELETE | `/my-campaigns/{campaign}/item-requirements/{requirement}` |
@@ -622,7 +623,29 @@ Response:
             { "id": 1, "name": "Bencana Alam", "slug": "bencana-alam", "icon": "🌊" }
         ],
         "item_categories": [
-            { "id": 1, "name": "Beras", "type": "food", "unit": "kg", "icon": "🍚" }
+            {
+                "id": 1,
+                "name": "Beras",
+                "slug": "beras",
+                "description": "Beras layak konsumsi dalam kemasan utuh",
+                "examples": "Beras medium atau premium",
+                "type": "food",
+                "unit": "kg",
+                "default_unit": "kg",
+                "min_quantity": 1,
+                "guidelines": ["Kemasan bersih dan utuh"],
+                "allowed_conditions": ["new", "sealed"],
+                "requires_expiry": true,
+                "min_expiry_days": 30,
+                "requires_medicine_type": false,
+                "icon": "🍚"
+            }
+        ],
+        "medicine_types": [
+            { "value": "otc", "label": "Obat Bebas" },
+            { "value": "limited_otc", "label": "Obat Bebas Terbatas" },
+            { "value": "vitamin_supplement", "label": "Vitamin & Suplemen" },
+            { "value": "first_aid", "label": "P3K & Perlengkapan Medis Ringan" }
         ],
         "locations": [
             {
@@ -1174,10 +1197,22 @@ Response:
             "specification": "Kualitas medium",
             "accepted_conditions": ["new", "sealed"],
             "unit": "kg",
-            "target_quantity": 100,
+            "target_quantity": null,
             "collected_quantity": 25,
             "progress_percentage": 25.0,
-            "item_category": { "id": 1, "name": "Beras", "type": "food", "unit": "kg", "icon": "🍚" },
+            "item_category": {
+                "id": 1,
+                "name": "Beras",
+                "slug": "beras",
+                "type": "food",
+                "default_unit": "kg",
+                "min_quantity": 1,
+                "allowed_conditions": ["new", "sealed"],
+                "requires_expiry": true,
+                "min_expiry_days": 30,
+                "requires_medicine_type": false,
+                "icon": "🍚"
+            },
             "created_at": "2026-12-01T10:00:00Z",
             "updated_at": "2026-12-01T10:00:00Z"
         }
@@ -1188,7 +1223,9 @@ Response:
 
 #### `POST /my-campaigns/1/item-requirements`
 
-Request:
+Pilih kategori dari `GET /master-data`. Untuk satu kategori, seluruh field selain `item_category_id` opsional dan akan memakai default kategori; gunakan `item_category_ids` untuk membuat beberapa requirement dengan default tersebut sekaligus.
+
+Request satu kategori dengan override:
 ```json
 {
     "item_category_id": 1,
@@ -1200,7 +1237,22 @@ Request:
 }
 ```
 
-Response: detail requirement yang dibuat.
+Request banyak kategori:
+```json
+{ "item_category_ids": [1, 2, 3] }
+```
+
+Response: detail requirement untuk satu kategori, atau array requirement untuk `item_category_ids`.
+
+#### `PUT /my-campaigns/1/item-requirements/sync`
+
+Menyelaraskan seluruh kategori requirement campaign dengan daftar yang dikirim. Requirement yang tidak tercantum dihapus hanya bila belum memiliki barang diterima (`collected_quantity = 0`).
+
+```json
+{ "item_category_ids": [1, 3] }
+```
+
+Response: array requirement setelah sinkronisasi.
 
 #### `GET /my-campaigns/1/item-requirements/1` — detail single requirement.
 
@@ -1451,13 +1503,19 @@ Request:
     "quantity": 10,
     "condition": "new",
     "image_path": "item_images/1/donation.jpg",
-    "metadata": { "merk": "Beras Premium" },
+    "metadata": {
+        "product_name": "Beras Premium 5 kg",
+        "brand": "Beras Nusantara",
+        "size_volume": "5 kg"
+    },
     "expired_at": "2026-12-10T23:59:59Z",
     "notes": "Kirim ke gudang utama",
     "location_id": 1,
     "dropoff_schedule": "2026-12-05 10:00"
 }
 ```
+
+`metadata.product_name` wajib (maksimum 150 karakter). Ikuti metadata kategori dari `GET /master-data`: `quantity` minimal memenuhi `min_quantity`, `condition` harus diperbolehkan kategori dan requirement, serta `expired_at` wajib dan memenuhi `min_expiry_days` bila `requires_expiry` bernilai `true`. Kategori dengan `requires_medicine_type: true` juga mewajibkan `metadata.medicine_type` (`otc`, `limited_otc`, `vitamin_supplement`, atau `first_aid`) dan hanya menerima kondisi `new` atau `sealed`.
 
 Response:
 ```json

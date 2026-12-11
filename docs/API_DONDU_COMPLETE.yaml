@@ -3611,6 +3611,50 @@ collection:
                             send: true
                             store: true
                           rebuildPath: true
+                      - url: "{{ _['url-local'] }}/api/my-campaigns/{{ _.campaign_id }}/item-requirements/sync"
+                        name: sync categories
+                        meta:
+                          id: req_1bead5b6efcf4e458d68b8b0d4dd0d60
+                          created: 1795683142405
+                          modified: 1795683142405
+                          isPrivate: false
+                          description: Synchronizes the campaign item requirements from master item category IDs.
+                          sortKey: -1795699991550
+                        method: PUT
+                        body:
+                          mimeType: application/json
+                          text: |-
+                            {
+                              "item_category_ids": [1]
+                            }
+                        headers:
+                          - name: Content-Type
+                            value: application/json
+                        authentication:
+                          type: bearer
+                          disabled: false
+                          token: "{{ _.token_user }}"
+                          prefix: ""
+                        scripts:
+                          afterResponse: |
+                            const response = insomnia.response.json();
+
+                            insomnia.test('HTTP status code is 200', () => {
+                              insomnia.expect(insomnia.response.code).to.equal(200);
+                            });
+
+                            insomnia.test('Validates synchronized requirements', () => {
+                              insomnia.expect(response).to.have.property('success', true);
+                              insomnia.expect(response.data).to.be.an('array');
+                            });
+                        settings:
+                          renderRequestBody: true
+                          encodeUrl: true
+                          followRedirects: global
+                          cookies:
+                            send: true
+                            store: true
+                          rebuildPath: true
                       - url: "{{ _['url-local'] }}/api/my-campaigns/{{ _.campaign_id }}/item-requirements/{{ _.requirement_id }}"
                         name: by id
                         meta:
@@ -4104,6 +4148,7 @@ collection:
                                   "condition": "sealed",
                                   "image_path": null,
                                   "metadata": {
+                                    "product_name": "Beras Rojolele 5 kg",
                                     "brand": "Rojolele",
                                     "weight_per_unit": "5 kg"
                                   },
@@ -4863,6 +4908,10 @@ collection:
                       insomnia.expect(response).to.have.property('data');
                       insomnia.expect(response).to.have.property('success', true);
                     });
+
+                    if (response.data && response.data.id) {
+                      insomnia.environment.set('fundraiser_application_id', String(response.data.id));
+                    }
                 settings:
                   renderRequestBody: true
                   encodeUrl: true
@@ -6326,8 +6375,9 @@ collection:
                 });
 
                 insomnia.test('Validates response data payload structure', () => {
-                  insomnia.expect(response.data).to.include.keys('campaign_categories', 'item_categories', 'locations', 'cities');
+                  insomnia.expect(response.data).to.include.keys('campaign_categories', 'item_categories', 'medicine_types', 'locations', 'cities');
                   insomnia.expect(response.data.campaign_categories).to.be.an('array');
+                  insomnia.expect(response.data.medicine_types).to.be.an('array');
                 });
             settings:
               renderRequestBody: true

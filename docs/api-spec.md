@@ -66,6 +66,7 @@ Response sukses maupun error mengikuti envelope `meta`, `data`, dan `success`.
 | Item claim | `pending_approval`, `approved`, `picked_up`, `rejected` |
 | Withdrawal | `pending`, `disbursed`, `rejected` |
 | Usage report type | `money`, `item` |
+| Medicine type | `otc`, `limited_otc`, `vitamin_supplement`, `first_aid` |
 
 ## Modul API
 
@@ -77,7 +78,7 @@ Response sukses maupun error mengikuti envelope `meta`, `data`, dan `success`.
 - `GET /auth/google/redirect`, `GET /auth/google/callback`, `POST /auth/google/exchange` autentikasi Google OAuth (callback redirect `?code={one-time-google-exchange-code}` atau `?error=google_authentication_failed|account_inactive`, lalu frontend menukar code sekali pakai via `POST /auth/google/exchange`).
 - `POST /forgot-password`, `POST /forgot-password/resend-otp`, `POST /forgot-password/verify-otp`, `POST /reset-password` alur reset kata sandi.
 - `POST /logout` mencabut access token aktif; kirim `{ "refresh_token": "..." }` secara opsional untuk mencabut refresh token pasangan sesi.
-- `GET /master-data` mengambil data master (kategori campaign, kategori barang, dan lokasi posko aktif). *(Endpoint `GET /landing` telah dihapus).*
+- `GET /master-data` mengambil kategori campaign, kategori barang dengan aturan donasi (`min_quantity`, `allowed_conditions`, kebutuhan kedaluwarsa/tipe obat), daftar `medicine_types`, dan lokasi posko aktif. *(Endpoint `GET /landing` telah dihapus).*
 - `GET /faqs` menampilkan daftar FAQ publik.
 - `GET /campaigns` menampilkan campaign `active` dengan pencarian, kategori, dan jenis donasi (`campaigns` menyimpan `donor_count`, tanpa `slug`).
 - `GET /campaigns/{id}` menampilkan detail campaign, fundraiser, kebutuhan item (`campaign_item_requirements`), lokasi drop-off (`campaign_locations`), transparansi (`disbursements`, `usage_reports`), `recent_donations`, `comments_count`, dan 10 komentar terbaru (`campaign_comments`).
@@ -111,7 +112,7 @@ Callback yang valid mencatat `payment_logs`, mengubah `payment_status` menjadi `
 
 ### Donasi barang
 
-- `POST /item-donations` mencatat donasi barang berdasarkan `requirement_id`, `quantity`, `condition` (`new`, `good_used`, `sealed`), `image_path`, `metadata`, `expired_at`, `notes`, `location_id`, dan `dropoff_schedule`, serta menghasilkan `donation_code` (`DND-YY-XXXXXX`).
+- `POST /item-donations` mencatat donasi barang berdasarkan `requirement_id`, `quantity`, `condition` (`new`, `good_used`, `sealed`), `image_path`, `metadata` (wajib memuat `product_name`), `expired_at`, `notes`, `location_id`, dan `dropoff_schedule`, serta menghasilkan `donation_code` (`DND-YY-XXXXXX`). Aturan kategori menentukan kondisi yang diterima, jumlah minimum, kebutuhan tanggal kedaluwarsa, dan—untuk kategori medis—`metadata.medicine_type` serta kondisi `new`/`sealed`.
 - `GET /item-donations/history` mengambil riwayat donasi barang user, `GET /item-donations/{id}` melihat detail donasi, dan `PATCH /item-donations/{id}/cancel` membatalkan donasi saat masih `scheduled`/`waiting_delivery`.
 
 ### Fundraiser
@@ -120,7 +121,7 @@ Callback yang valid mencatat `payment_logs`, mengubah `payment_status` menjadi `
 - `POST /fundraiser-verifications` dan `GET /fundraiser-verifications/me` mengajukan automated KYC (`multipart/form-data`: `full_name`, `ktp_image`, `selfie_image`; NIK diambil otomatis dari hasil pemindaian KTP) dan melihat status/hasil pengajuan terakhir user.
 - `GET/POST /my-campaigns` membaca dan membuat campaign milik fundraiser terverifikasi (`approved`).
 - `GET/PUT/DELETE /my-campaigns/{id}`, `GET /my-campaigns/{id}/preview`, `POST /my-campaigns/{id}/submit` mengelola, mem-preview, merevisi, dan mengajukan campaign.
-- `GET/POST/PUT/DELETE /my-campaigns/{campaign}/item-requirements[/{requirement}]` mengelola kebutuhan barang (`campaign_item_requirements`), dan `/my-campaigns/{campaign}/locations[/{location}]` mengelola lokasi penyerahan (posko master atau kustom via pivot `campaign_locations`). Rute alokasi lama fundraiser telah dihapus.
+- `GET/POST/PUT/DELETE /my-campaigns/{campaign}/item-requirements[/{requirement}]` mengelola kebutuhan barang (`campaign_item_requirements`). `POST` dapat membuat satu requirement dengan override atau banyak requirement dari `item_category_ids`; `PUT /my-campaigns/{campaign}/item-requirements/sync` menyelaraskan seluruh kategori requirement. Target kuantitas boleh `null` (tanpa batas). `/my-campaigns/{campaign}/locations[/{location}]` mengelola lokasi penyerahan (posko master atau kustom via pivot `campaign_locations`). Rute alokasi lama fundraiser telah dihapus.
 - `GET /fundraiser/campaigns/{id}/donations` memonitor progress kebutuhan barang dan daftar alokasi donasi masuk (filter `status`, `code`, `location_id`, `per_page`).
 - `PUT /fundraiser/item-allocations/{id}/receive` mengonfirmasi penerimaan barang (mencatat `received_at`, `received_by`, menambah `collected_quantity` dan `donor_count`), dan `PUT /fundraiser/item-allocations/{id}/status` memperbarui tahap berurutan `received` → `in_distribution` → `distributed`.
 - `POST/GET /fundraiser/withdrawals` mengajukan dan membaca pencairan dana (validasi saldo tersedia atomik, anti pencairan ganda `pending`).
