@@ -3,6 +3,7 @@
 namespace App\Repositories\Contracts;
 
 use App\Models\CampaignItemRequirement;
+use App\Models\ItemCategory;
 use Illuminate\Database\Eloquent\Collection;
 
 interface CampaignItemRequirementInterface
@@ -13,6 +14,10 @@ interface CampaignItemRequirementInterface
     public function getByCampaignId(int $campaignId): Collection;
 
     public function countByCampaignId(int $campaignId): int;
+
+    public function findCategoryById(int $categoryId): ?ItemCategory;
+
+    public function existsByCampaignAndCategory(int $campaignId, int $categoryId): bool;
 
     /**
      * @param  array<string, mixed>  $data

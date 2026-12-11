@@ -27,7 +27,7 @@ class LoginController extends Controller
     {
         try {
             $result = $this->loginService->login($request->validated());
-            $data = new LoginResource($result['user'], $result['token']);
+            $data = new LoginResource($result['user'], $result);
 
             return ResponseHelper::success($data, trans('auth.success'));
         } catch (ValidationException $e) {

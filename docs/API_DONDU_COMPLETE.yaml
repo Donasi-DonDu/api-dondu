@@ -64,13 +64,18 @@ collection:
 
                 insomnia.test('Validates response data payload structure', () => {
                   insomnia.expect(response.data).to.be.an('object');
-                  insomnia.expect(response.data).to.include.keys('id', 'name', 'email', 'role', 'token', 'token_type');
+                  insomnia.expect(response.data).to.include.keys('id', 'name', 'email', 'role', 'token', 'token_type', 'expires_at', 'refresh_token', 'refresh_expires_at');
                   insomnia.expect(response.data.token).to.be.a('string').and.not.empty;
+                  insomnia.expect(response.data.refresh_token).to.be.a('string').and.not.empty;
                 });
 
                 if (response.data && response.data.token) {
                   const targetVar = response.data.role === 'admin' ? 'token_admin' : 'token_user';
                   insomnia.environment.set(targetVar, response.data.token);
+                }
+                if (response.data && response.data.refresh_token) {
+                  const targetVar = response.data.role === 'admin' ? 'refresh_token_admin' : 'refresh_token_user';
+                  insomnia.environment.set(targetVar, response.data.refresh_token);
                 }
                 if (response.data && response.data.id) {
                   insomnia.environment.set('user_id', String(response.data.id));
@@ -124,16 +129,69 @@ collection:
 
                 insomnia.test('Validates response data payload structure', () => {
                   insomnia.expect(response.data).to.be.an('object');
-                  insomnia.expect(response.data).to.include.keys('id', 'name', 'email', 'role', 'token', 'token_type');
+                  insomnia.expect(response.data).to.include.keys('id', 'name', 'email', 'role', 'token', 'token_type', 'expires_at', 'refresh_token', 'refresh_expires_at');
                   insomnia.expect(response.data.token).to.be.a('string').and.not.empty;
+                  insomnia.expect(response.data.refresh_token).to.be.a('string').and.not.empty;
                 });
 
                 if (response.data && response.data.token) {
                   const targetVar = response.data.role === 'admin' ? 'token_admin' : 'token_user';
                   insomnia.environment.set(targetVar, response.data.token);
                 }
+                if (response.data && response.data.refresh_token) {
+                  const targetVar = response.data.role === 'admin' ? 'refresh_token_admin' : 'refresh_token_user';
+                  insomnia.environment.set(targetVar, response.data.refresh_token);
+                }
                 if (response.data && response.data.id) {
                   insomnia.environment.set('user_id', String(response.data.id));
+                }
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _['url-local'] }}/api/auth/refresh"
+            name: refresh token
+            meta:
+              id: req_d98f9fbf4f1247e7a29235ec69d27fe1
+              created: 1795683142405
+              modified: 1795683142405
+              isPrivate: false
+              description: Rotates a valid refresh token and stores the replacement token pair.
+              sortKey: -1795699999550
+            method: POST
+            body:
+              mimeType: application/json
+              text: |-
+                {
+                  "refresh_token": "{{ _.refresh_token_user }}"
+                }
+            headers:
+              - name: Content-Type
+                value: application/json
+            scripts:
+              afterResponse: |
+                const response = insomnia.response.json();
+
+                insomnia.test('HTTP status code is 200', () => {
+                  insomnia.expect(insomnia.response.code).to.equal(200);
+                });
+
+                insomnia.test('Validates refreshed token pair', () => {
+                  insomnia.expect(response).to.have.property('success', true);
+                  insomnia.expect(response.data).to.include.keys('token', 'token_type', 'expires_at', 'refresh_token', 'refresh_expires_at');
+                  insomnia.expect(response.data.token).to.be.a('string').and.not.empty;
+                  insomnia.expect(response.data.refresh_token).to.be.a('string').and.not.empty;
+                });
+
+                if (response.data && response.data.token) {
+                  insomnia.environment.set('token_user', response.data.token);
+                }
+                if (response.data && response.data.refresh_token) {
+                  insomnia.environment.set('refresh_token_user', response.data.refresh_token);
                 }
             settings:
               renderRequestBody: true
@@ -156,7 +214,9 @@ collection:
             body:
               mimeType: application/json
               text: |-
-                {}
+                {
+                  "refresh_token": "{{ _.refresh_token_user }}"
+                }
             headers:
               - name: Content-Type
                 value: application/json
@@ -941,13 +1001,18 @@ collection:
 
                     insomnia.test('Validates response data payload structure', () => {
                       insomnia.expect(response.data).to.be.an('object');
-                      insomnia.expect(response.data).to.include.keys('id', 'name', 'email', 'role', 'fundraiser_status', 'is_fundraiser', 'token', 'token_type');
+                      insomnia.expect(response.data).to.include.keys('id', 'name', 'email', 'role', 'fundraiser_status', 'is_fundraiser', 'token', 'token_type', 'expires_at', 'refresh_token', 'refresh_expires_at');
                       insomnia.expect(response.data.token).to.be.a('string').and.not.empty;
+                      insomnia.expect(response.data.refresh_token).to.be.a('string').and.not.empty;
                     });
 
                     if (response.data && response.data.token) {
                       const targetVar = response.data.role === 'admin' ? 'token_admin' : 'token_user';
                       insomnia.environment.set(targetVar, response.data.token);
+                    }
+                    if (response.data && response.data.refresh_token) {
+                      const targetVar = response.data.role === 'admin' ? 'refresh_token_admin' : 'refresh_token_user';
+                      insomnia.environment.set(targetVar, response.data.refresh_token);
                     }
                     if (response.data && response.data.id) {
                       insomnia.environment.set('user_id', String(response.data.id));

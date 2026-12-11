@@ -21,7 +21,9 @@ class LogoutRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [];
+        return [
+            'refresh_token' => ['nullable', 'string'],
+        ];
     }
 
     /**

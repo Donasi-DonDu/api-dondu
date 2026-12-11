@@ -44,13 +44,16 @@ return [
     | Expiration Minutes
     |--------------------------------------------------------------------------
     |
-    | This value controls the number of minutes until an issued token will be
-    | considered expired. This will override any values set in the token's
-    | "expires_at" attribute, but first-party sessions are not affected.
+    | Keep global expiration null so Sanctum respects per-token "expires_at"
+    | values set when issuing access and refresh tokens.
     |
     */
 
-    'expiration' => (int) env('SANCTUM_EXPIRATION', 60),
+    'expiration' => null,
+
+    'access_token_ttl' => (int) env('SANCTUM_ACCESS_TOKEN_TTL', 60),
+
+    'refresh_token_ttl' => (int) env('SANCTUM_REFRESH_TOKEN_TTL', 20160),
 
     /*
     |--------------------------------------------------------------------------

@@ -2,17 +2,21 @@
 
 namespace App\Services;
 
+use App\Models\User;
 use App\Repositories\Contracts\UserInterface;
 
 class LogoutService
 {
     public function __construct(private readonly UserInterface $userRepo) {}
 
-    /**
-     * @param  mixed  $user
-     */
-    public function logout($user): bool
+    public function logout(User $user, ?string $refreshToken = null): bool
     {
-        return $this->userRepo->revokeCurrentToken($user);
+        $revoked = $this->userRepo->revokeCurrentToken($user);
+
+        if ($refreshToken !== null && $refreshToken !== '') {
+            $this->userRepo->revokeTokenByPlainText($user, $refreshToken);
+        }
+
+        return $revoked;
     }
 }

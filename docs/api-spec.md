@@ -9,7 +9,7 @@ Spesifikasi ringkas REST API DonDu. API melayani donasi uang (mode simulasi MVP)
 | Base URL acuan | `/api` |
 | Format | `application/json` |
 | Upload | `POST /api/uploads` (`multipart/form-data`) untuk KTP (privat, `url: null`), poster, foto barang, avatar, laporan penggunaan, dan bukti transfer |
-| Authentication | Laravel Sanctum Personal Access Token (`Bearer {token}`) |
+| Authentication | Laravel Sanctum access token (`Bearer {token}`); refresh token hanya untuk `POST /auth/refresh` |
 | Role | `user`, `admin` |
 | Stack | Laravel 12, PHP 8.3, PostgreSQL (Supabase) / MySQL |
 | Payment Gateway | **Simulated** (default MVP) atau **Midtrans Core API** (Sandbox/Production) via `PAYMENT_GATEWAY_DRIVER` |
@@ -72,10 +72,11 @@ Response sukses maupun error mengikuti envelope `meta`, `data`, dan `success`.
 ### Publik, autentikasi, dan eksplorasi
 
 - `POST /register/send-otp`, `POST /register/resend-otp`, `POST /register/verify-otp`, `POST /register` alur registrasi berbasis OTP & `registration_token`.
-- `POST /login` mengembalikan identitas user, status fundraiser, dan token Sanctum.
-- `GET /auth/google/redirect`, `GET /auth/google/callback`, `POST /auth/google/exchange` autentikasi Google OAuth (callback redirect `?token={urlencoded_token}&user={urlencoded_json_user}` atau `?error=google_authentication_failed|account_inactive`, serta penukaran one-time `code` via `POST /auth/google/exchange`).
+- `POST /login` mengembalikan identitas user dan status fundraiser. `POST /login` dan `POST /auth/google/exchange` mengembalikan `token`, `token_type`, `expires_at`, `refresh_token`, dan `refresh_expires_at`. Access token berlaku sesuai `SANCTUM_ACCESS_TOKEN_TTL` (default `60` menit), sedangkan refresh token berlaku sesuai `SANCTUM_REFRESH_TOKEN_TTL` (default `20160` menit).
+- `POST /auth/refresh` menerima `{ "refresh_token": "..." }`, memvalidasi token refresh yang masih aktif, lalu merotasi dan mengembalikan pasangan access/refresh token baru.
+- `GET /auth/google/redirect`, `GET /auth/google/callback`, `POST /auth/google/exchange` autentikasi Google OAuth (callback redirect `?code={one-time-google-exchange-code}` atau `?error=google_authentication_failed|account_inactive`, lalu frontend menukar code sekali pakai via `POST /auth/google/exchange`).
 - `POST /forgot-password`, `POST /forgot-password/resend-otp`, `POST /forgot-password/verify-otp`, `POST /reset-password` alur reset kata sandi.
-- `POST /logout` mencabut token aktif.
+- `POST /logout` mencabut access token aktif; kirim `{ "refresh_token": "..." }` secara opsional untuk mencabut refresh token pasangan sesi.
 - `GET /master-data` mengambil data master (kategori campaign, kategori barang, dan lokasi posko aktif). *(Endpoint `GET /landing` telah dihapus).*
 - `GET /faqs` menampilkan daftar FAQ publik.
 - `GET /campaigns` menampilkan campaign `active` dengan pencarian, kategori, dan jenis donasi (`campaigns` menyimpan `donor_count`, tanpa `slug`).

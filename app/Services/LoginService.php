@@ -9,11 +9,21 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 class LoginService
 {
-    public function __construct(private readonly UserInterface $userRepo) {}
+    public function __construct(
+        private readonly UserInterface $userRepo,
+        private readonly AuthService $authService,
+    ) {}
 
     /**
      * @param  array{email: string, password: string}  $credentials
-     * @return array{user: mixed, token: string}
+     * @return array{
+     *     user: mixed,
+     *     token: string,
+     *     token_type: string,
+     *     expires_at: string,
+     *     refresh_token: string,
+     *     refresh_expires_at: string,
+     * }
      *
      * @throws AuthenticationException
      * @throws AccessDeniedHttpException
@@ -32,7 +42,7 @@ class LoginService
 
         return [
             'user' => $user,
-            'token' => $user->createToken('auth_token')->plainTextToken,
+            ...$this->authService->issueTokenPair($user),
         ];
     }
 }

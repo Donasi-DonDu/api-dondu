@@ -4,6 +4,7 @@ namespace App\Repositories\Contracts;
 
 use App\Models\User;
 use DateTimeInterface;
+use Laravel\Sanctum\PersonalAccessToken;
 
 interface UserInterface
 {
@@ -31,7 +32,16 @@ interface UserInterface
 
     public function revokeAllSessions(User $user): int;
 
-    public function createToken(User $user, string $name, ?DateTimeInterface $expiresAt = null): string;
+    /**
+     * @param  array<int, string>  $abilities
+     */
+    public function createToken(User $user, string $name, ?DateTimeInterface $expiresAt = null, array $abilities = ['*']): string;
+
+    public function findPersonalAccessToken(string $plainTextToken): ?PersonalAccessToken;
+
+    public function deletePersonalAccessToken(PersonalAccessToken $token): bool;
+
+    public function revokeTokenByPlainText(User $user, string $plainTextToken): bool;
 
     public function updateNotificationPreferences(User $user, array $preferences): User;
 }

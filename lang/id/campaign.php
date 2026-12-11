@@ -57,6 +57,8 @@ return [
     'item_delete_failed' => 'Gagal menghapus kebutuhan donasi barang.',
     'item_not_found' => 'Kebutuhan donasi barang tidak ditemukan.',
     'item_category_not_found' => 'Kategori barang tidak ditemukan.',
+    'item_category_duplicate' => 'Kategori barang ini sudah dipilih pada campaign.',
+    'item_category_has_donations' => 'Kategori barang yang sudah memiliki donasi terkumpul tidak dapat dihapus.',
     'item_name_required' => 'Nama atau jenis barang wajib diisi.',
     'item_name_max' => 'Nama atau jenis barang maksimal 200 karakter.',
     'item_quantity_required' => 'Jumlah kebutuhan barang wajib diisi.',

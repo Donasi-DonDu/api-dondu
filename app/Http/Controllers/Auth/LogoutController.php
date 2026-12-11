@@ -23,7 +23,10 @@ class LogoutController extends Controller
     public function logout(LogoutRequest $request): JsonResponse
     {
         try {
-            $this->logoutService->logout($request->user());
+            $this->logoutService->logout(
+                $request->user(),
+                $request->validated('refresh_token'),
+            );
 
             return ResponseHelper::success(null, trans('auth.logout_success'));
         } catch (ValidationException $e) {
