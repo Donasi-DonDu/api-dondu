@@ -49,7 +49,7 @@ class FundraiserVerificationService implements FundraiserVerificationServiceInte
         $selfiePath = $this->fileStorage->store($data['selfie_image'], 'fundraiser/selfie/'.$user->id, 'private');
 
         try {
-            return $this->transactionManager->run(function () use ($user, $data, $kyc, $ktpPath, $selfiePath): FundraiserApplication {
+            $application = $this->transactionManager->run(function () use ($user, $data, $kyc, $ktpPath, $selfiePath): FundraiserApplication {
                 $lockedUser = $this->userRepository->findByIdForUpdate($user->id) ?? $user;
 
                 if ($this->applicationRepository->findPendingOrApprovedByUserId($lockedUser->id)) {
@@ -76,8 +76,7 @@ class FundraiserVerificationService implements FundraiserVerificationServiceInte
                     'status' => FundraiserStatus::Pending->value,
                 ]);
 
-            $this->userRepository->updateFundraiserStatus($lockedUser, FundraiserStatus::PENDING_VERIFICATION->value);
-            $this->cacheManager->forget(AdminDashboardService::CACHE_KEY);
+                $this->userRepository->updateFundraiserStatus($lockedUser, FundraiserStatus::PENDING_VERIFICATION->value);
 
                 return $application;
             });
@@ -87,6 +86,10 @@ class FundraiserVerificationService implements FundraiserVerificationServiceInte
 
             throw $e;
         }
+
+        $this->cacheManager->forget(AdminDashboardService::CACHE_KEY);
+
+        return $application;
     }
 
     /** @param array<string, mixed>|null $kyc */
@@ -125,7 +128,7 @@ class FundraiserVerificationService implements FundraiserVerificationServiceInte
             ]);
         }
 
-        return $this->transactionManager->run(function () use ($user, $data): FundraiserApplication {
+        $application = $this->transactionManager->run(function () use ($user, $data): FundraiserApplication {
             $lockedUser = $this->userRepository->findByIdForUpdate($user->id) ?? $user;
 
             if ($lockedUser->fundraiser_status === FundraiserStatus::APPROVED) {
@@ -179,10 +182,13 @@ class FundraiserVerificationService implements FundraiserVerificationServiceInte
             }
 
             $this->userRepository->updateFundraiserStatus($lockedUser, FundraiserStatus::PENDING_VERIFICATION->value);
-            $this->cacheManager->forget(AdminDashboardService::CACHE_KEY);
 
             return $application;
         });
+
+        $this->cacheManager->forget(AdminDashboardService::CACHE_KEY);
+
+        return $application;
     }
 
     public function getPending(int $perPage = 15): LengthAwarePaginator
@@ -218,7 +224,7 @@ class FundraiserVerificationService implements FundraiserVerificationServiceInte
             ]);
         }
 
-        return $this->transactionManager->run(function () use ($id, $status, $adminNotes, $adminId): FundraiserApplication {
+        $application = $this->transactionManager->run(function () use ($id, $status, $adminNotes, $adminId): FundraiserApplication {
             $application = $this->applicationRepository->findByIdForUpdate($id);
 
             if (! $application) {
@@ -259,9 +265,11 @@ class FundraiserVerificationService implements FundraiserVerificationServiceInte
                 $adminNotes
             );
 
-            $this->cacheManager->forget(AdminDashboardService::CACHE_KEY);
-
             return $application;
         });
+
+        $this->cacheManager->forget(AdminDashboardService::CACHE_KEY);
+
+        return $application;
     }
 }

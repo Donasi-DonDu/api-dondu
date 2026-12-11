@@ -12,5 +12,7 @@ interface CacheManagerInterface
 
     public function forget(string $key): void;
 
+    public function forgetVersioned(string $namespace, string $keySuffix): void;
+
     public function invalidateNamespace(string $namespace): void;
 }

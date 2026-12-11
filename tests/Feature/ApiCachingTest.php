@@ -3,6 +3,11 @@
 namespace Tests\Feature;
 
 use App\Contracts\CacheManagerInterface;
+use App\Enums\CampaignStatus;
+use App\Enums\DonationType;
+use App\Enums\FundraiserStatus;
+use App\Enums\UsageReportType;
+use App\Models\Campaign;
 use App\Models\Faq;
 use App\Models\User;
 use App\Repositories\Contracts\AdminDashboardInterface;
@@ -145,5 +150,157 @@ class ApiCachingTest extends TestCase
 
         $this->assertSame('value-3', $third);
         $this->assertSame(2, $calls);
+    }
+
+    public function test_forget_versioned_evicts_only_targeted_key_within_active_version(): void
+    {
+        $cacheManager = app(CacheManagerInterface::class);
+        $detailACalls = 0;
+        $detailBCalls = 0;
+
+        $cacheManager->rememberVersioned(
+            CampaignService::PUBLIC_CACHE_NAMESPACE,
+            CampaignService::detailCacheKeySuffix(101),
+            300,
+            function () use (&$detailACalls): string {
+                $detailACalls++;
+
+                return 'campaign-101-v1';
+            }
+        );
+
+        $cacheManager->rememberVersioned(
+            CampaignService::PUBLIC_CACHE_NAMESPACE,
+            CampaignService::detailCacheKeySuffix(202),
+            300,
+            function () use (&$detailBCalls): string {
+                $detailBCalls++;
+
+                return 'campaign-202-v1';
+            }
+        );
+
+        $cacheManager->forgetVersioned(
+            CampaignService::PUBLIC_CACHE_NAMESPACE,
+            CampaignService::detailCacheKeySuffix(101)
+        );
+
+        $refreshedA = $cacheManager->rememberVersioned(
+            CampaignService::PUBLIC_CACHE_NAMESPACE,
+            CampaignService::detailCacheKeySuffix(101),
+            300,
+            function () use (&$detailACalls): string {
+                $detailACalls++;
+
+                return 'campaign-101-refreshed';
+            }
+        );
+
+        $stillCachedB = $cacheManager->rememberVersioned(
+            CampaignService::PUBLIC_CACHE_NAMESPACE,
+            CampaignService::detailCacheKeySuffix(202),
+            300,
+            function () use (&$detailBCalls): string {
+                $detailBCalls++;
+
+                return 'campaign-202-refreshed';
+            }
+        );
+
+        $this->assertSame('campaign-101-refreshed', $refreshedA);
+        $this->assertSame('campaign-202-v1', $stillCachedB);
+        $this->assertSame(2, $detailACalls);
+        $this->assertSame(1, $detailBCalls);
+    }
+
+    public function test_public_campaign_detail_cache_is_invalidated_on_comment_and_usage_report_mutations(): void
+    {
+        $fundraiser = User::factory()->create([
+            'fundraiser_status' => FundraiserStatus::APPROVED,
+        ]);
+
+        $campaign = Campaign::factory()->create([
+            'user_id' => $fundraiser->id,
+            'status' => CampaignStatus::ACTIVE,
+            'donation_type' => DonationType::MONEY,
+            'target_amount' => 1000000,
+        ]);
+
+        // Warm guest detail cache.
+        $this->getJson("/api/campaigns/{$campaign->id}")
+            ->assertStatus(200)
+            ->assertJsonPath('data.comments_count', 0);
+
+        $donor = User::factory()->create();
+        Sanctum::actingAs($donor);
+
+        $commentResponse = $this->postJson("/api/campaigns/{$campaign->id}/comments", [
+            'content' => 'Apakah penyaluran tahap pertama sudah dimulai?',
+        ])->assertStatus(201);
+
+        $commentId = (int) $commentResponse->json('data.id');
+
+        // Guest request must immediately see the new comment.
+        $this->app['auth']->forgetGuards();
+        $this->getJson("/api/campaigns/{$campaign->id}")
+            ->assertStatus(200)
+            ->assertJsonPath('data.comments_count', 1);
+
+        // Deleting comment invalidates guest detail cache again.
+        Sanctum::actingAs($donor);
+        $this->deleteJson("/api/comments/{$commentId}")->assertStatus(200);
+
+        $this->app['auth']->forgetGuards();
+        $this->getJson("/api/campaigns/{$campaign->id}")
+            ->assertStatus(200)
+            ->assertJsonPath('data.comments_count', 0);
+
+        // Creating usage report invalidates guest detail cache.
+        Sanctum::actingAs($fundraiser);
+        $this->postJson("/api/fundraiser/campaigns/{$campaign->id}/usage-reports", [
+            'report_type' => UsageReportType::MONEY->value,
+            'title' => 'Pembelian Paket Sembako Tahap 1',
+            'description' => 'Pembelian 100 paket sembako untuk warga terdampak.',
+            'amount_used' => 250000,
+        ])->assertStatus(201);
+
+        $this->app['auth']->forgetGuards();
+        $detailAfterReport = $this->getJson("/api/campaigns/{$campaign->id}")->assertStatus(200);
+        $this->assertCount(1, $detailAfterReport->json('data.usage_reports'));
+    }
+
+    public function test_cached_public_campaign_excludes_sensitive_user_attributes(): void
+    {
+        $fundraiser = User::factory()->create([
+            'fundraiser_status' => FundraiserStatus::APPROVED,
+        ]);
+
+        $campaign = Campaign::factory()->create([
+            'user_id' => $fundraiser->id,
+            'status' => CampaignStatus::ACTIVE,
+        ]);
+
+        $result = app(CampaignService::class)->findPublicById($campaign->id, null);
+        $loadedUserAttributes = $result['campaign']->user->getAttributes();
+
+        $this->assertArrayNotHasKey('password', $loadedUserAttributes);
+        $this->assertArrayNotHasKey('remember_token', $loadedUserAttributes);
+        $this->assertArrayNotHasKey('google_id', $loadedUserAttributes);
+    }
+
+    public function test_public_faq_search_is_case_insensitive_and_consistent_with_cache_key(): void
+    {
+        Faq::factory()->create([
+            'question' => 'Bagaimana Cara Donasi Uang?',
+            'answer' => 'Pilih metode pembayaran yang tersedia.',
+            'sort_order' => 1,
+            'is_active' => true,
+        ]);
+
+        $upperResponse = $this->getJson('/api/faqs?search=DONASI')->assertStatus(200);
+        $lowerResponse = $this->getJson('/api/faqs?search=donasi')->assertStatus(200);
+
+        $this->assertCount(1, $upperResponse->json('data'));
+        $this->assertSame($upperResponse->json('data'), $lowerResponse->json('data'));
     }
 }

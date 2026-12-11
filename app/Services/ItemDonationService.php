@@ -240,7 +240,7 @@ class ItemDonationService
      */
     public function receiveAllocation(int $allocationId, User $fundraiser): array
     {
-        return $this->transactionManager->run(function () use ($allocationId, $fundraiser): array {
+        $result = $this->transactionManager->run(function () use ($allocationId, $fundraiser): array {
             $allocation = $this->allocationRepo->findByIdForUpdate($allocationId);
 
             if (! $allocation) {
@@ -288,11 +288,14 @@ class ItemDonationService
             }
 
             $this->itemDonationRepo->incrementCampaignDonorCount($campaign);
-            $this->cacheManager->invalidateNamespace(CampaignService::PUBLIC_CACHE_NAMESPACE);
-            $this->cacheManager->forget(AdminDashboardService::CACHE_KEY);
 
             return ['allocation' => $updatedAllocation];
         });
+
+        $this->cacheManager->invalidateNamespace(CampaignService::PUBLIC_CACHE_NAMESPACE);
+        $this->cacheManager->forget(AdminDashboardService::CACHE_KEY);
+
+        return $result;
     }
 
     /**
@@ -300,7 +303,7 @@ class ItemDonationService
      */
     public function updateAllocationStatus(int $allocationId, User $fundraiser, string $newStatus): array
     {
-        return $this->transactionManager->run(function () use ($allocationId, $fundraiser, $newStatus): array {
+        $result = $this->transactionManager->run(function () use ($allocationId, $fundraiser, $newStatus): array {
             $allocation = $this->allocationRepo->findByIdForUpdate($allocationId);
 
             if (! $allocation) {
@@ -339,10 +342,12 @@ class ItemDonationService
                 'status' => $newStatus,
             ]);
 
-            $this->cacheManager->invalidateNamespace(CampaignService::PUBLIC_CACHE_NAMESPACE);
-
             return ['allocation' => $updatedAllocation];
         });
+
+        $this->cacheManager->invalidateNamespace(CampaignService::PUBLIC_CACHE_NAMESPACE);
+
+        return $result;
     }
 
     private function generateUniqueDonationCode(): string
