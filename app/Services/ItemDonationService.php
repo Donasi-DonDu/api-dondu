@@ -5,9 +5,7 @@ namespace App\Services;
 use App\Contracts\TransactionManagerInterface;
 use App\Enums\FundraiserStatus;
 use App\Enums\ItemAvailabilityType;
-use App\Enums\ItemCondition;
 use App\Enums\ItemDonationStatus;
-use App\Enums\MedicineType;
 use App\Models\ItemCategory;
 use App\Models\ItemDonation;
 use App\Models\User;
@@ -458,24 +456,6 @@ class ItemDonationService
             if ($expiredAt->lt($minDate)) {
                 throw ValidationException::withMessages([
                     'expired_at' => ["Tanggal kedaluwarsa minimal {$minDays} hari dari hari ini."],
-                ]);
-            }
-        }
-
-        if ($category->requires_medicine_type) {
-            if (! in_array($condition, [ItemCondition::New->value, ItemCondition::Sealed->value], true)) {
-                throw ValidationException::withMessages([
-                    'condition' => ['Obat-obatan dan kesehatan hanya boleh dalam kondisi baru atau tersegel.'],
-                ]);
-            }
-
-            $metadata = is_array($data['metadata'] ?? null) ? $data['metadata'] : [];
-            $medicineType = $metadata['medicine_type'] ?? null;
-            $validMedicineTypes = array_column(MedicineType::cases(), 'value');
-
-            if (! is_string($medicineType) || ! in_array($medicineType, $validMedicineTypes, true)) {
-                throw ValidationException::withMessages([
-                    'metadata.medicine_type' => ['Jenis obat (metadata.medicine_type) wajib diisi dan valid.'],
                 ]);
             }
         }

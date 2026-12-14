@@ -50,7 +50,6 @@ return [
     'expired_at_min_days' => 'Tanggal kedaluwarsa minimal :days hari dari hari ini.',
     'product_name_required' => 'Nama spesifik barang wajib diisi.',
     'product_name_max' => 'Nama spesifik barang maksimal 150 karakter.',
-    'medicine_type_required' => 'Jenis obat/kesehatan wajib dipilih dan valid (otc, limited_otc, vitamin_supplement, first_aid).',
     'notes_max' => 'Catatan maksimal 1000 karakter.',
     'location_required' => 'Lokasi penyerahan wajib dipilih.',
     'location_exists' => 'Lokasi penyerahan tidak ditemukan.',

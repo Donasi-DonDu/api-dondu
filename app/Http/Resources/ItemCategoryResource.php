@@ -26,7 +26,6 @@ class ItemCategoryResource extends JsonResource
             'allowed_conditions' => $this->allowed_conditions ?? [],
             'requires_expiry' => (bool) $this->requires_expiry,
             'min_expiry_days' => (int) ($this->min_expiry_days ?? 0),
-            'requires_medicine_type' => (bool) $this->requires_medicine_type,
             'icon' => $this->icon,
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),

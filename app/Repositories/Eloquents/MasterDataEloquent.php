@@ -34,7 +34,6 @@ class MasterDataEloquent implements MasterDataInterface
                 'allowed_conditions',
                 'requires_expiry',
                 'min_expiry_days',
-                'requires_medicine_type',
                 'icon',
             ]);
     }

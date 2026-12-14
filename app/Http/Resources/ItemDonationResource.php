@@ -100,7 +100,6 @@ class ItemDonationResource extends JsonResource
                 'allowed_conditions' => $this->itemCategory->allowed_conditions ?? [],
                 'requires_expiry' => (bool) $this->itemCategory->requires_expiry,
                 'min_expiry_days' => (int) ($this->itemCategory->min_expiry_days ?? 0),
-                'requires_medicine_type' => (bool) $this->itemCategory->requires_medicine_type,
                 'icon' => $this->itemCategory->icon,
             ] : null),
             'images' => $this->whenLoaded('images', fn () => $this->images->map(fn ($image): array => [
