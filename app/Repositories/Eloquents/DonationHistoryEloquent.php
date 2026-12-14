@@ -68,14 +68,13 @@ class DonationHistoryEloquent implements DonationHistoryInterface
     private function buildItemQuery(int $userId, ?string $status, ?string $search): Builder
     {
         return ItemDonation::query()
-            ->leftJoin('campaigns', 'campaigns.id', '=', 'item_donations.campaign_id')
             ->select([
                 'item_donations.id',
                 'item_donations.user_id',
-                'item_donations.campaign_id',
-                'campaigns.title as campaign_title',
-                'item_donations.donation_code as reference_code',
-                'item_donations.total_quantity as amount',
+                DB::raw('NULL as campaign_id'),
+                DB::raw('NULL as campaign_title'),
+                'item_donations.title as reference_code',
+                'item_donations.quantity as amount',
                 'item_donations.unit as method',
                 'item_donations.status',
                 DB::raw('NULL as paid_at'),
@@ -86,8 +85,9 @@ class DonationHistoryEloquent implements DonationHistoryInterface
             ->whereNull('item_donations.deleted_at')
             ->when($status, fn (Builder $q): Builder => $q->where('item_donations.status', $status))
             ->when($search, fn (Builder $q): Builder => $q->where(function (Builder $sub) use ($search): void {
-                $sub->where('item_donations.donation_code', 'like', "%{$search}%")
-                    ->orWhere('item_donations.item_name', 'like', "%{$search}%");
+                $sub->where('item_donations.title', 'like', "%{$search}%")
+                    ->orWhere('item_donations.pickup_city', 'like', "%{$search}%")
+                    ->orWhere('item_donations.pickup_district', 'like', "%{$search}%");
             }));
     }
 }

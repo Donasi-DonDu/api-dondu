@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ItemCondition;
 use App\Enums\ItemDonationStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -15,28 +16,33 @@ class ItemDonation extends Model
 
     protected $fillable = [
         'user_id',
-        'campaign_id',
         'item_category_id',
-        'requirement_id',
-        'item_name',
-        'total_quantity',
-        'unit',
-        'specifications',
-        'condition',
-        'rejected_condition',
-        'expired_at',
+        'title',
         'description',
+        'condition',
+        'quantity',
+        'unit',
         'status',
-        'donation_code',
+        'pickup_province',
+        'pickup_city',
+        'pickup_district',
+        'pickup_latitude',
+        'pickup_longitude',
+        'pickup_radius_km',
+        'expired_at',
         'metadata',
     ];
 
     protected function casts(): array
     {
         return [
-            'total_quantity' => 'integer',
+            'quantity' => 'integer',
+            'pickup_latitude' => 'float',
+            'pickup_longitude' => 'float',
+            'pickup_radius_km' => 'integer',
+            'expired_at' => 'date',
             'metadata' => 'array',
-            'expired_at' => 'datetime',
+            'condition' => ItemCondition::class,
             'status' => ItemDonationStatus::class,
         ];
     }
@@ -46,38 +52,13 @@ class ItemDonation extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function campaign(): BelongsTo
-    {
-        return $this->belongsTo(Campaign::class);
-    }
-
     public function itemCategory(): BelongsTo
     {
         return $this->belongsTo(ItemCategory::class);
     }
 
-    public function requirement(): BelongsTo
-    {
-        return $this->belongsTo(CampaignItemRequirement::class, 'requirement_id');
-    }
-
-    public function donationLocations(): HasMany
-    {
-        return $this->hasMany(ItemDonationLocation::class);
-    }
-
-    public function allocations(): HasMany
-    {
-        return $this->donationLocations();
-    }
-
     public function images(): HasMany
     {
-        return $this->hasMany(ItemImage::class);
-    }
-
-    public function itemClaims(): HasMany
-    {
-        return $this->hasMany(ItemClaim::class);
+        return $this->hasMany(ItemImage::class)->orderBy('sort_order')->orderBy('id');
     }
 }

@@ -63,6 +63,26 @@ class MoneyDonationEloquent implements MoneyDonationInterface
             ->get();
     }
 
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    public function getByCampaignIdPaginated(int $campaignId, array $filters = [], int $perPage = 15): LengthAwarePaginator
+    {
+        $perPage = max(1, min($perPage, self::MAX_PER_PAGE));
+
+        return MoneyDonation::query()
+            ->with('user:id,name')
+            ->where('campaign_id', $campaignId)
+            ->when($filters['payment_status'] ?? null, fn ($q, $v) => $q->where('payment_status', $v))
+            ->when($filters['search'] ?? null, fn ($q, $v) => $q->where(function ($sub) use ($v): void {
+                $sub->where('transaction_code', 'like', "%{$v}%")
+                    ->orWhere('donor_name', 'like', "%{$v}%");
+            }))
+            ->latest()
+            ->orderByDesc('id')
+            ->paginate($perPage);
+    }
+
     public function existsByTransactionCode(string $transactionCode): bool
     {
         return MoneyDonation::withTrashed()

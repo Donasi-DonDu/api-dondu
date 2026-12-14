@@ -98,11 +98,6 @@ class User extends Authenticatable
         return $this->hasMany(ItemDonation::class);
     }
 
-    public function itemClaims(): HasMany
-    {
-        return $this->hasMany(ItemClaim::class);
-    }
-
     public function moneyDonations(): HasMany
     {
         return $this->hasMany(MoneyDonation::class);

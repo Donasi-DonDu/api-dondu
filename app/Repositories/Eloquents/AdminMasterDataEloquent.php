@@ -4,14 +4,10 @@ namespace App\Repositories\Eloquents;
 
 use App\Models\Campaign;
 use App\Models\CampaignCategory;
-use App\Models\CampaignItemRequirement;
 use App\Models\ItemCategory;
 use App\Models\ItemDonation;
-use App\Models\ItemDonationLocation;
-use App\Models\Location;
 use App\Repositories\Contracts\AdminMasterDataInterface;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\DB;
 
 class AdminMasterDataEloquent implements AdminMasterDataInterface
 {
@@ -71,45 +67,11 @@ class AdminMasterDataEloquent implements AdminMasterDataInterface
 
     public function isItemCategoryInUse(int $id): bool
     {
-        return CampaignItemRequirement::query()->where('item_category_id', $id)->exists()
-            || ItemDonation::query()->where('item_category_id', $id)->exists();
+        return ItemDonation::query()->where('item_category_id', $id)->exists();
     }
 
     public function deleteItemCategory(ItemCategory $category): bool
     {
         return (bool) $category->delete();
-    }
-
-    public function getMasterLocations(): Collection
-    {
-        return Location::query()->whereNull('campaign_id')->orderBy('id')->get();
-    }
-
-    public function findMasterLocation(int $id): ?Location
-    {
-        return Location::query()->whereNull('campaign_id')->find($id);
-    }
-
-    public function createMasterLocation(array $data): Location
-    {
-        return Location::create(array_merge($data, ['campaign_id' => null]));
-    }
-
-    public function updateMasterLocation(Location $location, array $data): Location
-    {
-        $location->update($data);
-
-        return $location->refresh();
-    }
-
-    public function isMasterLocationInUse(int $id): bool
-    {
-        return DB::table('campaign_locations')->where('location_id', $id)->exists()
-            || ItemDonationLocation::query()->where('location_id', $id)->exists();
-    }
-
-    public function deleteMasterLocation(Location $location): bool
-    {
-        return (bool) $location->delete();
     }
 }

@@ -2,12 +2,10 @@
 
 namespace App\Repositories\Eloquents;
 
-use App\Enums\ItemDonationStatus;
 use App\Enums\MoneyDonationStatus;
 use App\Enums\WithdrawalStatus;
 use App\Models\Campaign;
 use App\Models\ItemDonation;
-use App\Models\ItemDonationLocation;
 use App\Models\MoneyDonation;
 use App\Models\PaymentLog;
 use App\Models\UsageReport;
@@ -24,13 +22,20 @@ class AdminMonitoringEloquent implements AdminMonitoringInterface
         $perPage = max(1, min($perPage, self::MAX_PER_PAGE));
 
         return ItemDonation::query()
-            ->with(['user:id,name,email', 'campaign:id,title', 'itemCategory:id,name', 'allocations.location:id,name', 'images'])
+            ->with(['user:id,name,email,avatar', 'itemCategory', 'images'])
             ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
-            ->when($filters['campaign_id'] ?? null, fn ($q, $v) => $q->where('campaign_id', $v))
-            ->when($filters['search'] ?? null, fn ($q, $v) => $q->where(function ($sub) use ($v): void {
-                $sub->where('donation_code', 'like', "%{$v}%")
-                    ->orWhere('item_name', 'like', "%{$v}%");
-            }))
+            ->when($filters['item_category_id'] ?? null, fn ($q, $v) => $q->where('item_category_id', (int) $v))
+            ->when($filters['city'] ?? null, fn ($q, $v) => $q->whereRaw('LOWER(pickup_city) LIKE ?', ['%'.mb_strtolower(trim((string) $v)).'%']))
+            ->when($filters['search'] ?? null, function ($q, $v) {
+                $term = '%'.mb_strtolower(trim((string) $v)).'%';
+
+                return $q->where(function ($sub) use ($term): void {
+                    $sub->whereRaw('LOWER(title) LIKE ?', [$term])
+                        ->orWhereRaw('LOWER(COALESCE(description, \'\')) LIKE ?', [$term])
+                        ->orWhereRaw('LOWER(pickup_city) LIKE ?', [$term])
+                        ->orWhereRaw('LOWER(pickup_district) LIKE ?', [$term]);
+                });
+            })
             ->latest()
             ->orderByDesc('id')
             ->paginate($perPage);
@@ -63,13 +68,7 @@ class AdminMonitoringEloquent implements AdminMonitoringInterface
             ->where('status', WithdrawalStatus::Disbursed->value)
             ->sum('amount');
 
-        $totalReceivedItems = (int) ItemDonationLocation::query()
-            ->whereIn('status', [
-                ItemDonationStatus::RECEIVED->value,
-                ItemDonationStatus::InDistribution->value,
-                ItemDonationStatus::Distributed->value,
-            ])
-            ->sum('allocated_quantity');
+        $totalReceivedItems = (int) ItemDonation::query()->sum('quantity');
 
         $totalUsageReports = (int) UsageReport::query()->count();
 

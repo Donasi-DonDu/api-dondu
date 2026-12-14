@@ -7,7 +7,6 @@ use App\Enums\DonationType;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -64,22 +63,6 @@ class Campaign extends Model
         return $this->belongsTo(CampaignCategory::class, 'category_id');
     }
 
-    public function locations(): BelongsToMany
-    {
-        return $this->belongsToMany(Location::class, 'campaign_locations')
-            ->withTimestamps();
-    }
-
-    public function itemRequirements(): HasMany
-    {
-        return $this->hasMany(CampaignItemRequirement::class);
-    }
-
-    public function requirements(): HasMany
-    {
-        return $this->itemRequirements();
-    }
-
     public function bookmarks(): HasMany
     {
         return $this->hasMany(Bookmark::class);
@@ -103,11 +86,6 @@ class Campaign extends Model
     public function usageReports(): HasMany
     {
         return $this->hasMany(UsageReport::class);
-    }
-
-    public function itemDonations(): HasMany
-    {
-        return $this->hasMany(ItemDonation::class);
     }
 
     public function moneyDonations(): HasMany

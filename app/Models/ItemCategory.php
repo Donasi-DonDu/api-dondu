@@ -46,9 +46,4 @@ class ItemCategory extends Model
     {
         return $this->hasMany(ItemDonation::class);
     }
-
-    public function campaignItemRequirements(): HasMany
-    {
-        return $this->hasMany(CampaignItemRequirement::class);
-    }
 }

@@ -21,9 +21,7 @@ class IndexPublicCampaignRequest extends FormRequest
         return [
             'category_id' => ['nullable', 'integer', 'min:1'],
             'status' => ['nullable', 'string', Rule::in(['active'])],
-            'donation_type' => ['nullable', 'string', Rule::in(array_column(DonationType::cases(), 'value'))],
-            'city' => ['nullable', 'string', 'max:100'],
-            'location_id' => ['nullable', 'integer', 'min:1'],
+            'donation_type' => ['nullable', 'string', Rule::in([DonationType::MONEY->value])],
             'search' => ['nullable', 'string', 'max:200'],
             'exclude_id' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],

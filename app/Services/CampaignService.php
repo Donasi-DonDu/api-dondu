@@ -8,8 +8,6 @@ use App\Enums\CampaignStatus;
 use App\Enums\DonationType;
 use App\Models\Campaign;
 use App\Repositories\Contracts\CampaignInterface;
-use App\Repositories\Contracts\CampaignItemRequirementInterface;
-use App\Repositories\Contracts\LocationInterface;
 use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\ValidationException;
@@ -29,8 +27,6 @@ class CampaignService
 
     public function __construct(
         private readonly CampaignInterface $campaignRepo,
-        private readonly CampaignItemRequirementInterface $requirementRepo,
-        private readonly LocationInterface $locationRepo,
         private readonly TransactionManagerInterface $transactionManager,
         private readonly AuditLogService $auditLogService,
         private readonly CacheManagerInterface $cacheManager,
@@ -43,7 +39,8 @@ class CampaignService
     public function create(array $data): array
     {
         return $this->transactionManager->run(function () use ($data): array {
-            $this->ensureTargetAmountMatchesDonationType($data['donation_type'] ?? null, $data['target_amount'] ?? null);
+            $data['donation_type'] = DonationType::MONEY->value;
+            $this->ensureTargetAmountMatchesDonationType($data['donation_type'], $data['target_amount'] ?? null);
 
             $data['target_amount'] ??= 0;
             $data['collected_amount'] = 0;
@@ -161,9 +158,10 @@ class CampaignService
             }
 
             unset($data['status'], $data['collected_amount'], $data['donor_count'], $data['user_id']);
+            $data['donation_type'] = DonationType::MONEY->value;
 
             $this->ensureTargetAmountMatchesDonationType(
-                $data['donation_type'] ?? $campaign->donation_type->value,
+                $data['donation_type'],
                 array_key_exists('target_amount', $data) ? $data['target_amount'] : $campaign->target_amount,
             );
 
@@ -188,20 +186,6 @@ class CampaignService
                 throw ValidationException::withMessages([
                     'campaign' => trans('campaign.not_submittable'),
                 ]);
-            }
-
-            if (in_array($campaign->donation_type, [DonationType::ITEM, DonationType::BOTH], true)) {
-                if ($this->requirementRepo->countByCampaignId($campaign->id) === 0) {
-                    throw ValidationException::withMessages([
-                        'item_requirements' => trans('campaign.items_required_before_submit'),
-                    ]);
-                }
-
-                if ($this->locationRepo->countByCampaign($campaign) === 0) {
-                    throw ValidationException::withMessages([
-                        'locations' => trans('campaign.locations_required_before_submit'),
-                    ]);
-                }
             }
 
             $submitted = $this->campaignRepo->update($campaign, [

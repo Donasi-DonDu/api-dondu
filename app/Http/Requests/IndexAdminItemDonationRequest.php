@@ -19,8 +19,9 @@ class IndexAdminItemDonationRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'status' => ['nullable', 'string', Rule::in(array_column(ItemDonationStatus::cases(), 'value'))],
-            'campaign_id' => ['nullable', 'integer', 'min:1'],
+            'status' => ['nullable', 'string', Rule::enum(ItemDonationStatus::class)],
+            'item_category_id' => ['nullable', 'integer', 'min:1'],
+            'city' => ['nullable', 'string', 'max:100'],
             'search' => ['nullable', 'string', 'max:100'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
         ];

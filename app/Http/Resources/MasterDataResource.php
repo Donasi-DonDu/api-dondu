@@ -41,19 +41,6 @@ class MasterDataResource extends JsonResource
                 'value' => $type->value,
                 'label' => $type->label(),
             ])->values(),
-            'locations' => $this->resource['locations']->map(fn ($location): array => [
-                'id' => $location->id,
-                'name' => $location->name,
-                'address' => $location->address,
-                'city' => $location->city,
-                'latitude' => $location->latitude,
-                'longitude' => $location->longitude,
-                'pic_name' => $location->pic_name,
-                'pic_phone' => $location->pic_phone,
-                'operational_hours' => $location->operational_hours,
-                'is_active' => (bool) $location->is_active,
-            ])->values(),
-            'cities' => $this->resource['cities']->values(),
         ];
     }
 }

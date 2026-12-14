@@ -4,7 +4,6 @@ namespace App\Repositories\Eloquents;
 
 use App\Enums\CampaignStatus;
 use App\Enums\FundraiserStatus;
-use App\Enums\ItemDonationStatus;
 use App\Models\Campaign;
 use App\Models\FundraiserApplication;
 use App\Models\ItemDonation;
@@ -37,11 +36,7 @@ class AdminDashboardEloquent implements AdminDashboardInterface
 
     public function getTotalItemsDonated(): int
     {
-        return (int) ItemDonation::whereIn('status', [
-            ItemDonationStatus::RECEIVED->value,
-            ItemDonationStatus::InDistribution->value,
-            ItemDonationStatus::Distributed->value,
-        ])->sum('total_quantity');
+        return (int) ItemDonation::query()->sum('quantity');
     }
 
     public function getPendingCampaignVerifications(): int

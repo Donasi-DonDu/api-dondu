@@ -24,7 +24,8 @@ class MonitoringController extends Controller
         $validated = $request->validated();
         $filters = array_filter([
             'status' => $validated['status'] ?? null,
-            'campaign_id' => $validated['campaign_id'] ?? null,
+            'item_category_id' => $validated['item_category_id'] ?? null,
+            'city' => $validated['city'] ?? null,
             'search' => $validated['search'] ?? null,
         ], fn (mixed $v): bool => $v !== null && $v !== '');
         $perPage = (int) ($validated['per_page'] ?? 15);

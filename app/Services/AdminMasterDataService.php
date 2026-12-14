@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Contracts\CacheManagerInterface;
 use App\Models\CampaignCategory;
 use App\Models\ItemCategory;
-use App\Models\Location;
 use App\Repositories\Contracts\AdminMasterDataInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
@@ -125,57 +124,6 @@ class AdminMasterDataService
         $this->masterDataRepo->deleteItemCategory($category);
 
         $this->auditLogService->record($adminId, 'delete', ItemCategory::class, $id, $oldValues);
-        $this->invalidateMasterDataCache();
-    }
-
-    /** @return Collection<int, Location> */
-    public function getMasterLocations(): Collection
-    {
-        return $this->masterDataRepo->getMasterLocations();
-    }
-
-    /** @param array<string, mixed> $data */
-    public function createMasterLocation(array $data): Location
-    {
-        $created = $this->masterDataRepo->createMasterLocation($data);
-        $this->invalidateMasterDataCache();
-
-        return $created;
-    }
-
-    /** @param array<string, mixed> $data */
-    public function updateMasterLocation(int $id, array $data): Location
-    {
-        $location = $this->masterDataRepo->findMasterLocation($id);
-
-        if (! $location) {
-            throw new NotFoundHttpException(trans('admin.location_not_found'));
-        }
-
-        $updated = $this->masterDataRepo->updateMasterLocation($location, $data);
-        $this->invalidateMasterDataCache();
-
-        return $updated;
-    }
-
-    public function deleteMasterLocation(int $id, int $adminId): void
-    {
-        $location = $this->masterDataRepo->findMasterLocation($id);
-
-        if (! $location) {
-            throw new NotFoundHttpException(trans('admin.location_not_found'));
-        }
-
-        if ($this->masterDataRepo->isMasterLocationInUse($id)) {
-            throw ValidationException::withMessages([
-                'location' => [trans('admin.location_in_use')],
-            ]);
-        }
-
-        $oldValues = ['name' => $location->name, 'city' => $location->city];
-        $this->masterDataRepo->deleteMasterLocation($location);
-
-        $this->auditLogService->record($adminId, 'delete', Location::class, $id, $oldValues);
         $this->invalidateMasterDataCache();
     }
 

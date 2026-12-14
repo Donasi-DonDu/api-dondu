@@ -21,6 +21,8 @@ class StoreCampaignRequest extends FormRequest
         if (! $this->has('description') && $this->has('story')) {
             $this->merge(['description' => $this->input('story')]);
         }
+
+        $this->merge(['donation_type' => DonationType::MONEY->value]);
     }
 
     /**
@@ -28,8 +30,6 @@ class StoreCampaignRequest extends FormRequest
      */
     public function rules(): array
     {
-        $needsMoney = in_array($this->input('donation_type'), [DonationType::MONEY->value, DonationType::BOTH->value], true);
-
         return [
             'category_id' => ['required', 'integer', 'exists:campaign_categories,id'],
             'title' => ['required', 'string', 'max:200'],
@@ -38,10 +38,8 @@ class StoreCampaignRequest extends FormRequest
             'purpose' => ['nullable', 'string'],
             'beneficiaries' => ['nullable', 'string'],
             'fund_usage_plan' => ['nullable', 'string'],
-            'donation_type' => ['required', 'string', Rule::in(array_column(DonationType::cases(), 'value'))],
-            'target_amount' => $needsMoney
-                ? ['required', 'numeric', 'gt:0']
-                : ['nullable', 'numeric', 'min:0'],
+            'donation_type' => ['required', 'string', Rule::in([DonationType::MONEY->value])],
+            'target_amount' => ['required', 'numeric', 'gt:0'],
             'start_date' => ['required', 'date', 'after_or_equal:today'],
             'end_date' => ['required', 'date', 'after_or_equal:start_date'],
         ];

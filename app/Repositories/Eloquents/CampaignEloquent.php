@@ -3,7 +3,6 @@
 namespace App\Repositories\Eloquents;
 
 use App\Enums\CampaignStatus;
-use App\Enums\ItemDonationStatus;
 use App\Enums\MoneyDonationStatus;
 use App\Enums\WithdrawalStatus;
 use App\Models\Campaign;
@@ -27,8 +26,6 @@ class CampaignEloquent implements CampaignInterface
         return Campaign::with([
             'category',
             'user',
-            'itemRequirements' => fn ($query) => $query->with('itemCategory')->orderBy('id'),
-            'locations' => fn ($query) => $query->orderBy('locations.id'),
         ])->find($id);
     }
 
@@ -39,8 +36,6 @@ class CampaignEloquent implements CampaignInterface
             'user' => fn ($query) => $query
                 ->select(['users.id', 'users.name', 'users.phone', 'users.role', 'users.fundraiser_status'])
                 ->withCount('campaigns'),
-            'itemRequirements' => fn ($query) => $query->with('itemCategory')->orderBy('id'),
-            'locations' => fn ($query) => $query->orderBy('id'),
             'comments' => fn ($query) => $query
                 ->whereNull('parent_id')
                 ->with([
@@ -49,25 +44,6 @@ class CampaignEloquent implements CampaignInterface
                     'replies' => fn ($replyQuery) => $replyQuery
                         ->with(['user:id,name,avatar', 'campaign:id,user_id'])
                         ->orderBy('created_at', 'asc'),
-                ])
-                ->latest()
-                ->limit(10),
-            'itemDonations' => fn ($query) => $query
-                ->whereIn('status', [
-                    ItemDonationStatus::RECEIVED->value,
-                    ItemDonationStatus::InDistribution->value,
-                    ItemDonationStatus::Distributed->value,
-                ])
-                ->with([
-                    'user:id,name',
-                    'donationLocations' => fn ($locQuery) => $locQuery
-                        ->whereIn('status', [
-                            ItemDonationStatus::RECEIVED->value,
-                            ItemDonationStatus::InDistribution->value,
-                            ItemDonationStatus::Distributed->value,
-                        ])
-                        ->with('location:id,name')
-                        ->orderByDesc('received_at'),
                 ])
                 ->latest()
                 ->limit(10),
@@ -133,8 +109,6 @@ class CampaignEloquent implements CampaignInterface
             ->where('status', CampaignStatus::ACTIVE->value)
             ->when($filters['category_id'] ?? null, fn ($q, $v) => $q->where('category_id', $v))
             ->when($filters['donation_type'] ?? null, fn ($q, $v) => $q->where('donation_type', $v))
-            ->when($filters['city'] ?? null, fn ($q, $v) => $q->whereHas('locations', fn ($loc) => $loc->where('city', $v)))
-            ->when($filters['location_id'] ?? null, fn ($q, $v) => $q->whereHas('locations', fn ($loc) => $loc->where('locations.id', $v)))
             ->when($filters['exclude_id'] ?? null, fn ($q, $v) => $q->where('id', '!=', $v))
             ->when($filters['search'] ?? null, fn ($q, $v) => $q->where(function ($sub) use ($v): void {
                 $sub->where('title', 'like', "%{$v}%")
@@ -203,8 +177,6 @@ class CampaignEloquent implements CampaignInterface
         return $campaign->load([
             'category',
             'user',
-            'itemRequirements' => fn ($query) => $query->with('itemCategory')->orderBy('id'),
-            'locations' => fn ($query) => $query->orderBy('locations.id'),
         ]);
     }
 }

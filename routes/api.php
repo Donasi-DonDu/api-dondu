@@ -24,8 +24,6 @@ use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\BookmarkController;
 use App\Http\Controllers\CampaignCommentController;
 use App\Http\Controllers\CampaignController;
-use App\Http\Controllers\CampaignItemRequirementController;
-use App\Http\Controllers\CampaignLocationController;
 use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\DonationHistoryController;
 use App\Http\Controllers\FaqController;
@@ -88,6 +86,11 @@ Route::prefix('campaigns')->group(function () {
     Route::get('/{id}/comments', [CampaignCommentController::class, 'index'])->whereNumber('id');
 });
 
+Route::prefix('item-donations')->group(function () {
+    Route::get('/', [ItemDonationController::class, 'index']);
+    Route::get('/{id}', [ItemDonationController::class, 'show'])->whereNumber('id');
+});
+
 /*
 |--------------------------------------------------------------------------
 | Authenticated User APIs
@@ -119,11 +122,12 @@ Route::middleware(['auth:sanctum', 'access.token'])->group(function () {
         Route::post('/bookmarks', [BookmarkController::class, 'store']);
         Route::delete('/bookmarks/{campaignId}', [BookmarkController::class, 'destroy'])->whereNumber('campaignId');
 
-        // Item donations.
+        // Standalone P2P item donations.
+        Route::get('/my/item-donations', [ItemDonationController::class, 'myIndex']);
         Route::post('/item-donations', [ItemDonationController::class, 'store']);
-        Route::get('/item-donations/history', [ItemDonationController::class, 'history']);
-        Route::get('/item-donations/{id}', [ItemDonationController::class, 'show'])->whereNumber('id');
-        Route::patch('/item-donations/{id}/cancel', [ItemDonationController::class, 'cancel'])->whereNumber('id');
+        Route::put('/item-donations/{id}', [ItemDonationController::class, 'update'])->whereNumber('id');
+        Route::patch('/item-donations/{id}/status', [ItemDonationController::class, 'updateStatus'])->whereNumber('id');
+        Route::delete('/item-donations/{id}', [ItemDonationController::class, 'destroy'])->whereNumber('id');
 
         // Combined donation history.
         Route::get('/donations/history', [DonationHistoryController::class, 'index']);
@@ -141,8 +145,6 @@ Route::middleware(['auth:sanctum', 'access.token'])->group(function () {
     // Fundraiser donation monitoring, withdrawals, and transparency reports.
     Route::prefix('fundraiser')->middleware(['fundraiser', 'account.active'])->group(function () {
         Route::get('/campaigns/{id}/donations', [FundraiserDonationController::class, 'index'])->whereNumber('id');
-        Route::put('/item-allocations/{id}/receive', [FundraiserDonationController::class, 'receive'])->whereNumber('id');
-        Route::put('/item-allocations/{id}/status', [FundraiserDonationController::class, 'updateStatus'])->whereNumber('id');
 
         Route::get('/withdrawals', [WithdrawalController::class, 'index']);
         Route::post('/withdrawals', [WithdrawalController::class, 'store']);
@@ -173,21 +175,6 @@ Route::middleware(['auth:sanctum', 'access.token'])->group(function () {
         Route::put('/{id}', [CampaignController::class, 'update'])->whereNumber('id');
         Route::post('/{id}/submit', [CampaignController::class, 'submit'])->whereNumber('id');
         Route::delete('/{id}', [CampaignController::class, 'destroy'])->whereNumber('id');
-
-        Route::scopeBindings()->group(function () {
-            Route::get('/{campaign}/item-requirements', [CampaignItemRequirementController::class, 'index'])->whereNumber('campaign');
-            Route::post('/{campaign}/item-requirements', [CampaignItemRequirementController::class, 'store'])->whereNumber('campaign');
-            Route::put('/{campaign}/item-requirements/sync', [CampaignItemRequirementController::class, 'sync'])->whereNumber('campaign');
-            Route::get('/{campaign}/item-requirements/{requirement}', [CampaignItemRequirementController::class, 'show'])->whereNumber(['campaign', 'requirement']);
-            Route::put('/{campaign}/item-requirements/{requirement}', [CampaignItemRequirementController::class, 'update'])->whereNumber(['campaign', 'requirement']);
-            Route::delete('/{campaign}/item-requirements/{requirement}', [CampaignItemRequirementController::class, 'destroy'])->whereNumber(['campaign', 'requirement']);
-
-            Route::get('/{campaign}/locations', [CampaignLocationController::class, 'index'])->whereNumber('campaign');
-            Route::post('/{campaign}/locations', [CampaignLocationController::class, 'store'])->whereNumber('campaign');
-            Route::get('/{campaign}/locations/{location}', [CampaignLocationController::class, 'show'])->whereNumber(['campaign', 'location']);
-            Route::put('/{campaign}/locations/{location}', [CampaignLocationController::class, 'update'])->whereNumber(['campaign', 'location']);
-            Route::delete('/{campaign}/locations/{location}', [CampaignLocationController::class, 'destroy'])->whereNumber(['campaign', 'location']);
-        });
     });
 
     // Authenticated user profile.
@@ -223,12 +210,6 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'access.token', 'account.act
     Route::post('/item-categories', [MasterDataManagementController::class, 'storeItemCategory']);
     Route::put('/item-categories/{id}', [MasterDataManagementController::class, 'updateItemCategory'])->whereNumber('id');
     Route::delete('/item-categories/{id}', [MasterDataManagementController::class, 'destroyItemCategory'])->whereNumber('id');
-
-    // Location master data.
-    Route::get('/locations', [MasterDataManagementController::class, 'indexLocations']);
-    Route::post('/locations', [MasterDataManagementController::class, 'storeLocation']);
-    Route::put('/locations/{id}', [MasterDataManagementController::class, 'updateLocation'])->whereNumber('id');
-    Route::delete('/locations/{id}', [MasterDataManagementController::class, 'destroyLocation'])->whereNumber('id');
 
     // Donation and payment monitoring.
     Route::get('/item-donations', [MonitoringController::class, 'itemDonations']);

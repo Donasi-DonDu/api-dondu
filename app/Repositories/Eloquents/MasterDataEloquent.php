@@ -4,7 +4,6 @@ namespace App\Repositories\Eloquents;
 
 use App\Models\CampaignCategory;
 use App\Models\ItemCategory;
-use App\Models\Location;
 use App\Repositories\Contracts\MasterDataInterface;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -37,26 +36,6 @@ class MasterDataEloquent implements MasterDataInterface
                 'min_expiry_days',
                 'requires_medicine_type',
                 'icon',
-            ]);
-    }
-
-    public function getActiveMasterLocations(): Collection
-    {
-        return Location::query()
-            ->whereNull('campaign_id')
-            ->where('is_active', true)
-            ->orderBy('name')
-            ->get([
-                'id',
-                'name',
-                'address',
-                'city',
-                'latitude',
-                'longitude',
-                'pic_name',
-                'pic_phone',
-                'operational_hours',
-                'is_active',
             ]);
     }
 }

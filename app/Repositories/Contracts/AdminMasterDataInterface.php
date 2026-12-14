@@ -4,7 +4,6 @@ namespace App\Repositories\Contracts;
 
 use App\Models\CampaignCategory;
 use App\Models\ItemCategory;
-use App\Models\Location;
 use Illuminate\Database\Eloquent\Collection;
 
 interface AdminMasterDataInterface
@@ -38,19 +37,4 @@ interface AdminMasterDataInterface
     public function isItemCategoryInUse(int $id): bool;
 
     public function deleteItemCategory(ItemCategory $category): bool;
-
-    /** @return Collection<int, Location> */
-    public function getMasterLocations(): Collection;
-
-    public function findMasterLocation(int $id): ?Location;
-
-    /** @param array<string, mixed> $data */
-    public function createMasterLocation(array $data): Location;
-
-    /** @param array<string, mixed> $data */
-    public function updateMasterLocation(Location $location, array $data): Location;
-
-    public function isMasterLocationInUse(int $id): bool;
-
-    public function deleteMasterLocation(Location $location): bool;
 }

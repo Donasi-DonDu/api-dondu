@@ -2,421 +2,297 @@
 
 namespace App\Services;
 
-use App\Contracts\CacheManagerInterface;
 use App\Contracts\TransactionManagerInterface;
-use App\Enums\CampaignStatus;
-use App\Enums\DonationType;
+use App\Enums\FundraiserStatus;
 use App\Enums\ItemCondition;
 use App\Enums\ItemDonationStatus;
 use App\Enums\MedicineType;
-use App\Models\CampaignItemRequirement;
+use App\Models\ItemCategory;
 use App\Models\ItemDonation;
-use App\Models\ItemDonationLocation;
 use App\Models\User;
-use App\Repositories\Contracts\CampaignInterface;
 use App\Repositories\Contracts\ItemDonationInterface;
-use App\Repositories\Contracts\ItemDonationLocationInterface;
-use App\Repositories\Contracts\MoneyDonationInterface;
+use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class ItemDonationService
 {
+    private const KYC_REQUIRED_MESSAGE = 'Akun Anda harus terverifikasi KYC terlebih dahulu untuk memposting donasi barang.';
+
     public function __construct(
         private readonly ItemDonationInterface $itemDonationRepo,
-        private readonly ItemDonationLocationInterface $allocationRepo,
-        private readonly MoneyDonationInterface $moneyDonationRepo,
-        private readonly CampaignInterface $campaignRepo,
         private readonly TransactionManagerInterface $transactionManager,
-        private readonly CacheManagerInterface $cacheManager,
     ) {}
 
     /**
-     * @param  array<string, mixed>  $data
-     * @return array{item_donation: ItemDonation}
+     * @param  array<string, mixed>  $filters
      */
-    public function create(int $userId, array $data): array
+    public function getPublic(array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
-        return $this->transactionManager->run(function () use ($userId, $data): array {
-            $requirement = $this->itemDonationRepo->findRequirementForUpdate((int) $data['requirement_id']);
-
-            if (! $requirement) {
-                throw ValidationException::withMessages([
-                    'requirement_id' => [trans('item_donation.requirement_exists')],
-                ]);
-            }
-
-            $campaign = $this->campaignRepo->findById($requirement->campaign_id);
-
-            if (
-                ! $campaign
-                || $campaign->status !== CampaignStatus::ACTIVE
-                || ! in_array($campaign->donation_type, [DonationType::ITEM, DonationType::BOTH], true)
-            ) {
-                throw ValidationException::withMessages([
-                    'requirement_id' => [trans('item_donation.campaign_not_eligible')],
-                ]);
-            }
-
-            $locationId = (int) $data['location_id'];
-            if (! $this->itemDonationRepo->campaignHasLocation($campaign->id, $locationId)) {
-                throw ValidationException::withMessages([
-                    'location_id' => [trans('item_donation.location_not_in_campaign')],
-                ]);
-            }
-
-            $quantity = (int) $data['quantity'];
-            $this->validateCategoryAndRequirementRules($requirement, $data, $quantity);
-
-            $itemDonation = $this->itemDonationRepo->create([
-                'user_id' => $userId,
-                'campaign_id' => $requirement->campaign_id,
-                'item_category_id' => $requirement->item_category_id,
-                'requirement_id' => $requirement->id,
-                'item_name' => $requirement->item_name,
-                'total_quantity' => $quantity,
-                'unit' => $requirement->unit,
-                'specifications' => $requirement->specification,
-                'condition' => $data['condition'],
-                'expired_at' => $data['expired_at'] ?? null,
-                'description' => $data['notes'] ?? null,
-                'status' => ItemDonationStatus::SCHEDULED->value,
-                'donation_code' => $this->generateUniqueDonationCode(),
-                'metadata' => $data['metadata'] ?? null,
-            ]);
-
-            $this->allocationRepo->create([
-                'item_donation_id' => $itemDonation->id,
-                'location_id' => $locationId,
-                'allocated_quantity' => $quantity,
-                'dropoff_schedule' => $data['dropoff_schedule'] ?? null,
-                'status' => ItemDonationStatus::WAITING_DELIVERY->value,
-            ]);
-
-            if (! empty($data['image_path'])) {
-                $this->itemDonationRepo->createImage($itemDonation->id, $data['image_path'], true);
-            }
-
-            return [
-                'item_donation' => $this->itemDonationRepo->findByIdWithRelations($itemDonation->id),
-            ];
-        });
-    }
-
-    public function getHistory(int $userId, int $perPage = 15): LengthAwarePaginator
-    {
-        return $this->itemDonationRepo->getByUserId($userId, $perPage);
-    }
-
-    /**
-     * @return array{item_donation: ItemDonation}
-     */
-    public function findDetail(int $id, User $user): array
-    {
-        $itemDonation = $this->itemDonationRepo->findByIdWithRelations($id);
-
-        if (! $itemDonation) {
-            throw new NotFoundHttpException(trans('item_donation.not_found'));
-        }
-
-        $isOwner = $itemDonation->user_id === $user->id;
-        $isCampaignFundraiser = $itemDonation->campaign?->user_id === $user->id;
-
-        if (! $isOwner && ! $isCampaignFundraiser && ! $user->isAdmin()) {
-            throw new AccessDeniedHttpException(trans('item_donation.unauthorized'));
-        }
-
-        return ['item_donation' => $itemDonation];
-    }
-
-    /**
-     * @return array{item_donation: ItemDonation}
-     */
-    public function cancel(int $id, int $userId): array
-    {
-        return $this->transactionManager->run(function () use ($id, $userId): array {
-            $itemDonation = $this->itemDonationRepo->findByIdForUpdate($id);
-
-            if (! $itemDonation) {
-                throw new NotFoundHttpException(trans('item_donation.not_found'));
-            }
-
-            if ($itemDonation->user_id !== $userId) {
-                throw new AccessDeniedHttpException(trans('item_donation.unauthorized'));
-            }
-
-            $cancellableStatuses = [
-                ItemDonationStatus::SCHEDULED,
-                ItemDonationStatus::WAITING_DELIVERY,
-            ];
-
-            if (! in_array($itemDonation->status, $cancellableStatuses, true)) {
-                throw ValidationException::withMessages([
-                    'status' => [trans('item_donation.cannot_cancel')],
-                ]);
-            }
-
-            $this->allocationRepo->updateStatusByItemDonationId($itemDonation->id, ItemDonationStatus::CANCELLED->value);
-            $updated = $this->itemDonationRepo->update($itemDonation, [
-                'status' => ItemDonationStatus::CANCELLED->value,
-            ]);
-
-            return ['item_donation' => $updated];
-        });
+        return $this->itemDonationRepo->getPublicPaginated($filters, $perPage);
     }
 
     /**
      * @param  array<string, mixed>  $filters
-     * @return array{
-     *     money_summary: array{target_amount: float, collected_amount: float},
-     *     money_donations: array<int, array<string, mixed>>,
-     *     item_progress: array<int, array<string, mixed>>,
-     *     allocations: LengthAwarePaginator
-     * }
      */
-    public function getFundraiserCampaignDonations(int $campaignId, int $fundraiserId, array $filters = [], int $perPage = 15): array
+    public function getMine(int $userId, array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
-        $campaign = $this->campaignRepo->findById($campaignId);
+        return $this->itemDonationRepo->getByUserIdPaginated($userId, $filters, $perPage);
+    }
 
-        if (! $campaign) {
-            throw new NotFoundHttpException(trans('campaign.not_found'));
+    /**
+     * @return array{item_donation: ItemDonation}
+     */
+    public function findDetail(int $id): array
+    {
+        $donation = $this->itemDonationRepo->findByIdWithRelations($id);
+
+        if (! $donation) {
+            throw new NotFoundHttpException(trans('item_donation.not_found'));
         }
 
-        if ($campaign->user_id !== $fundraiserId) {
-            throw new AccessDeniedHttpException(trans('campaign.unauthorized'));
-        }
+        return ['item_donation' => $donation];
+    }
 
-        $moneyDonations = $this->moneyDonationRepo->getByCampaignId($campaign->id)->map(fn ($donation): array => [
-            'id' => $donation->id,
-            'transaction_code' => $donation->transaction_code,
-            'donor_name' => $donation->is_anonymous ? 'Hamba Allah' : ($donation->donor_name ?? $donation->user?->name),
-            'amount' => (float) $donation->amount,
-            'payment_method' => $donation->payment_method,
-            'payment_status' => $donation->payment_status,
-            'is_anonymous' => (bool) $donation->is_anonymous,
-            'message' => $donation->message,
-            'paid_at' => $donation->paid_at?->toISOString(),
-            'created_at' => $donation->created_at?->toISOString(),
-        ])->values()->all();
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{item_donation: ItemDonation}
+     */
+    public function create(User $user, array $data): array
+    {
+        $this->ensureKycVerified($user);
 
-        $itemProgress = $campaign->itemRequirements->map(fn ($requirement): array => [
-            'id' => $requirement->id,
-            'item_name' => $requirement->item_name,
-            'unit' => $requirement->unit,
-            'target_quantity' => $requirement->target_quantity !== null ? (int) $requirement->target_quantity : null,
-            'collected_quantity' => (int) $requirement->collected_quantity,
-            'progress_percentage' => $requirement->target_quantity !== null && $requirement->target_quantity > 0
-                ? min(100, round(($requirement->collected_quantity / $requirement->target_quantity) * 100, 2))
-                : 0,
-        ])->values()->all();
+        $category = $this->findCategoryOrFail((int) $data['item_category_id']);
+        $this->validateCategoryRules($category, $data);
 
-        $allocations = $this->allocationRepo->getByCampaignIdPaginated($campaign->id, $filters, $perPage);
+        $imagePaths = $this->extractImagePaths($data);
+        $payload = $this->buildPayload($user->id, $category, $data, isCreate: true);
 
-        return [
-            'money_summary' => [
-                'target_amount' => (float) $campaign->target_amount,
-                'collected_amount' => (float) $campaign->collected_amount,
-            ],
-            'money_donations' => $moneyDonations,
-            'item_progress' => $itemProgress,
-            'allocations' => $allocations,
+        $donation = $this->transactionManager->run(
+            fn (): ItemDonation => $this->itemDonationRepo->create($payload, $imagePaths ?? [])
+        );
+
+        return ['item_donation' => $donation];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{item_donation: ItemDonation}
+     */
+    public function update(int $id, User $user, array $data): array
+    {
+        $this->ensureKycVerified($user);
+        $donation = $this->findOwnedDonation($id, $user->id);
+
+        $categoryId = (int) ($data['item_category_id'] ?? $donation->item_category_id);
+        $category = $this->findCategoryOrFail($categoryId);
+
+        $merged = [
+            'condition' => $data['condition'] ?? ($donation->condition?->value ?? $donation->condition),
+            'quantity' => $data['quantity'] ?? $donation->quantity,
+            'expired_at' => array_key_exists('expired_at', $data) ? $data['expired_at'] : $donation->expired_at?->toDateString(),
+            'metadata' => array_key_exists('metadata', $data) ? $data['metadata'] : $donation->metadata,
         ];
+
+        $this->validateCategoryRules($category, $merged);
+
+        $imagePaths = $this->extractImagePaths($data);
+        $payload = $this->buildPayload($user->id, $category, $data, isCreate: false);
+
+        $updated = $this->transactionManager->run(
+            fn (): ItemDonation => $this->itemDonationRepo->update($donation, $payload, $imagePaths)
+        );
+
+        return ['item_donation' => $updated];
     }
 
     /**
-     * @return array{allocation: ItemDonationLocation}
+     * @return array{item_donation: ItemDonation}
      */
-    public function receiveAllocation(int $allocationId, User $fundraiser): array
+    public function updateStatus(int $id, User $user, string $status): array
     {
-        $result = $this->transactionManager->run(function () use ($allocationId, $fundraiser): array {
-            $allocation = $this->allocationRepo->findByIdForUpdate($allocationId);
+        $donation = $this->findOwnedDonation($id, $user->id);
 
-            if (! $allocation) {
-                throw new NotFoundHttpException(trans('item_donation.allocation_not_found'));
-            }
+        $updated = $this->transactionManager->run(
+            fn (): ItemDonation => $this->itemDonationRepo->updateStatus($donation, $status)
+        );
 
-            $itemDonation = $this->itemDonationRepo->findByIdForUpdate($allocation->item_donation_id);
-            $campaign = $itemDonation ? $this->itemDonationRepo->lockCampaignForUpdate($itemDonation->campaign_id) : null;
-
-            if (! $itemDonation || ! $campaign) {
-                throw new NotFoundHttpException(trans('item_donation.not_found'));
-            }
-
-            if ($campaign->user_id !== $fundraiser->id) {
-                throw new AccessDeniedHttpException(trans('campaign.unauthorized'));
-            }
-
-            $receivableStatuses = [
-                ItemDonationStatus::SCHEDULED,
-                ItemDonationStatus::WAITING_DELIVERY,
-            ];
-
-            if (! in_array($allocation->status, $receivableStatuses, true)) {
-                throw ValidationException::withMessages([
-                    'status' => [trans('item_donation.invalid_receive_transition')],
-                ]);
-            }
-
-            $requirement = $itemDonation->requirement_id
-                ? $this->itemDonationRepo->findRequirementForUpdate($itemDonation->requirement_id)
-                : null;
-
-            $updatedAllocation = $this->allocationRepo->update($allocation, [
-                'status' => ItemDonationStatus::RECEIVED->value,
-                'received_at' => now(),
-                'received_by' => $fundraiser->id,
-            ]);
-
-            $this->itemDonationRepo->update($itemDonation, [
-                'status' => ItemDonationStatus::RECEIVED->value,
-            ]);
-
-            if ($requirement) {
-                $this->itemDonationRepo->incrementRequirementCollectedQuantity($requirement, $allocation->allocated_quantity);
-            }
-
-            $this->itemDonationRepo->incrementCampaignDonorCount($campaign);
-
-            return ['allocation' => $updatedAllocation];
-        });
-
-        $this->cacheManager->invalidateNamespace(CampaignService::PUBLIC_CACHE_NAMESPACE);
-        $this->cacheManager->forget(AdminDashboardService::CACHE_KEY);
-
-        return $result;
+        return ['item_donation' => $updated];
     }
 
-    /**
-     * @return array{allocation: ItemDonationLocation}
-     */
-    public function updateAllocationStatus(int $allocationId, User $fundraiser, string $newStatus): array
+    public function delete(int $id, User $user): void
     {
-        $result = $this->transactionManager->run(function () use ($allocationId, $fundraiser, $newStatus): array {
-            $allocation = $this->allocationRepo->findByIdForUpdate($allocationId);
+        $donation = $this->findOwnedDonation($id, $user->id);
 
-            if (! $allocation) {
-                throw new NotFoundHttpException(trans('item_donation.allocation_not_found'));
-            }
+        $this->transactionManager->run(
+            fn (): bool => $this->itemDonationRepo->delete($donation)
+        );
+    }
 
-            $itemDonation = $this->itemDonationRepo->findByIdForUpdate($allocation->item_donation_id);
-            $campaign = $itemDonation ? $this->itemDonationRepo->lockCampaignForUpdate($itemDonation->campaign_id) : null;
+    private function ensureKycVerified(User $user): void
+    {
+        if ($user->fundraiser_status !== FundraiserStatus::APPROVED) {
+            throw new AccessDeniedHttpException(self::KYC_REQUIRED_MESSAGE);
+        }
+    }
 
-            if (! $itemDonation || ! $campaign) {
-                throw new NotFoundHttpException(trans('item_donation.not_found'));
-            }
+    private function findOwnedDonation(int $id, int $userId): ItemDonation
+    {
+        $donation = $this->itemDonationRepo->findById($id);
 
-            if ($campaign->user_id !== $fundraiser->id) {
-                throw new AccessDeniedHttpException(trans('campaign.unauthorized'));
-            }
+        if (! $donation) {
+            throw new NotFoundHttpException(trans('item_donation.not_found'));
+        }
 
-            $allowedNext = match ($allocation->status) {
-                ItemDonationStatus::RECEIVED => ItemDonationStatus::InDistribution->value,
-                ItemDonationStatus::InDistribution => ItemDonationStatus::Distributed->value,
-                default => null,
-            };
+        if ($donation->user_id !== $userId) {
+            throw new AccessDeniedHttpException(trans('item_donation.unauthorized'));
+        }
 
-            if ($allowedNext !== $newStatus) {
-                throw ValidationException::withMessages([
-                    'status' => [trans('item_donation.invalid_status_transition')],
-                ]);
-            }
+        return $donation;
+    }
 
-            $updatedAllocation = $this->allocationRepo->update($allocation, [
-                'status' => $newStatus,
-                'received_by' => $fundraiser->id,
+    private function findCategoryOrFail(int $categoryId): ItemCategory
+    {
+        $category = $this->itemDonationRepo->findCategoryById($categoryId);
+
+        if (! $category) {
+            throw ValidationException::withMessages([
+                'item_category_id' => ['Kategori barang tidak ditemukan.'],
             ]);
+        }
 
-            $this->itemDonationRepo->update($itemDonation, [
-                'status' => $newStatus,
-            ]);
-
-            return ['allocation' => $updatedAllocation];
-        });
-
-        $this->cacheManager->invalidateNamespace(CampaignService::PUBLIC_CACHE_NAMESPACE);
-
-        return $result;
+        return $category;
     }
 
     /**
      * @param  array<string, mixed>  $data
      */
-    private function validateCategoryAndRequirementRules(CampaignItemRequirement $requirement, array $data, int $quantity): void
+    private function validateCategoryRules(ItemCategory $category, array $data): void
     {
-        $category = $requirement->itemCategory;
-        $allowedConditions = $category && is_array($category->allowed_conditions) && $category->allowed_conditions !== []
-            ? $category->allowed_conditions
-            : ($requirement->accepted_conditions ?? []);
+        $condition = (string) ($data['condition'] ?? '');
+        $allowedConditions = is_array($category->allowed_conditions) ? $category->allowed_conditions : [];
 
-        if (! in_array($data['condition'], $allowedConditions, true) || ! in_array($data['condition'], $requirement->accepted_conditions ?? $allowedConditions, true)) {
+        if (! empty($allowedConditions) && ! in_array($condition, $allowedConditions, true)) {
             throw ValidationException::withMessages([
-                'condition' => [trans('item_donation.condition_not_accepted')],
+                'condition' => ['Kondisi barang tidak diizinkan untuk kategori ini.'],
             ]);
         }
 
-        if ($category && $category->requires_medicine_type && ! in_array($data['condition'], [ItemCondition::New->value, ItemCondition::Sealed->value], true)) {
-            throw ValidationException::withMessages([
-                'condition' => [trans('item_donation.condition_not_accepted')],
-            ]);
-        }
+        $quantity = (int) ($data['quantity'] ?? 0);
+        $minQuantity = max(1, (int) ($category->min_quantity ?? 1));
 
-        $minQuantity = max(1, (int) ($category?->min_quantity ?? 1));
         if ($quantity < $minQuantity) {
             throw ValidationException::withMessages([
-                'quantity' => [trans('item_donation.quantity_below_category_min', ['min' => $minQuantity])],
+                'quantity' => ["Jumlah barang minimal untuk kategori ini adalah {$minQuantity}."],
             ]);
         }
 
-        if ($requirement->target_quantity !== null) {
-            $pendingQuantity = $this->itemDonationRepo->sumPendingQuantityForRequirement($requirement->id);
-            $remainingQuantity = $requirement->target_quantity - $requirement->collected_quantity - $pendingQuantity;
-
-            if ($quantity > $remainingQuantity) {
-                throw ValidationException::withMessages([
-                    'quantity' => [trans('item_donation.quantity_exceeds_remaining', ['remaining' => max(0, $remainingQuantity)])],
-                ]);
-            }
-        }
-
-        if ($category && $category->requires_expiry) {
+        if ($category->requires_expiry) {
             if (empty($data['expired_at'])) {
                 throw ValidationException::withMessages([
-                    'expired_at' => [trans('item_donation.expired_at_required')],
+                    'expired_at' => ['Tanggal kedaluwarsa wajib diisi untuk kategori ini.'],
                 ]);
             }
 
-            $minExpiryDays = (int) ($category->min_expiry_days ?? 0);
-            $minExpiryDate = now()->startOfDay()->addDays($minExpiryDays);
+            $minDays = max(0, (int) ($category->min_expiry_days ?? 0));
+            $minDate = Carbon::today()->addDays($minDays);
+            $expiredAt = Carbon::parse($data['expired_at'])->startOfDay();
 
-            if (Carbon::parse((string) $data['expired_at'])->startOfDay()->lt($minExpiryDate)) {
+            if ($expiredAt->lt($minDate)) {
                 throw ValidationException::withMessages([
-                    'expired_at' => [trans('item_donation.expired_at_min_days', ['days' => $minExpiryDays])],
+                    'expired_at' => ["Tanggal kedaluwarsa minimal {$minDays} hari dari hari ini."],
                 ]);
             }
         }
 
-        if ($category && $category->requires_medicine_type) {
-            $medicineType = $data['metadata']['medicine_type'] ?? null;
-
-            if (! is_string($medicineType) || MedicineType::tryFrom($medicineType) === null) {
+        if ($category->requires_medicine_type) {
+            if (! in_array($condition, [ItemCondition::New->value, ItemCondition::Sealed->value], true)) {
                 throw ValidationException::withMessages([
-                    'metadata.medicine_type' => [trans('item_donation.medicine_type_required')],
+                    'condition' => ['Obat-obatan dan kesehatan hanya boleh dalam kondisi baru atau tersegel.'],
+                ]);
+            }
+
+            $metadata = is_array($data['metadata'] ?? null) ? $data['metadata'] : [];
+            $medicineType = $metadata['medicine_type'] ?? null;
+            $validMedicineTypes = array_column(MedicineType::cases(), 'value');
+
+            if (! is_string($medicineType) || ! in_array($medicineType, $validMedicineTypes, true)) {
+                throw ValidationException::withMessages([
+                    'metadata.medicine_type' => ['Jenis obat (metadata.medicine_type) wajib diisi dan valid.'],
                 ]);
             }
         }
     }
 
-    private function generateUniqueDonationCode(): string
+    /**
+     * @param  array<string, mixed>  $data
+     * @return list<string>|null
+     */
+    private function extractImagePaths(array $data): ?array
     {
-        $year = now()->format('y');
+        if (array_key_exists('image_paths', $data)) {
+            return is_array($data['image_paths']) ? array_values($data['image_paths']) : [];
+        }
 
-        do {
-            $code = sprintf('DND-%s-%06d', $year, random_int(0, 999999));
-        } while ($this->itemDonationRepo->existsByDonationCode($code));
+        if (array_key_exists('image_path', $data) && is_string($data['image_path']) && $data['image_path'] !== '') {
+            return [$data['image_path']];
+        }
 
-        return $code;
+        return null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function buildPayload(int $userId, ItemCategory $category, array $data, bool $isCreate): array
+    {
+        $payload = [];
+
+        if ($isCreate) {
+            $payload['user_id'] = $userId;
+            $payload['status'] = ItemDonationStatus::Available->value;
+            $payload['pickup_radius_km'] = (int) ($data['pickup_radius_km'] ?? 3);
+        }
+
+        $copyFields = [
+            'item_category_id',
+            'title',
+            'description',
+            'condition',
+            'quantity',
+            'pickup_province',
+            'pickup_city',
+            'pickup_district',
+            'expired_at',
+            'metadata',
+        ];
+
+        foreach ($copyFields as $field) {
+            if (array_key_exists($field, $data)) {
+                $payload[$field] = $data[$field];
+            }
+        }
+
+        if ($isCreate || array_key_exists('item_category_id', $data)) {
+            $payload['unit'] = $category->default_unit ?: 'pcs';
+        }
+
+        if (array_key_exists('pickup_radius_km', $data) && $data['pickup_radius_km'] !== null) {
+            $payload['pickup_radius_km'] = (int) $data['pickup_radius_km'];
+        }
+
+        if (array_key_exists('pickup_latitude', $data) && array_key_exists('pickup_longitude', $data)) {
+            $payload['pickup_latitude'] = $data['pickup_latitude'] !== null
+                ? round((float) $data['pickup_latitude'], 2)
+                : null;
+            $payload['pickup_longitude'] = $data['pickup_longitude'] !== null
+                ? round((float) $data['pickup_longitude'], 2)
+                : null;
+        }
+
+        return $payload;
     }
 }

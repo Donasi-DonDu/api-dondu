@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\ItemDonationStatus;
+use App\Enums\MoneyDonationStatus;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -19,23 +19,9 @@ class IndexFundraiserDonationRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'status' => ['nullable', 'string', Rule::enum(ItemDonationStatus::class)],
-            'code' => ['nullable', 'string', 'max:50'],
-            'location_id' => ['nullable', 'integer', 'min:1'],
+            'payment_status' => ['nullable', 'string', Rule::enum(MoneyDonationStatus::class)],
+            'search' => ['nullable', 'string', 'max:100'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
-        ];
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    public function messages(): array
-    {
-        return [
-            'status.enum' => trans('item_donation.status_invalid'),
-            'per_page.integer' => trans('item_donation.per_page_integer'),
-            'per_page.min' => trans('item_donation.per_page_min'),
-            'per_page.max' => trans('item_donation.per_page_max'),
         ];
     }
 }

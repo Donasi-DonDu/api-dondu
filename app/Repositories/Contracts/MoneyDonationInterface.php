@@ -25,6 +25,11 @@ interface MoneyDonationInterface
      */
     public function getByCampaignId(int $campaignId, int $limit = 50): Collection;
 
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    public function getByCampaignIdPaginated(int $campaignId, array $filters = [], int $perPage = 15): LengthAwarePaginator;
+
     public function existsByTransactionCode(string $transactionCode): bool;
 
     /**

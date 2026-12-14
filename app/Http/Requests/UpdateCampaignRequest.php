@@ -16,6 +16,11 @@ class UpdateCampaignRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $this->merge(['donation_type' => DonationType::MONEY->value]);
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -35,8 +40,8 @@ class UpdateCampaignRequest extends FormRequest
             'purpose' => ['nullable', 'string'],
             'beneficiaries' => ['nullable', 'string'],
             'fund_usage_plan' => ['nullable', 'string'],
-            'donation_type' => ['sometimes', 'string', Rule::in(array_column(DonationType::cases(), 'value'))],
-            'target_amount' => ['sometimes', 'nullable', 'numeric', 'min:0'],
+            'donation_type' => ['sometimes', 'string', Rule::in([DonationType::MONEY->value])],
+            'target_amount' => ['sometimes', 'numeric', 'gt:0'],
             'start_date' => ['sometimes', 'date'],
             'end_date' => $endDateRules,
         ];

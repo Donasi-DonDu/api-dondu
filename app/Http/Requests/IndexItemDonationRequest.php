@@ -2,7 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\ItemCondition;
+use App\Enums\ItemDonationStatus;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class IndexItemDonationRequest extends FormRequest
 {
@@ -17,7 +20,22 @@ class IndexItemDonationRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'status' => ['nullable', 'string', Rule::in([
+                ItemDonationStatus::Available->value,
+                ItemDonationStatus::Unavailable->value,
+                'all',
+            ])],
+            'item_category_id' => ['nullable', 'integer', 'min:1'],
+            'condition' => ['nullable', 'string', Rule::enum(ItemCondition::class)],
+            'province' => ['nullable', 'string', 'max:100'],
+            'city' => ['nullable', 'string', 'max:100'],
+            'district' => ['nullable', 'string', 'max:100'],
+            'lat' => ['nullable', 'numeric', 'between:-90,90', 'required_with:lng'],
+            'lng' => ['nullable', 'numeric', 'between:-180,180', 'required_with:lat'],
+            'radius_km' => ['nullable', 'integer', 'min:1', 'max:200'],
+            'search' => ['nullable', 'string', 'max:100'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
+            'page' => ['nullable', 'integer', 'min:1'],
         ];
     }
 

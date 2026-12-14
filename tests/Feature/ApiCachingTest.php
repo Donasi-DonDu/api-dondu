@@ -34,7 +34,6 @@ class ApiCachingTest extends TestCase
     public function test_master_data_is_cached_and_does_not_requery_repository(): void
     {
         $mockRepo = Mockery::mock(MasterDataInterface::class);
-        $mockRepo->shouldReceive('getActiveMasterLocations')->once()->andReturn(new Collection);
         $mockRepo->shouldReceive('getCampaignCategories')->once()->andReturn(new Collection);
         $mockRepo->shouldReceive('getItemCategories')->once()->andReturn(new Collection);
         $this->app->instance(MasterDataInterface::class, $mockRepo);

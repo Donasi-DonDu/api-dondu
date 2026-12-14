@@ -2,57 +2,41 @@
 
 namespace App\Repositories\Contracts;
 
-use App\Models\Campaign;
-use App\Models\CampaignItemRequirement;
+use App\Models\ItemCategory;
 use App\Models\ItemDonation;
-use App\Models\ItemImage;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Database\Eloquent\Collection;
 
 interface ItemDonationInterface
 {
     /**
-     * @return Collection<int, ItemDonation>
+     * @param  array<string, mixed>  $filters
      */
-    public function getByCampaignId(int $campaignId): Collection;
+    public function getPublicPaginated(array $filters = [], int $perPage = 15): LengthAwarePaginator;
 
-    public function findByIdAndCampaignId(int $id, int $campaignId): ?ItemDonation;
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    public function getByUserIdPaginated(int $userId, array $filters = [], int $perPage = 15): LengthAwarePaginator;
+
+    public function findById(int $id): ?ItemDonation;
 
     public function findByIdWithRelations(int $id): ?ItemDonation;
 
-    public function findByIdForUpdate(int $id): ?ItemDonation;
-
-    public function getByUserId(int $userId, int $perPage = 15): LengthAwarePaginator;
-
-    public function countByCampaignId(int $campaignId): int;
-
-    public function existsByDonationCode(string $donationCode): bool;
-
-    public function findRequirementForUpdate(int $requirementId): ?CampaignItemRequirement;
-
-    public function campaignHasLocation(int $campaignId, int $locationId): bool;
-
-    public function sumPendingQuantityForRequirement(int $requirementId): int;
-
-    public function lockCampaignForUpdate(int $campaignId): ?Campaign;
-
-    public function incrementRequirementCollectedQuantity(CampaignItemRequirement $requirement, int $quantity): void;
-
-    public function incrementCampaignDonorCount(Campaign $campaign): void;
+    public function findCategoryById(int $id): ?ItemCategory;
 
     /**
      * @param  array<string, mixed>  $data
+     * @param  list<string>  $imagePaths
      */
-    public function create(array $data): ItemDonation;
-
-    public function createImage(int $itemDonationId, string $imageUrl, bool $isPrimary = true): ItemImage;
+    public function create(array $data, array $imagePaths = []): ItemDonation;
 
     /**
      * @param  array<string, mixed>  $data
+     * @param  list<string>|null  $imagePaths
      */
-    public function update(ItemDonation $itemDonation, array $data): ItemDonation;
+    public function update(ItemDonation $itemDonation, array $data, ?array $imagePaths = null): ItemDonation;
+
+    public function updateStatus(ItemDonation $itemDonation, string $status): ItemDonation;
 
     public function delete(ItemDonation $itemDonation): bool;
-
-    public function markVerifiedByCampaignId(int $campaignId): int;
 }

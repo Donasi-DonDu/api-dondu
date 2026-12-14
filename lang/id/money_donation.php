@@ -7,6 +7,8 @@ return [
     'create_failed' => 'Gagal membuat transaksi donasi uang.',
     'history_success' => 'Riwayat donasi uang berhasil diambil.',
     'history_failed' => 'Gagal mengambil riwayat donasi uang.',
+    'list_success' => 'Daftar donasi uang campaign berhasil diambil.',
+    'list_failed' => 'Gagal mengambil daftar donasi uang campaign.',
     'detail_success' => 'Detail donasi uang berhasil diambil.',
     'detail_failed' => 'Gagal mengambil detail donasi uang.',
     'campaign_not_eligible' => 'Campaign tidak aktif atau tidak menerima donasi uang.',

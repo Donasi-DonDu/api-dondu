@@ -43,8 +43,6 @@ class CampaignResource extends JsonResource
                 'name' => $this->user->name,
                 'email' => $this->user->email,
             ]),
-            'item_requirements' => CampaignItemRequirementResource::collection($this->whenLoaded('itemRequirements')),
-            'dropoff_locations' => LocationResource::collection($this->whenLoaded('locations')),
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
         ];

@@ -88,6 +88,35 @@ class MoneyDonationService
     }
 
     /**
+     * @param  array<string, mixed>  $filters
+     * @return array{
+     *     money_summary: array{target_amount: float, collected_amount: float, donor_count: int},
+     *     money_donations: LengthAwarePaginator
+     * }
+     */
+    public function getFundraiserCampaignDonations(int $campaignId, int $fundraiserId, array $filters = [], int $perPage = 15): array
+    {
+        $campaign = $this->campaignRepo->findById($campaignId);
+
+        if (! $campaign) {
+            throw new NotFoundHttpException(trans('campaign.not_found'));
+        }
+
+        if ($campaign->user_id !== $fundraiserId) {
+            throw new AccessDeniedHttpException(trans('campaign.unauthorized'));
+        }
+
+        return [
+            'money_summary' => [
+                'target_amount' => (float) $campaign->target_amount,
+                'collected_amount' => (float) $campaign->collected_amount,
+                'donor_count' => (int) ($campaign->donor_count ?? 0),
+            ],
+            'money_donations' => $this->moneyDonationRepo->getByCampaignIdPaginated($campaign->id, $filters, $perPage),
+        ];
+    }
+
+    /**
      * @return array{money_donation: MoneyDonation}
      */
     public function findDetail(int $id, User $user): array
