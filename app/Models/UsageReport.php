@@ -21,7 +21,6 @@ class UsageReport extends Model
         'receipt_image_url',
         'reported_at',
         'report_type',
-        'items_distributed',
     ];
 
     protected function casts(): array
@@ -30,7 +29,6 @@ class UsageReport extends Model
             'amount_used' => 'decimal:2',
             'reported_at' => 'datetime',
             'report_type' => UsageReportType::class,
-            'items_distributed' => 'integer',
         ];
     }
 

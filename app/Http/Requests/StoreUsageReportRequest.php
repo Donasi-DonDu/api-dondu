@@ -26,8 +26,7 @@ class StoreUsageReportRequest extends FormRequest
             'withdrawal_id' => ['nullable', 'integer', 'exists:withdrawals,id'],
             'title' => ['required', 'string', 'max:200'],
             'description' => ['required', 'string', 'max:2000'],
-            'amount_used' => ['required_if:report_type,money', 'nullable', 'numeric', 'min:1'],
-            'items_distributed' => ['required_if:report_type,item', 'nullable', 'integer', 'min:1'],
+            'amount_used' => ['required', 'numeric', 'min:1'],
             'receipt_image_url' => [
                 'nullable',
                 'string',
@@ -48,8 +47,7 @@ class StoreUsageReportRequest extends FormRequest
             'withdrawal_id.exists' => trans('usage_report.withdrawal_exists'),
             'title.required' => trans('usage_report.title_required'),
             'description.required' => trans('usage_report.description_required'),
-            'amount_used.required_if' => trans('usage_report.amount_used_required'),
-            'items_distributed.required_if' => trans('usage_report.items_distributed_required'),
+            'amount_used.required' => trans('usage_report.amount_used_required'),
         ];
     }
 }

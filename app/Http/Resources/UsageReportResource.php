@@ -21,7 +21,6 @@ class UsageReportResource extends JsonResource
             'title' => $this->title,
             'description' => $this->description,
             'amount_used' => $this->amount_used !== null ? (float) $this->amount_used : null,
-            'items_distributed' => $this->items_distributed !== null ? (int) $this->items_distributed : null,
             'receipt_image_url' => $this->resolveUrl($this->receipt_image_url),
             'reported_at' => $this->reported_at?->toISOString(),
             'campaign' => $this->whenLoaded('campaign', fn (): ?array => $this->campaign ? [

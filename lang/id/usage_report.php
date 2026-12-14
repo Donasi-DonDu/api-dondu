@@ -15,7 +15,6 @@ return [
     'title_required' => 'Judul laporan wajib diisi.',
     'description_required' => 'Deskripsi laporan wajib diisi.',
     'amount_used_required' => 'Nominal dana terpakai wajib diisi untuk laporan uang.',
-    'items_distributed_required' => 'Jumlah barang tersalurkan wajib diisi untuk laporan barang.',
     'per_page_integer' => 'Jumlah data per halaman harus berupa angka.',
     'per_page_min' => 'Jumlah data per halaman minimal 1.',
     'per_page_max' => 'Jumlah data per halaman maksimal 50.',
