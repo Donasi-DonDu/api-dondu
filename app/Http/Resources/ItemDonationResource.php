@@ -3,7 +3,9 @@
 namespace App\Http\Resources;
 
 use App\Contracts\FileStorageInterface;
+use App\Enums\ItemAvailabilityType;
 use App\Enums\ItemDonationStatus;
+use App\Enums\ItemMeetupPreference;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -20,20 +22,45 @@ class ItemDonationResource extends JsonResource
 
         $statusEnum = ItemDonationStatus::tryFrom($statusValue);
 
+        $availabilityValue = $this->availability_type instanceof ItemAvailabilityType
+            ? $this->availability_type->value
+            : (string) ($this->availability_type ?? ItemAvailabilityType::InStock->value);
+
+        $availabilityEnum = ItemAvailabilityType::tryFrom($availabilityValue);
+
         $locationLabel = implode(', ', array_filter([
             $this->pickup_district,
             $this->pickup_city,
             $this->pickup_province,
         ], fn (?string $part): bool => is_string($part) && trim($part) !== ''));
 
-        $distanceKm = $this->resource->getAttribute('distance_km');
+        $rawDistance = $this->resource->getAttribute('distance_km') ?? $this->resource->getAttribute('distance');
+
+        $viewer = $request->user('sanctum') ?? $request->user();
+        $canViewPrivateFields = $viewer !== null
+            && ($viewer->id === $this->user_id || $viewer->isAdmin());
+
+        $rawMeetups = is_array($this->meetup_preferences) ? $this->meetup_preferences : [];
+        $meetupDetails = array_values(array_map(function (mixed $pref): array {
+            $val = (string) $pref;
+            $enum = ItemMeetupPreference::tryFrom($val);
+
+            return [
+                'value' => $val,
+                'label' => $enum?->label() ?? $val,
+            ];
+        }, $rawMeetups));
 
         return [
             'id' => $this->id,
             'title' => $this->title,
             'description' => $this->description,
+            'tags' => is_array($this->tags) ? array_values($this->tags) : [],
+            'sku' => $this->when($canViewPrivateFields, $this->sku),
             'condition' => $this->condition?->value ?? $this->condition,
-            'quantity' => (int) $this->quantity,
+            'availability_type' => $availabilityValue,
+            'availability_label' => $availabilityEnum?->label() ?? $availabilityValue,
+            'quantity' => (int) ($this->quantity ?? 1),
             'unit' => $this->unit,
             'status' => $statusValue,
             'status_label' => $statusEnum?->label() ?? $statusValue,
@@ -50,9 +77,16 @@ class ItemDonationResource extends JsonResource
                 'radius_km' => (int) ($this->pickup_radius_km ?? 3),
                 'is_approximate' => true,
             ],
-            'distance_km' => $this->when($distanceKm !== null, fn (): float => (float) $distanceKm),
+            'meetup_preferences' => array_values(array_map(fn (mixed $pref): string => (string) $pref, $rawMeetups)),
+            'meetup_preference_details' => $meetupDetails,
+            'distance_km' => $this->when($rawDistance !== null, fn (): float => round((float) $rawDistance, 1)),
             'expired_at' => $this->expired_at?->toDateString(),
             'metadata' => $this->metadata,
+            'moderation' => $this->when($canViewPrivateFields, fn (): array => [
+                'rejection_reason' => $this->rejection_reason,
+                'reviewed_by' => $this->reviewed_by,
+                'reviewed_at' => $this->reviewed_at?->toISOString(),
+            ]),
             'category' => $this->whenLoaded('itemCategory', fn (): ?array => $this->itemCategory ? [
                 'id' => $this->itemCategory->id,
                 'name' => $this->itemCategory->name,

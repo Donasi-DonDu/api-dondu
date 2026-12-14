@@ -25,34 +25,61 @@ class ItemDonationEloquent implements ItemDonationInterface
         $perPage = max(1, min($perPage, self::MAX_PER_PAGE));
         $status = $filters['status'] ?? ItemDonationStatus::Available->value;
 
+        $publicStatuses = [
+            ItemDonationStatus::Available->value,
+            ItemDonationStatus::Unavailable->value,
+        ];
+
         $query = ItemDonation::query()
             ->with(['itemCategory', 'images', 'user:id,name,avatar'])
-            ->when($status !== 'all', fn (Builder $q): Builder => $q->where('status', $status))
+            ->when(
+                $status === 'all',
+                fn (Builder $q): Builder => $q->whereIn('status', $publicStatuses),
+                fn (Builder $q): Builder => $q->where('status', in_array($status, $publicStatuses, true) ? $status : ItemDonationStatus::Available->value)
+            )
             ->when($filters['item_category_id'] ?? null, fn (Builder $q, mixed $v): Builder => $q->where('item_category_id', (int) $v))
             ->when($filters['condition'] ?? null, fn (Builder $q, mixed $v): Builder => $q->where('condition', $v))
-            ->when($filters['province'] ?? null, fn (Builder $q, string $v): Builder => $q->whereRaw('LOWER(pickup_province) LIKE ?', ['%'.mb_strtolower(trim($v)).'%']))
-            ->when($filters['city'] ?? null, fn (Builder $q, string $v): Builder => $q->whereRaw('LOWER(pickup_city) LIKE ?', ['%'.mb_strtolower(trim($v)).'%']))
-            ->when($filters['district'] ?? null, fn (Builder $q, string $v): Builder => $q->whereRaw('LOWER(pickup_district) LIKE ?', ['%'.mb_strtolower(trim($v)).'%']))
+            ->when($filters['province'] ?? null, fn (Builder $q, string $v): Builder => $q->whereRaw('LOWER(COALESCE(pickup_province, \'\')) LIKE ?', ['%'.mb_strtolower(trim($v)).'%']))
+            ->when($filters['city'] ?? null, fn (Builder $q, string $v): Builder => $q->whereRaw('LOWER(COALESCE(pickup_city, \'\')) LIKE ?', ['%'.mb_strtolower(trim($v)).'%']))
+            ->when($filters['district'] ?? null, fn (Builder $q, string $v): Builder => $q->whereRaw('LOWER(COALESCE(pickup_district, \'\')) LIKE ?', ['%'.mb_strtolower(trim($v)).'%']))
             ->when($filters['search'] ?? null, function (Builder $q, string $v): Builder {
                 $term = '%'.mb_strtolower(trim($v)).'%';
 
                 return $q->where(function (Builder $sub) use ($term): void {
                     $sub->whereRaw('LOWER(title) LIKE ?', [$term])
                         ->orWhereRaw('LOWER(COALESCE(description, \'\')) LIKE ?', [$term])
-                        ->orWhereRaw('LOWER(pickup_city) LIKE ?', [$term])
-                        ->orWhereRaw('LOWER(pickup_district) LIKE ?', [$term]);
+                        ->orWhereRaw('LOWER(COALESCE(pickup_city, \'\')) LIKE ?', [$term])
+                        ->orWhereRaw('LOWER(COALESCE(pickup_district, \'\')) LIKE ?', [$term]);
                 });
             });
 
         if (isset($filters['lat'], $filters['lng'])) {
-            return $this->paginateWithRadius(
-                $query,
-                (float) $filters['lat'],
-                (float) $filters['lng'],
-                (int) ($filters['radius_km'] ?? 25),
-                $perPage,
-                max(1, (int) ($filters['page'] ?? request()->integer('page', 1)))
-            );
+            $lat = (float) $filters['lat'];
+            $lng = (float) $filters['lng'];
+            $radiusKm = (int) ($filters['radius_km'] ?? 25);
+            $sort = (string) ($filters['sort'] ?? 'nearest');
+
+            if ($query->getConnection()->getDriverName() === 'sqlite') {
+                return $this->paginateWithRadiusFallback(
+                    $query,
+                    $lat,
+                    $lng,
+                    $radiusKm,
+                    $sort,
+                    $perPage,
+                    max(1, (int) ($filters['page'] ?? request()->integer('page', 1)))
+                );
+            }
+
+            $query->radius($lat, $lng, $radiusKm);
+
+            if ($sort === 'latest') {
+                $query->reorder()->latest()->orderByDesc('id');
+            } else {
+                $query->orderByDesc('id');
+            }
+
+            return $query->paginate($perPage);
         }
 
         return $query->latest()->orderByDesc('id')->paginate($perPage);
@@ -80,6 +107,11 @@ class ItemDonationEloquent implements ItemDonationInterface
     public function findById(int $id): ?ItemDonation
     {
         return ItemDonation::query()->find($id);
+    }
+
+    public function findByIdForUpdate(int $id): ?ItemDonation
+    {
+        return ItemDonation::query()->where('id', $id)->lockForUpdate()->first();
     }
 
     public function findByIdWithRelations(int $id): ?ItemDonation
@@ -154,11 +186,12 @@ class ItemDonationEloquent implements ItemDonationInterface
      * Apply SQL bounding-box pre-filter and exact Haversine filtering in PHP
      * for cross-database compatibility across PostgreSQL, MySQL, and SQLite.
      */
-    private function paginateWithRadius(
+    private function paginateWithRadiusFallback(
         Builder $query,
         float $lat,
         float $lng,
         int $radiusKm,
+        string $sort,
         int $perPage,
         int $page
     ): LengthAwarePaginator {
@@ -183,9 +216,13 @@ class ItemDonationEloquent implements ItemDonationInterface
 
                 return $item;
             })
-            ->filter(fn (ItemDonation $item): bool => (float) $item->getAttribute('distance_km') <= $radiusKm)
-            ->sortBy('distance_km')
-            ->values();
+            ->filter(fn (ItemDonation $item): bool => (float) $item->getAttribute('distance_km') <= $radiusKm);
+
+        if ($sort !== 'latest') {
+            $filtered = $filtered->sortBy('distance_km');
+        }
+
+        $filtered = $filtered->values();
 
         $total = $filtered->count();
         $items = $filtered->forPage($page, $perPage)->values();

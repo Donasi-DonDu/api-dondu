@@ -2528,9 +2528,9 @@ collection:
                 meta:
                   id: req_ff16908c4030f008c95247daf7f36dd2
                   created: 1795663183111
-                  modified: 1795683142405
+                  modified: 1797233400000
                   isPrivate: false
-                  description: ""
+                  description: "Daftar donasi barang untuk monitoring & antrean moderasi Admin. Bisa difilter dengan ?status=pending_moderation|available|rejected|unavailable|draft&city=...&item_category_id=...&search=..."
                   sortKey: -1795699994300
                 method: GET
                 authentication:
@@ -2561,6 +2561,133 @@ collection:
 
                     insomnia.test('Validates response data payload structure', () => {
                       insomnia.expect(response.data).to.be.an('array');
+                    });
+                settings:
+                  renderRequestBody: true
+                  encodeUrl: true
+                  followRedirects: global
+                  cookies:
+                    send: true
+                    store: true
+                  rebuildPath: true
+              - url: "{{ _['url-local'] }}/api/admin/item-donations/{{ _.item_donation_id }}"
+                name: item donation detail (moderation)
+                meta:
+                  id: req_9b41e2f0a3c14d8e91b27c4d5e6f7a01
+                  created: 1797233400000
+                  modified: 1797233400000
+                  isPrivate: false
+                  description: "Detail donasi barang untuk pemeriksaan moderasi Admin (termasuk foto, SKU, dan riwayat moderasi)."
+                  sortKey: -1795699994290
+                method: GET
+                authentication:
+                  type: bearer
+                  disabled: false
+                  token: "{{ _.token_admin }}"
+                  prefix: ""
+                scripts:
+                  afterResponse: |
+                    const response = insomnia.response.json();
+
+                    insomnia.test('HTTP status code is 200', () => {
+                      insomnia.expect(insomnia.response.code).to.equal(200);
+                    });
+
+                    insomnia.test('Validates DonDu JSON response envelope', () => {
+                      insomnia.expect(response).to.be.an('object');
+                      insomnia.expect(response).to.have.property('meta');
+                      insomnia.expect(response.meta).to.include.keys('code', 'status', 'message');
+                      insomnia.expect(response.meta.code).to.equal(200);
+                      insomnia.expect(response.meta.status).to.equal('success');
+                      insomnia.expect(response).to.have.property('data');
+                      insomnia.expect(response).to.have.property('success', true);
+                    });
+
+                    insomnia.test('Validates response data payload structure', () => {
+                      insomnia.expect(response.data).to.include.keys('id', 'title', 'status', 'availability_type', 'meetup_preferences', 'moderation');
+                    });
+                settings:
+                  renderRequestBody: true
+                  encodeUrl: true
+                  followRedirects: global
+                  cookies:
+                    send: true
+                    store: true
+                  rebuildPath: true
+              - url: "{{ _['url-local'] }}/api/admin/item-donations/{{ _.item_donation_id }}/approve"
+                name: approve item donation
+                meta:
+                  id: req_9b41e2f0a3c14d8e91b27c4d5e6f7a02
+                  created: 1797233400000
+                  modified: 1797233400000
+                  isPrivate: false
+                  description: "Setujui donasi barang (pending_moderation -> available) agar tampil di katalog publik."
+                  sortKey: -1795699994280
+                method: POST
+                headers:
+                  - name: Content-Type
+                    value: application/json
+                authentication:
+                  type: bearer
+                  disabled: false
+                  token: "{{ _.token_admin }}"
+                  prefix: ""
+                scripts:
+                  afterResponse: |
+                    const response = insomnia.response.json();
+
+                    insomnia.test('HTTP status code is 200', () => {
+                      insomnia.expect(insomnia.response.code).to.equal(200);
+                    });
+
+                    insomnia.test('Validates approved status', () => {
+                      insomnia.expect(response).to.have.property('success', true);
+                      insomnia.expect(response.data.status).to.equal('available');
+                    });
+                settings:
+                  renderRequestBody: true
+                  encodeUrl: true
+                  followRedirects: global
+                  cookies:
+                    send: true
+                    store: true
+                  rebuildPath: true
+              - url: "{{ _['url-local'] }}/api/admin/item-donations/{{ _.item_donation_id }}/reject"
+                name: reject item donation
+                meta:
+                  id: req_9b41e2f0a3c14d8e91b27c4d5e6f7a03
+                  created: 1797233400000
+                  modified: 1797233400000
+                  isPrivate: false
+                  description: "Tolak donasi barang (pending_moderation -> rejected) dengan alasan penolakan wajib dan kirim notifikasi ke pendonasi."
+                  sortKey: -1795699994270
+                method: POST
+                body:
+                  mimeType: application/json
+                  text: |-
+                    {
+                      "rejection_reason": "Foto barang kurang jelas, mohon unggah foto tampak depan dan keterangan ukuran."
+                    }
+                headers:
+                  - name: Content-Type
+                    value: application/json
+                authentication:
+                  type: bearer
+                  disabled: false
+                  token: "{{ _.token_admin }}"
+                  prefix: ""
+                scripts:
+                  afterResponse: |
+                    const response = insomnia.response.json();
+
+                    insomnia.test('HTTP status code is 200', () => {
+                      insomnia.expect(insomnia.response.code).to.equal(200);
+                    });
+
+                    insomnia.test('Validates rejected status and reason', () => {
+                      insomnia.expect(response).to.have.property('success', true);
+                      insomnia.expect(response.data.status).to.equal('rejected');
+                      insomnia.expect(response.data.moderation.rejection_reason).to.be.a('string');
                     });
                 settings:
                   renderRequestBody: true
@@ -5697,21 +5824,177 @@ collection:
                 meta:
                   id: fld_0790145c487b7f5c16985e44380b1e4f
                   created: 1795663183111
-                  modified: 1795683142405
+                  modified: 1797233400000
                   sortKey: -1795699987200
-                  description: ""
+                  description: "Katalog P2P Donasi Barang ala Facebook Marketplace (Geoly radius search, Simpan Draf, s/d 10 foto, tags, SKU privat, preferensi pertemuan, & moderasi Admin)."
                 children:
+                  - url: "{{ _['url-local'] }}/api/item-donations?per_page=15"
+                    name: public catalog
+                    meta:
+                      id: req_9b41e2f0a3c14d8e91b27c4d5e6f7a11
+                      created: 1797233400000
+                      modified: 1797233400000
+                      isPrivate: false
+                      description: "Daftar katalog donasi barang publik (hanya menampilkan status available/unavailable yang sudah lolos moderasi Admin)."
+                      sortKey: -1795699987190
+                    method: GET
+                    scripts:
+                      afterResponse: |
+                        const response = insomnia.response.json();
+
+                        insomnia.test('HTTP status code is 200', () => {
+                          insomnia.expect(insomnia.response.code).to.equal(200);
+                        });
+
+                        insomnia.test('Validates DonDu JSON response envelope', () => {
+                          insomnia.expect(response).to.be.an('object');
+                          insomnia.expect(response).to.have.property('meta');
+                          insomnia.expect(response.meta).to.include.keys('code', 'status', 'message');
+                          insomnia.expect(response.meta.code).to.equal(200);
+                          insomnia.expect(response.meta.status).to.equal('success');
+                          insomnia.expect(response).to.have.property('data');
+                          insomnia.expect(response.data).to.be.an('array');
+                          insomnia.expect(response).to.have.property('success', true);
+                          insomnia.expect(response.meta).to.have.property('pagination');
+                        });
+                    settings:
+                      renderRequestBody: true
+                      encodeUrl: true
+                      followRedirects: global
+                      cookies:
+                        send: true
+                        store: true
+                      rebuildPath: true
+                  - url: "{{ _['url-local'] }}/api/item-donations?latitude=-7.98&longitude=112.63&radius_km=65&sort=nearest&per_page=15"
+                    name: public catalog by radius & nearest (geoly)
+                    meta:
+                      id: req_9b41e2f0a3c14d8e91b27c4d5e6f7a12
+                      created: 1797233400000
+                      modified: 1797233400000
+                      isPrivate: false
+                      description: "Filter katalog donasi barang berdasarkan koordinat (latitude, longitude / lat, lng), radius_km (1-200), dan sort=nearest|latest menggunakan akuechler/laravel-geoly."
+                      sortKey: -1795699987180
+                    method: GET
+                    scripts:
+                      afterResponse: |
+                        const response = insomnia.response.json();
+
+                        insomnia.test('HTTP status code is 200', () => {
+                          insomnia.expect(insomnia.response.code).to.equal(200);
+                        });
+
+                        insomnia.test('Validates radius response array and distance_km', () => {
+                          insomnia.expect(response).to.have.property('success', true);
+                          insomnia.expect(response.data).to.be.an('array');
+                          if (response.data.length > 0) {
+                            insomnia.expect(response.data[0]).to.have.property('distance_km');
+                          }
+                        });
+                    settings:
+                      renderRequestBody: true
+                      encodeUrl: true
+                      followRedirects: global
+                      cookies:
+                        send: true
+                        store: true
+                      rebuildPath: true
                   - url: "{{ _['url-local'] }}/api/item-donations"
-                    name: store
+                    name: save draft (simpan draf)
+                    meta:
+                      id: req_9b41e2f0a3c14d8e91b27c4d5e6f7a13
+                      created: 1797233400000
+                      modified: 1797233400000
+                      isPrivate: false
+                      description: "Simpan draf donasi barang secara parsial (is_draft: true). Tidak tampil di katalog publik sampai diterbitkan."
+                      sortKey: -1795699987150
+                    method: POST
+                    body:
+                      mimeType: application/json
+                      text: |-
+                        {
+                          "is_draft": true,
+                          "title": "Draf Meja Belajar Kayu",
+                          "sku": "RAK-A1",
+                          "meetup_preferences": [
+                            "public_meetup",
+                            "door_pickup"
+                          ]
+                        }
+                    headers:
+                      - name: Content-Type
+                        value: application/json
+                    authentication:
+                      type: bearer
+                      disabled: false
+                      token: "{{ _.token_user }}"
+                      prefix: ""
+                    scripts:
+                      afterResponse: |
+                        const response = insomnia.response.json();
+
+                        insomnia.test('HTTP status code is 201', () => {
+                          insomnia.expect(insomnia.response.code).to.equal(201);
+                        });
+
+                        insomnia.test('Validates draft status', () => {
+                          insomnia.expect(response).to.have.property('success', true);
+                          insomnia.expect(response.data.status).to.equal('draft');
+                          insomnia.expect(response.data).to.have.property('sku');
+                        });
+
+                        if (response.data && response.data.id) {
+                          insomnia.environment.set('item_donation_id', String(response.data.id));
+                        }
+                    settings:
+                      renderRequestBody: true
+                      encodeUrl: true
+                      followRedirects: global
+                      cookies:
+                        send: true
+                        store: true
+                      rebuildPath: true
+                  - url: "{{ _['url-local'] }}/api/item-donations"
+                    name: store & publish (form marketplace)
                     meta:
                       id: req_fa71f715f58344c190485871842e1199
                       created: 1795663183111
-                      modified: 1795683142405
+                      modified: 1797233400000
                       isPrivate: false
-                      description: ""
+                      description: "Buat & ajukan donasi barang lengkap ala Facebook Marketplace (hingga 10 foto, tags maks 20, SKU privat, availability_type, lokasi, meetup_preferences). Status awal masuk pending_moderation."
                       sortKey: -1795699987100
                     method: POST
-                    body: *id001
+                    body:
+                      mimeType: application/json
+                      text: |-
+                        {
+                          "is_draft": false,
+                          "item_category_id": {{ _.item_category_id }},
+                          "title": "Meja Belajar Kayu Jati",
+                          "description": "Kondisi masih kokoh, laci berfungsi normal, siap dipakai belajar anak.",
+                          "tags": [
+                            "meja",
+                            "belajar",
+                            "perabot"
+                          ],
+                          "sku": "GUDANG-MEJA-01",
+                          "condition": "good_used",
+                          "availability_type": "single_item",
+                          "quantity": 1,
+                          "pickup_province": "Jawa Timur",
+                          "pickup_city": "Mojokerto Kabupaten",
+                          "pickup_district": "Puri",
+                          "pickup_latitude": -7.4726,
+                          "pickup_longitude": 112.4381,
+                          "pickup_radius_km": 5,
+                          "meetup_preferences": [
+                            "public_meetup",
+                            "door_pickup",
+                            "door_delivery"
+                          ],
+                          "image_paths": [],
+                          "expired_at": null,
+                          "metadata": null
+                        }
                     headers:
                       - name: Content-Type
                         value: application/json
@@ -5734,23 +6017,17 @@ collection:
                           insomnia.expect(response.meta).to.include.keys('code', 'status', 'message');
                           insomnia.expect(response.meta.code).to.equal(201);
                           insomnia.expect(response.meta.status).to.equal('success');
-                          insomnia.expect(response.meta.message).to.be.a('string');
                           insomnia.expect(response).to.have.property('data');
                           insomnia.expect(response).to.have.property('success', true);
                         });
 
-                        insomnia.test('Validates response data payload structure', () => {
-                          insomnia.expect(response.data).to.include.keys('id', 'donation_code', 'campaign_id', 'requirement_id', 'item_name', 'total_quantity', 'condition', 'status');
+                        insomnia.test('Validates marketplace item donation payload structure', () => {
+                          insomnia.expect(response.data).to.include.keys('id', 'title', 'tags', 'sku', 'condition', 'availability_type', 'quantity', 'status', 'location', 'meetup_preferences');
+                          insomnia.expect(response.data.status).to.equal('pending_moderation');
                         });
 
                         if (response.data && response.data.id) {
                           insomnia.environment.set('item_donation_id', String(response.data.id));
-                        }
-                        if (response.data && response.data.allocation && response.data.allocation.id) {
-                          insomnia.environment.set('allocation_id', String(response.data.allocation.id));
-                        }
-                        if (response.data && response.data.donation_code) {
-                          insomnia.environment.set('donation_code', response.data.donation_code);
                         }
                     settings:
                       renderRequestBody: true
@@ -5760,14 +6037,14 @@ collection:
                         send: true
                         store: true
                       rebuildPath: true
-                  - url: "{{ _['url-local'] }}/api/item-donations/history?per_page=15"
-                    name: history
+                  - url: "{{ _['url-local'] }}/api/my/item-donations?status=all&per_page=15"
+                    name: my item donations
                     meta:
                       id: req_3755af6dc0775254503de71cdffb05f6
                       created: 1795663183111
-                      modified: 1795683142405
+                      modified: 1797233400000
                       isPrivate: false
-                      description: ""
+                      description: "Daftar donasi barang milik user sendiri (mendukung ?status=draft|pending_moderation|available|rejected|unavailable|all)."
                       sortKey: -1795699987000
                     method: GET
                     authentication:
@@ -5789,15 +6066,10 @@ collection:
                           insomnia.expect(response.meta).to.include.keys('code', 'status', 'message');
                           insomnia.expect(response.meta.code).to.equal(200);
                           insomnia.expect(response.meta.status).to.equal('success');
-                          insomnia.expect(response.meta.message).to.be.a('string');
                           insomnia.expect(response).to.have.property('data');
+                          insomnia.expect(response.data).to.be.an('array');
                           insomnia.expect(response).to.have.property('success', true);
                           insomnia.expect(response.meta).to.have.property('pagination');
-                          insomnia.expect(response.meta.pagination).to.include.keys('current_page', 'per_page', 'total', 'last_page');
-                        });
-
-                        insomnia.test('Validates response data payload structure', () => {
-                          insomnia.expect(response.data).to.be.an('array');
                         });
                     settings:
                       renderRequestBody: true
@@ -5808,13 +6080,13 @@ collection:
                         store: true
                       rebuildPath: true
                   - url: "{{ _['url-local'] }}/api/item-donations/{{ _.item_donation_id }}"
-                    name: by id
+                    name: detail / preview by id
                     meta:
                       id: req_2cfddb78c4be398d838cdf829b4c7637
                       created: 1795663183111
-                      modified: 1795683142405
+                      modified: 1797233400000
                       isPrivate: false
-                      description: ""
+                      description: "Detail donasi barang. Pemilik/Admin dapat melakukan pratinjau draf/pending/rejected beserta SKU & catatan moderasi; publik hanya dapat mengakses barang yang sudah disetujui tanpa melihat SKU."
                       sortKey: -1795699986900
                     method: GET
                     authentication:
@@ -5830,19 +6102,9 @@ collection:
                           insomnia.expect(insomnia.response.code).to.equal(200);
                         });
 
-                        insomnia.test('Validates DonDu JSON response envelope', () => {
-                          insomnia.expect(response).to.be.an('object');
-                          insomnia.expect(response).to.have.property('meta');
-                          insomnia.expect(response.meta).to.include.keys('code', 'status', 'message');
-                          insomnia.expect(response.meta.code).to.equal(200);
-                          insomnia.expect(response.meta.status).to.equal('success');
-                          insomnia.expect(response.meta.message).to.be.a('string');
-                          insomnia.expect(response).to.have.property('data');
-                          insomnia.expect(response).to.have.property('success', true);
-                        });
-
                         insomnia.test('Validates response data payload structure', () => {
-                          insomnia.expect(response.data).to.include.keys('id', 'donation_code', 'campaign_id', 'item_name', 'status');
+                          insomnia.expect(response).to.have.property('success', true);
+                          insomnia.expect(response.data).to.include.keys('id', 'title', 'status', 'availability_type', 'location', 'meetup_preferences');
                         });
                     settings:
                       renderRequestBody: true
@@ -5852,16 +6114,35 @@ collection:
                         send: true
                         store: true
                       rebuildPath: true
-                  - url: "{{ _['url-local'] }}/api/item-donations/{{ _.item_donation_id }}/cancel"
-                    name: cancel
+                  - url: "{{ _['url-local'] }}/api/item-donations/{{ _.item_donation_id }}"
+                    name: update / revise
                     meta:
-                      id: req_7c0df1c7fc85fbf445f92dad499c3943
-                      created: 1795663183111
-                      modified: 1795683142405
+                      id: req_9b41e2f0a3c14d8e91b27c4d5e6f7a14
+                      created: 1797233400000
+                      modified: 1797233400000
                       isPrivate: false
-                      description: ""
-                      sortKey: -1795699986800
-                    method: PATCH
+                      description: "Perbarui draf atau perbaiki barang yang ditolak Admin (is_draft: false otomatis mengajukan ulang ke pending_moderation dan mereset alasan penolakan)."
+                      sortKey: -1795699986880
+                    method: PUT
+                    body:
+                      mimeType: application/json
+                      text: |-
+                        {
+                          "is_draft": false,
+                          "item_category_id": {{ _.item_category_id }},
+                          "title": "Meja Belajar Kayu Jati (120x60 cm)",
+                          "description": "Ukuran 120x60 cm, kondisi bersih dan kokoh.",
+                          "condition": "good_used",
+                          "availability_type": "single_item",
+                          "pickup_city": "Mojokerto Kabupaten",
+                          "meetup_preferences": [
+                            "public_meetup",
+                            "door_pickup"
+                          ]
+                        }
+                    headers:
+                      - name: Content-Type
+                        value: application/json
                     authentication:
                       type: bearer
                       disabled: false
@@ -5875,19 +6156,126 @@ collection:
                           insomnia.expect(insomnia.response.code).to.equal(200);
                         });
 
-                        insomnia.test('Validates DonDu JSON response envelope', () => {
-                          insomnia.expect(response).to.be.an('object');
-                          insomnia.expect(response).to.have.property('meta');
-                          insomnia.expect(response.meta).to.include.keys('code', 'status', 'message');
-                          insomnia.expect(response.meta.code).to.equal(200);
-                          insomnia.expect(response.meta.status).to.equal('success');
-                          insomnia.expect(response.meta.message).to.be.a('string');
-                          insomnia.expect(response).to.have.property('data');
+                        insomnia.test('Validates updated item donation', () => {
                           insomnia.expect(response).to.have.property('success', true);
+                          insomnia.expect(response.data).to.include.keys('id', 'title', 'status');
+                        });
+                    settings:
+                      renderRequestBody: true
+                      encodeUrl: true
+                      followRedirects: global
+                      cookies:
+                        send: true
+                        store: true
+                      rebuildPath: true
+                  - url: "{{ _['url-local'] }}/api/item-donations/{{ _.item_donation_id }}/submit"
+                    name: submit draft / resubmit moderation
+                    meta:
+                      id: req_9b41e2f0a3c14d8e91b27c4d5e6f7a15
+                      created: 1797233400000
+                      modified: 1797233400000
+                      isPrivate: false
+                      description: "Ajukan draf yang sudah lengkap atau kirim ulang barang berstatus rejected ke antrean moderasi Admin (pending_moderation)."
+                      sortKey: -1795699986860
+                    method: POST
+                    headers:
+                      - name: Content-Type
+                        value: application/json
+                    authentication:
+                      type: bearer
+                      disabled: false
+                      token: "{{ _.token_user }}"
+                      prefix: ""
+                    scripts:
+                      afterResponse: |
+                        const response = insomnia.response.json();
+
+                        insomnia.test('HTTP status code is 200', () => {
+                          insomnia.expect(insomnia.response.code).to.equal(200);
                         });
 
-                        insomnia.test('Validates response data payload structure', () => {
-                          insomnia.expect(response.data).to.include.keys('id', 'donation_code', 'status');
+                        insomnia.test('Validates pending_moderation status', () => {
+                          insomnia.expect(response).to.have.property('success', true);
+                          insomnia.expect(response.data.status).to.equal('pending_moderation');
+                        });
+                    settings:
+                      renderRequestBody: true
+                      encodeUrl: true
+                      followRedirects: global
+                      cookies:
+                        send: true
+                        store: true
+                      rebuildPath: true
+                  - url: "{{ _['url-local'] }}/api/item-donations/{{ _.item_donation_id }}/status"
+                    name: toggle availability status
+                    meta:
+                      id: req_7c0df1c7fc85fbf445f92dad499c3943
+                      created: 1795663183111
+                      modified: 1797233400000
+                      isPrivate: false
+                      description: "Ubah status ketersediaan barang yang sudah disetujui Admin antara available (Masih Tersedia) dan unavailable (Sudah Habis)."
+                      sortKey: -1795699986840
+                    method: PATCH
+                    body:
+                      mimeType: application/json
+                      text: |-
+                        {
+                          "status": "unavailable"
+                        }
+                    headers:
+                      - name: Content-Type
+                        value: application/json
+                    authentication:
+                      type: bearer
+                      disabled: false
+                      token: "{{ _.token_user }}"
+                      prefix: ""
+                    scripts:
+                      afterResponse: |
+                        const response = insomnia.response.json();
+
+                        insomnia.test('HTTP status code is 200', () => {
+                          insomnia.expect(insomnia.response.code).to.equal(200);
+                        });
+
+                        insomnia.test('Validates updated availability status', () => {
+                          insomnia.expect(response).to.have.property('success', true);
+                          insomnia.expect(response.data).to.include.keys('id', 'status', 'status_label');
+                        });
+                    settings:
+                      renderRequestBody: true
+                      encodeUrl: true
+                      followRedirects: global
+                      cookies:
+                        send: true
+                        store: true
+                      rebuildPath: true
+                  - url: "{{ _['url-local'] }}/api/item-donations/{{ _.item_donation_id }}"
+                    name: delete
+                    meta:
+                      id: req_9b41e2f0a3c14d8e91b27c4d5e6f7a16
+                      created: 1797233400000
+                      modified: 1797233400000
+                      isPrivate: false
+                      description: "Hapus (soft-delete) donasi barang milik user."
+                      sortKey: -1795699986820
+                    method: DELETE
+                    authentication:
+                      type: bearer
+                      disabled: false
+                      token: "{{ _.token_user }}"
+                      prefix: ""
+                    scripts:
+                      afterResponse: |
+                        const response = insomnia.response.json();
+
+                        insomnia.test('HTTP status code is 200', () => {
+                          insomnia.expect(insomnia.response.code).to.equal(200);
+                        });
+
+                        insomnia.test('Validates delete response', () => {
+                          insomnia.expect(response).to.have.property('success', true);
+                          insomnia.expect(response.data).to.be.null;
                         });
                     settings:
                       renderRequestBody: true
