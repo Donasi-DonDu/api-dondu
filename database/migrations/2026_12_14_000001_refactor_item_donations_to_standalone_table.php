@@ -13,10 +13,10 @@ return new class extends Migration
     {
         Schema::dropIfExists('item_donation_locations');
         Schema::dropIfExists('item_claims');
-        Schema::dropIfExists('campaign_item_requirements');
-        Schema::dropIfExists('campaign_locations');
         Schema::dropIfExists('item_images');
         Schema::dropIfExists('item_donations');
+        Schema::dropIfExists('campaign_item_requirements');
+        Schema::dropIfExists('campaign_locations');
         Schema::dropIfExists('locations');
 
         Schema::create('item_donations', function (Blueprint $table): void {

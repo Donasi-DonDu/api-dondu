@@ -44,6 +44,7 @@ class ItemCategoryFactory extends Factory
         $name = $cycle === 0 ? $item['name'] : "{$item['name']} {$cycle}";
 
         return [
+            'parent_id' => null,
             'name' => $name,
             'slug' => Str::slug($name),
             'description' => 'Kebutuhan barang '.$name,
@@ -62,6 +63,8 @@ class ItemCategoryFactory extends Factory
             'min_expiry_days' => 0,
             'requires_medicine_type' => false,
             'icon' => null,
+            'sort_order' => 0,
+            'is_active' => true,
         ];
     }
 }

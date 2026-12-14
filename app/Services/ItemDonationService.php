@@ -35,6 +35,41 @@ class ItemDonationService
     }
 
     /**
+     * @return array<string, mixed>
+     */
+    public function getFilterOptions(): array
+    {
+        $metadata = $this->itemDonationRepo->getFilterMetadata();
+
+        return [
+            'categories' => $metadata['categories'],
+            'conditions' => collect(ItemCondition::cases())->map(fn (ItemCondition $condition): array => [
+                'value' => $condition->value,
+                'label' => $condition->label(),
+                'available_items_count' => $metadata['condition_counts'][$condition->value] ?? 0,
+            ])->values()->all(),
+            'locations' => [
+                'provinces' => $metadata['provinces'],
+                'cities' => $metadata['cities'],
+            ],
+            'posted_within_options' => [
+                ['value' => '24h', 'label' => '24 Jam Terakhir'],
+                ['value' => '7d', 'label' => '7 Hari Terakhir'],
+                ['value' => '30d', 'label' => '30 Hari Terakhir'],
+            ],
+            'sort_options' => [
+                ['value' => 'latest', 'label' => 'Terbaru'],
+                ['value' => 'oldest', 'label' => 'Terlama'],
+                ['value' => 'nearest', 'label' => 'Terdekat'],
+                ['value' => 'quantity_desc', 'label' => 'Jumlah Terbanyak'],
+                ['value' => 'quantity_asc', 'label' => 'Jumlah Tersedikit'],
+            ],
+            'radius_options_km' => [5, 10, 25, 50, 100],
+            'total_available_items' => $metadata['total_available_items'],
+        ];
+    }
+
+    /**
      * @param  array<string, mixed>  $filters
      */
     public function getMine(int $userId, array $filters = [], int $perPage = 15): LengthAwarePaginator

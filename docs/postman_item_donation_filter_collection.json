@@ -1,0 +1,327 @@
+{
+  "info": {
+    "name": "DonDu - Filter Donasi Barang (Marketplace)",
+    "description": "Koleksi endpoint filter & katalog Donasi Barang bergaya Facebook Marketplace untuk DonDu API.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    },
+    {
+      "key": "admin_token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "0a. Publik - Daftar Kategori Barang (Flat / Dropdown)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/item-categories",
+          "host": ["{{base_url}}"],
+          "path": ["api", "item-categories"],
+          "query": [
+            {
+              "key": "tree",
+              "value": "1",
+              "description": "Aktifkan untuk format bertingkat (root + children)",
+              "disabled": true
+            },
+            {
+              "key": "type",
+              "value": "goods",
+              "description": "food atau goods",
+              "disabled": true
+            },
+            {
+              "key": "search",
+              "value": "pakaian",
+              "disabled": true
+            }
+          ]
+        },
+        "description": "Mengambil daftar kategori barang aktif beserta metadata validasi form (default_unit, min_quantity, allowed_conditions, requires_expiry, requires_medicine_type, guidelines)."
+      }
+    },
+    {
+      "name": "0b. Admin - Buat Kategori Barang Baru (Full Metadata)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin_token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Elektronik\",\n  \"description\": \"Perangkat elektronik layak pakai untuk kebutuhan belajar dan rumah tangga.\",\n  \"examples\": \"laptop, kipas angin, lampu belajar\",\n  \"type\": \"goods\",\n  \"default_unit\": \"unit\",\n  \"min_quantity\": 1,\n  \"guidelines\": [\n    \"Minimal 1 unit.\",\n    \"Masih berfungsi normal dan aman digunakan.\"\n  ],\n  \"allowed_conditions\": [\"new\", \"good_used\"],\n  \"requires_expiry\": false,\n  \"min_expiry_days\": 0,\n  \"requires_medicine_type\": false,\n  \"icon\": \"laptop\",\n  \"sort_order\": 7,\n  \"is_active\": true\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/admin/item-categories",
+          "host": ["{{base_url}}"],
+          "path": ["api", "admin", "item-categories"]
+        },
+        "description": "Menambahkan kategori donasi barang baru dengan seluruh metadata aturan validasi dan langsung menginvalidasi cache master-data."
+      }
+    },
+    {
+      "name": "1. Ambil Opsi Filter & Daftar Kategori (Sidebar)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/item-donations/filters",
+          "host": ["{{base_url}}"],
+          "path": ["api", "item-donations", "filters"]
+        },
+        "description": "Mengambil daftar kategori (dengan jumlah barang tersedia), daftar kondisi, provinsi/kota yang tersedia, opsi waktu posting, opsi sorting, dan opsi radius km untuk sidebar filter Marketplace."
+      }
+    },
+    {
+      "name": "2. Semua Barang Tersedia (Default)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/item-donations",
+          "host": ["{{base_url}}"],
+          "path": ["api", "item-donations"]
+        },
+        "description": "Menampilkan daftar donasi barang yang statusnya available (default urut terbaru)."
+      }
+    },
+    {
+      "name": "3. Filter 1 Kategori (via Slug seperti Sidebar FB)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/item-donations?category_slug=pakaian",
+          "host": ["{{base_url}}"],
+          "path": ["api", "item-donations"],
+          "query": [
+            {
+              "key": "category_slug",
+              "value": "pakaian",
+              "description": "Slug kategori dari endpoint /api/item-donations/filters"
+            }
+          ]
+        },
+        "description": "Filter barang berdasarkan 1 slug kategori saat user mengklik kategori di sidebar."
+      }
+    },
+    {
+      "name": "4. Filter Multi Kategori & Tipe Kategori",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/item-donations?category_ids=1,3&category_type=goods",
+          "host": ["{{base_url}}"],
+          "path": ["api", "item-donations"],
+          "query": [
+            {
+              "key": "category_ids",
+              "value": "1,3",
+              "description": "Bisa dipisah koma (1,3) atau array category_ids[]=1&category_ids[]=3"
+            },
+            {
+              "key": "category_type",
+              "value": "goods",
+              "description": "food atau goods",
+              "disabled": true
+            }
+          ]
+        },
+        "description": "Filter barang dengan beberapa ID kategori sekaligus atau berdasarkan tipe kategori (food / goods)."
+      }
+    },
+    {
+      "name": "5. Filter Kondisi (Multi) & Rentang Jumlah",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/item-donations?conditions=new,sealed&min_quantity=1&max_quantity=20",
+          "host": ["{{base_url}}"],
+          "path": ["api", "item-donations"],
+          "query": [
+            {
+              "key": "conditions",
+              "value": "new,sealed",
+              "description": "Pilihan: new, good_used, sealed (pisah koma)"
+            },
+            {
+              "key": "min_quantity",
+              "value": "1"
+            },
+            {
+              "key": "max_quantity",
+              "value": "20"
+            }
+          ]
+        },
+        "description": "Filter barang berdasarkan beberapa kondisi sekaligus dan rentang jumlah."
+      }
+    },
+    {
+      "name": "6. Filter Lokasi (Kota/Provinsi) & Waktu Posting",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/item-donations?city=Malang&posted_within=30d&sort=latest",
+          "host": ["{{base_url}}"],
+          "path": ["api", "item-donations"],
+          "query": [
+            {
+              "key": "province",
+              "value": "Jawa Timur",
+              "disabled": true
+            },
+            {
+              "key": "city",
+              "value": "Malang"
+            },
+            {
+              "key": "district",
+              "value": "Lowokwaru",
+              "disabled": true
+            },
+            {
+              "key": "posted_within",
+              "value": "30d",
+              "description": "Pilihan: 24h, 7d, 30d"
+            },
+            {
+              "key": "sort",
+              "value": "latest",
+              "description": "Pilihan: latest, oldest, nearest, quantity_desc, quantity_asc"
+            }
+          ]
+        },
+        "description": "Filter barang berdasarkan wilayah dan rentang waktu posting (24 jam / 7 hari / 30 hari terakhir)."
+      }
+    },
+    {
+      "name": "7. Filter Radius Terdekat (GPS + Sort Nearest)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/item-donations?lat=-7.98&lng=112.63&radius_km=25&sort=nearest",
+          "host": ["{{base_url}}"],
+          "path": ["api", "item-donations"],
+          "query": [
+            {
+              "key": "lat",
+              "value": "-7.98"
+            },
+            {
+              "key": "lng",
+              "value": "112.63"
+            },
+            {
+              "key": "radius_km",
+              "value": "25",
+              "description": "1 sampai 200 km (default 25)"
+            },
+            {
+              "key": "sort",
+              "value": "nearest"
+            }
+          ]
+        },
+        "description": "Filter barang dalam radius tertentu dari koordinat user dan urutkan dari yang terdekat (distance_km)."
+      }
+    },
+    {
+      "name": "8. Pencarian Kata Kunci + Urutkan Jumlah Terbanyak",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/item-donations?search=pakaian&sort=quantity_desc&per_page=10",
+          "host": ["{{base_url}}"],
+          "path": ["api", "item-donations"],
+          "query": [
+            {
+              "key": "search",
+              "value": "pakaian",
+              "description": "Mencari di judul, deskripsi, kota, kecamatan, dan nama kategori"
+            },
+            {
+              "key": "sort",
+              "value": "quantity_desc"
+            },
+            {
+              "key": "per_page",
+              "value": "10"
+            }
+          ]
+        },
+        "description": "Mencari barang berdasarkan kata kunci (judul, deskripsi, lokasi, atau nama kategori) dan mengurutkan berdasarkan jumlah terbanyak."
+      }
+    }
+  ]
+}

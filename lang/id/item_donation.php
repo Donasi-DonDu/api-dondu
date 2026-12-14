@@ -8,6 +8,7 @@ return [
     'updated' => 'Donasi barang berhasil diperbarui.',
     'deleted' => 'Donasi barang berhasil dihapus.',
     'list_success' => 'Daftar donasi barang berhasil diambil.',
+    'filters_success' => 'Opsi filter donasi barang berhasil diambil.',
     'create_failed' => 'Gagal membuat donasi barang.',
     'history_success' => 'Riwayat donasi barang berhasil diambil.',
     'history_failed' => 'Gagal mengambil riwayat donasi barang.',
@@ -51,4 +52,9 @@ return [
     'per_page_integer' => 'Jumlah data per halaman harus berupa angka.',
     'per_page_min' => 'Jumlah data per halaman minimal 1.',
     'per_page_max' => 'Jumlah data per halaman maksimal 50.',
+    'sort_invalid' => 'Pilihan pengurutan tidak valid (latest, oldest, nearest, quantity_desc, quantity_asc).',
+    'posted_within_invalid' => 'Filter waktu posting tidak valid (24h, 7d, 30d).',
+    'lat_required_for_nearest' => 'Koordinat latitude wajib diisi saat mengurutkan berdasarkan jarak terdekat.',
+    'lng_required_for_nearest' => 'Koordinat longitude wajib diisi saat mengurutkan berdasarkan jarak terdekat.',
+    'max_quantity_gte' => 'Jumlah maksimal harus lebih besar atau sama dengan jumlah minimal.',
 ];

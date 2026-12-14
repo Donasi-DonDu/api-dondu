@@ -2,13 +2,16 @@
 
 namespace App\Repositories\Eloquents;
 
+use App\Enums\ItemCondition;
 use App\Enums\ItemDonationStatus;
 use App\Models\ItemCategory;
 use App\Models\ItemDonation;
 use App\Models\ItemImage;
 use App\Repositories\Contracts\ItemDonationInterface;
+use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator as ConcretePaginator;
 
 class ItemDonationEloquent implements ItemDonationInterface
@@ -24,12 +27,31 @@ class ItemDonationEloquent implements ItemDonationInterface
     {
         $perPage = max(1, min($perPage, self::MAX_PER_PAGE));
         $status = $filters['status'] ?? ItemDonationStatus::Available->value;
+        $postedSince = isset($filters['posted_within'])
+            ? $this->resolvePostedSince((string) $filters['posted_within'])
+            : null;
 
         $query = ItemDonation::query()
             ->with(['itemCategory', 'images', 'user:id,name,avatar'])
             ->when($status !== 'all', fn (Builder $q): Builder => $q->where('status', $status))
             ->when($filters['item_category_id'] ?? null, fn (Builder $q, mixed $v): Builder => $q->where('item_category_id', (int) $v))
+            ->when($filters['category_slug'] ?? null, fn (Builder $q, string $slug): Builder => $q->whereHas(
+                'itemCategory',
+                fn (Builder $cat): Builder => $cat->where('slug', $slug)
+            ))
+            ->when(! empty($filters['category_ids']), fn (Builder $q): Builder => $q->whereIn(
+                'item_category_id',
+                array_map('intval', $filters['category_ids'])
+            ))
+            ->when($filters['category_type'] ?? null, fn (Builder $q, string $type): Builder => $q->whereHas(
+                'itemCategory',
+                fn (Builder $cat): Builder => $cat->where('type', $type)
+            ))
             ->when($filters['condition'] ?? null, fn (Builder $q, mixed $v): Builder => $q->where('condition', $v))
+            ->when(! empty($filters['conditions']), fn (Builder $q): Builder => $q->whereIn('condition', $filters['conditions']))
+            ->when($filters['min_quantity'] ?? null, fn (Builder $q, mixed $v): Builder => $q->where('quantity', '>=', (int) $v))
+            ->when($filters['max_quantity'] ?? null, fn (Builder $q, mixed $v): Builder => $q->where('quantity', '<=', (int) $v))
+            ->when($postedSince !== null, fn (Builder $q): Builder => $q->where('created_at', '>=', $postedSince))
             ->when($filters['province'] ?? null, fn (Builder $q, string $v): Builder => $q->whereRaw('LOWER(pickup_province) LIKE ?', ['%'.mb_strtolower(trim($v)).'%']))
             ->when($filters['city'] ?? null, fn (Builder $q, string $v): Builder => $q->whereRaw('LOWER(pickup_city) LIKE ?', ['%'.mb_strtolower(trim($v)).'%']))
             ->when($filters['district'] ?? null, fn (Builder $q, string $v): Builder => $q->whereRaw('LOWER(pickup_district) LIKE ?', ['%'.mb_strtolower(trim($v)).'%']))
@@ -40,9 +62,12 @@ class ItemDonationEloquent implements ItemDonationInterface
                     $sub->whereRaw('LOWER(title) LIKE ?', [$term])
                         ->orWhereRaw('LOWER(COALESCE(description, \'\')) LIKE ?', [$term])
                         ->orWhereRaw('LOWER(pickup_city) LIKE ?', [$term])
-                        ->orWhereRaw('LOWER(pickup_district) LIKE ?', [$term]);
+                        ->orWhereRaw('LOWER(pickup_district) LIKE ?', [$term])
+                        ->orWhereHas('itemCategory', fn (Builder $cat): Builder => $cat->whereRaw('LOWER(name) LIKE ?', [$term]));
                 });
             });
+
+        $sort = isset($filters['sort']) ? (string) $filters['sort'] : null;
 
         if (isset($filters['lat'], $filters['lng'])) {
             return $this->paginateWithRadius(
@@ -51,11 +76,93 @@ class ItemDonationEloquent implements ItemDonationInterface
                 (float) $filters['lng'],
                 (int) ($filters['radius_km'] ?? 25),
                 $perPage,
-                max(1, (int) ($filters['page'] ?? request()->integer('page', 1)))
+                max(1, (int) ($filters['page'] ?? request()->integer('page', 1))),
+                $sort
             );
         }
 
-        return $query->latest()->orderByDesc('id')->paginate($perPage);
+        return $this->applySort($query, $sort)->paginate($perPage);
+    }
+
+    /**
+     * @return array{
+     *     categories: Collection<int, ItemCategory>,
+     *     condition_counts: array<string, int>,
+     *     provinces: list<array{name: string, available_items_count: int}>,
+     *     cities: list<array{name: string, province: ?string, available_items_count: int}>,
+     *     total_available_items: int
+     * }
+     */
+    public function getFilterMetadata(): array
+    {
+        $availableStatus = ItemDonationStatus::Available->value;
+
+        $categories = ItemCategory::query()
+            ->withCount([
+                'itemDonations as available_items_count' => static fn (Builder $query): Builder => $query->where('status', $availableStatus),
+            ])
+            ->orderBy('name')
+            ->get();
+
+        $conditionRows = ItemDonation::query()
+            ->select('condition')
+            ->selectRaw('COUNT(*) as total')
+            ->where('status', $availableStatus)
+            ->groupBy('condition')
+            ->get();
+
+        $conditionCounts = [];
+        foreach ($conditionRows as $row) {
+            $key = $row->condition instanceof ItemCondition
+                ? $row->condition->value
+                : (string) $row->condition;
+            $conditionCounts[$key] = (int) $row->getAttribute('total');
+        }
+
+        $provinces = ItemDonation::query()
+            ->select('pickup_province')
+            ->selectRaw('COUNT(*) as total')
+            ->where('status', $availableStatus)
+            ->whereNotNull('pickup_province')
+            ->where('pickup_province', '!=', '')
+            ->groupBy('pickup_province')
+            ->orderBy('pickup_province')
+            ->get()
+            ->map(static fn (ItemDonation $row): array => [
+                'name' => (string) $row->pickup_province,
+                'available_items_count' => (int) $row->getAttribute('total'),
+            ])
+            ->values()
+            ->all();
+
+        $cities = ItemDonation::query()
+            ->select('pickup_city', 'pickup_province')
+            ->selectRaw('COUNT(*) as total')
+            ->where('status', $availableStatus)
+            ->whereNotNull('pickup_city')
+            ->where('pickup_city', '!=', '')
+            ->groupBy('pickup_city', 'pickup_province')
+            ->orderBy('pickup_city')
+            ->get()
+            ->map(static fn (ItemDonation $row): array => [
+                'name' => (string) $row->pickup_city,
+                'province' => $row->pickup_province,
+                'available_items_count' => (int) $row->getAttribute('total'),
+            ])
+            ->values()
+            ->all();
+
+        $totalAvailableItems = ItemDonation::query()
+            ->where('status', $availableStatus)
+            ->count();
+
+        return [
+            'categories' => $categories,
+            'condition_counts' => $conditionCounts,
+            'provinces' => $provinces,
+            'cities' => $cities,
+            'total_available_items' => $totalAvailableItems,
+        ];
     }
 
     /**
@@ -150,6 +257,26 @@ class ItemDonationEloquent implements ItemDonationInterface
         }
     }
 
+    private function resolvePostedSince(string $window): ?Carbon
+    {
+        return match ($window) {
+            '24h' => now()->subHours(24),
+            '7d' => now()->subDays(7),
+            '30d' => now()->subDays(30),
+            default => null,
+        };
+    }
+
+    private function applySort(Builder $query, ?string $sort): Builder
+    {
+        return match ($sort) {
+            'oldest' => $query->oldest()->orderBy('id'),
+            'quantity_desc' => $query->orderByDesc('quantity')->orderByDesc('id'),
+            'quantity_asc' => $query->orderBy('quantity')->orderBy('id'),
+            default => $query->latest()->orderByDesc('id'),
+        };
+    }
+
     /**
      * Apply SQL bounding-box pre-filter and exact Haversine filtering in PHP
      * for cross-database compatibility across PostgreSQL, MySQL, and SQLite.
@@ -160,7 +287,8 @@ class ItemDonationEloquent implements ItemDonationInterface
         float $lng,
         int $radiusKm,
         int $perPage,
-        int $page
+        int $page,
+        ?string $sort = null
     ): LengthAwarePaginator {
         $latDelta = $radiusKm / 111.0;
         $lngDelta = $radiusKm / (111.0 * max(0.01, cos(deg2rad($lat))));
@@ -183,12 +311,35 @@ class ItemDonationEloquent implements ItemDonationInterface
 
                 return $item;
             })
-            ->filter(fn (ItemDonation $item): bool => (float) $item->getAttribute('distance_km') <= $radiusKm)
-            ->sortBy('distance_km')
-            ->values();
+            ->filter(fn (ItemDonation $item): bool => (float) $item->getAttribute('distance_km') <= $radiusKm);
 
-        $total = $filtered->count();
-        $items = $filtered->forPage($page, $perPage)->values();
+        $sorted = match ($sort) {
+            'latest' => $filtered->sortByDesc(static fn (ItemDonation $item): array => [
+                $item->created_at?->getTimestamp() ?? 0,
+                $item->id,
+            ]),
+            'oldest' => $filtered->sortBy(static fn (ItemDonation $item): array => [
+                $item->created_at?->getTimestamp() ?? 0,
+                $item->id,
+            ]),
+            'quantity_desc' => $filtered->sortByDesc(static fn (ItemDonation $item): array => [
+                (int) $item->quantity,
+                $item->id,
+            ]),
+            'quantity_asc' => $filtered->sortBy(static fn (ItemDonation $item): array => [
+                (int) $item->quantity,
+                $item->id,
+            ]),
+            default => $filtered->sortBy(static fn (ItemDonation $item): array => [
+                (float) $item->getAttribute('distance_km'),
+                -$item->id,
+            ]),
+        };
+
+        $sorted = $sorted->values();
+
+        $total = $sorted->count();
+        $items = $sorted->forPage($page, $perPage)->values();
 
         return new ConcretePaginator(
             $items,
