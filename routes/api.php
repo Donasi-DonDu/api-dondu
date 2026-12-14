@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\CampaignReviewController;
 use App\Http\Controllers\Admin\FaqController as AdminFaqController;
 use App\Http\Controllers\Admin\FundraiserVerificationController as AdminFundraiserVerificationController;
+use App\Http\Controllers\Admin\ItemDonationReviewController;
 use App\Http\Controllers\Admin\MasterDataManagementController;
 use App\Http\Controllers\Admin\MonitoringController;
 use App\Http\Controllers\Admin\NotificationController as AdminNotificationController;
@@ -126,6 +127,7 @@ Route::middleware(['auth:sanctum', 'access.token'])->group(function () {
         Route::get('/my/item-donations', [ItemDonationController::class, 'myIndex']);
         Route::post('/item-donations', [ItemDonationController::class, 'store']);
         Route::put('/item-donations/{id}', [ItemDonationController::class, 'update'])->whereNumber('id');
+        Route::post('/item-donations/{id}/submit', [ItemDonationController::class, 'submit'])->whereNumber('id');
         Route::patch('/item-donations/{id}/status', [ItemDonationController::class, 'updateStatus'])->whereNumber('id');
         Route::delete('/item-donations/{id}', [ItemDonationController::class, 'destroy'])->whereNumber('id');
 
@@ -211,8 +213,11 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'access.token', 'account.act
     Route::put('/item-categories/{id}', [MasterDataManagementController::class, 'updateItemCategory'])->whereNumber('id');
     Route::delete('/item-categories/{id}', [MasterDataManagementController::class, 'destroyItemCategory'])->whereNumber('id');
 
-    // Donation and payment monitoring.
+    // Donation and payment monitoring & item moderation.
     Route::get('/item-donations', [MonitoringController::class, 'itemDonations']);
+    Route::get('/item-donations/{id}', [ItemDonationReviewController::class, 'show'])->whereNumber('id');
+    Route::post('/item-donations/{id}/approve', [ItemDonationReviewController::class, 'approve'])->whereNumber('id');
+    Route::post('/item-donations/{id}/reject', [ItemDonationReviewController::class, 'reject'])->whereNumber('id');
     Route::get('/money-donations', [MonitoringController::class, 'moneyDonations']);
     Route::get('/monitoring', [MonitoringController::class, 'monitoring']);
     Route::get('/payment-logs', [MonitoringController::class, 'paymentLogs']);

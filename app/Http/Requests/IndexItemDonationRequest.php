@@ -14,6 +14,23 @@ class IndexItemDonationRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $merged = [];
+
+        if (! $this->filled('lat') && $this->filled('latitude')) {
+            $merged['lat'] = $this->input('latitude');
+        }
+
+        if (! $this->filled('lng') && $this->filled('longitude')) {
+            $merged['lng'] = $this->input('longitude');
+        }
+
+        if ($merged !== []) {
+            $this->merge($merged);
+        }
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -30,9 +47,12 @@ class IndexItemDonationRequest extends FormRequest
             'province' => ['nullable', 'string', 'max:100'],
             'city' => ['nullable', 'string', 'max:100'],
             'district' => ['nullable', 'string', 'max:100'],
-            'lat' => ['nullable', 'numeric', 'between:-90,90', 'required_with:lng'],
-            'lng' => ['nullable', 'numeric', 'between:-180,180', 'required_with:lat'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
+            'lat' => ['nullable', 'numeric', 'between:-90,90', 'required_with:lng', 'required_if:sort,nearest'],
+            'lng' => ['nullable', 'numeric', 'between:-180,180', 'required_with:lat', 'required_if:sort,nearest'],
             'radius_km' => ['nullable', 'integer', 'min:1', 'max:200'],
+            'sort' => ['nullable', 'string', Rule::in(['latest', 'nearest'])],
             'search' => ['nullable', 'string', 'max:100'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
             'page' => ['nullable', 'integer', 'min:1'],
