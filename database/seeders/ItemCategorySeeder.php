@@ -28,6 +28,7 @@ class ItemCategorySeeder extends Seeder
 
         $categories = [
             [
+                'parent_id' => null,
                 'slug' => 'makanan-instan',
                 'name' => 'Makanan Instan',
                 'description' => 'Makanan kemasan dan bahan pangan tahan lama yang masih tersegel.',
@@ -47,8 +48,11 @@ class ItemCategorySeeder extends Seeder
                 'requires_expiry' => true,
                 'min_expiry_days' => 30,
                 'icon' => 'utensils',
+                'sort_order' => 1,
+                'is_active' => true,
             ],
             [
+                'parent_id' => null,
                 'slug' => 'pakaian',
                 'name' => 'Pakaian',
                 'description' => 'Pakaian baru atau layak pakai yang bersih dan tidak sobek.',
@@ -68,8 +72,11 @@ class ItemCategorySeeder extends Seeder
                 'requires_expiry' => false,
                 'min_expiry_days' => 0,
                 'icon' => 'shirt',
+                'sort_order' => 2,
+                'is_active' => true,
             ],
             [
+                'parent_id' => null,
                 'slug' => 'perlengkapan-sekolah-buku',
                 'name' => 'Perlengkapan Sekolah & Buku',
                 'description' => 'Buku bacaan, buku pelajaran, tas sekolah, dan alat tulis.',
@@ -89,8 +96,11 @@ class ItemCategorySeeder extends Seeder
                 'requires_expiry' => false,
                 'min_expiry_days' => 0,
                 'icon' => 'book',
+                'sort_order' => 3,
+                'is_active' => true,
             ],
             [
+                'parent_id' => null,
                 'slug' => 'perlengkapan-ibadah-kebersihan',
                 'name' => 'Perlengkapan Ibadah & Kebersihan',
                 'description' => 'Perlengkapan ibadah dan kebutuhan kebersihan harian.',
@@ -111,8 +121,11 @@ class ItemCategorySeeder extends Seeder
                 'requires_expiry' => false,
                 'min_expiry_days' => 0,
                 'icon' => 'sparkles',
+                'sort_order' => 4,
+                'is_active' => true,
             ],
             [
+                'parent_id' => null,
                 'slug' => 'peralatan-rumah-tangga-lainnya',
                 'name' => 'Peralatan Rumah Tangga & Lainnya',
                 'description' => 'Peralatan rumah tangga layak pakai dan kebutuhan harian lainnya.',
@@ -132,6 +145,8 @@ class ItemCategorySeeder extends Seeder
                 'requires_expiry' => false,
                 'min_expiry_days' => 0,
                 'icon' => 'home',
+                'sort_order' => 5,
+                'is_active' => true,
             ],
         ];
 

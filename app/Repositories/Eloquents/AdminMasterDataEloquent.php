@@ -45,29 +45,48 @@ class AdminMasterDataEloquent implements AdminMasterDataInterface
 
     public function getItemCategories(): Collection
     {
-        return ItemCategory::query()->orderBy('id')->get();
+        return ItemCategory::query()
+            ->with(['parent:id,name,slug', 'children'])
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
     }
 
     public function findItemCategory(int $id): ?ItemCategory
     {
-        return ItemCategory::query()->find($id);
+        return ItemCategory::query()
+            ->with(['parent:id,name,slug', 'children'])
+            ->find($id);
     }
 
     public function createItemCategory(array $data): ItemCategory
     {
-        return ItemCategory::create($data);
+        return ItemCategory::create($data)->load(['parent:id,name,slug', 'children']);
     }
 
     public function updateItemCategory(ItemCategory $category, array $data): ItemCategory
     {
         $category->update($data);
 
-        return $category->refresh();
+        return $category->refresh()->load(['parent:id,name,slug', 'children']);
     }
 
     public function isItemCategoryInUse(int $id): bool
     {
-        return ItemDonation::query()->where('item_category_id', $id)->exists();
+        return ItemDonation::withTrashed()->where('item_category_id', $id)->exists();
+    }
+
+    public function hasChildItemCategories(int $id): bool
+    {
+        return ItemCategory::query()->where('parent_id', $id)->exists();
+    }
+
+    public function itemCategorySlugExists(string $slug, ?int $ignoreId = null): bool
+    {
+        return ItemCategory::withTrashed()
+            ->where('slug', $slug)
+            ->when($ignoreId !== null, fn ($query) => $query->where('id', '!=', $ignoreId))
+            ->exists();
     }
 
     public function deleteItemCategory(ItemCategory $category): bool

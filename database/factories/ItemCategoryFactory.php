@@ -21,6 +21,7 @@ class ItemCategoryFactory extends Factory
         $name = fake()->unique()->words(2, true);
 
         return [
+            'parent_id' => null,
             'name' => Str::title($name),
             'slug' => Str::slug($name),
             'description' => fake()->sentence(),
@@ -37,6 +38,8 @@ class ItemCategoryFactory extends Factory
             'requires_expiry' => false,
             'min_expiry_days' => 0,
             'icon' => 'package',
+            'sort_order' => 0,
+            'is_active' => true,
         ];
     }
 

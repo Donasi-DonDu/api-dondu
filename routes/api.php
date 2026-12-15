@@ -31,6 +31,7 @@ use App\Http\Controllers\FaqController;
 use App\Http\Controllers\FundraiserDonationController;
 use App\Http\Controllers\FundraiserVerificationController;
 use App\Http\Controllers\FundraiserVerificationOtpController;
+use App\Http\Controllers\ItemCategoryController;
 use App\Http\Controllers\ItemDonationController;
 use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\MoneyDonationController;
@@ -75,8 +76,9 @@ Route::post('/reset-password', ResetPasswordController::class);
 | Endpoints below can be accessed without authentication.
 */
 
-// Public master data, FAQs, transparency data, and payment gateway callback.
+// Public master data, item categories, FAQs, transparency data, and payment gateway callback.
 Route::get('/master-data', MasterDataController::class);
+Route::get('/item-categories', [ItemCategoryController::class, 'index']);
 Route::get('/faqs', [FaqController::class, 'index']);
 Route::get('/disbursements', [UsageReportController::class, 'publicDisbursements']);
 Route::post('/webhooks/payment-gateway', PaymentWebhookController::class)->middleware('callback.token');
@@ -89,6 +91,7 @@ Route::prefix('campaigns')->group(function () {
 
 Route::prefix('item-donations')->group(function () {
     Route::get('/', [ItemDonationController::class, 'index']);
+    Route::get('/filters', [ItemDonationController::class, 'filters']);
     Route::get('/{id}', [ItemDonationController::class, 'show'])->whereNumber('id');
 });
 
@@ -209,6 +212,7 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'access.token', 'account.act
 
     // Item category master data.
     Route::get('/item-categories', [MasterDataManagementController::class, 'indexItemCategories']);
+    Route::get('/item-categories/{id}', [MasterDataManagementController::class, 'showItemCategory'])->whereNumber('id');
     Route::post('/item-categories', [MasterDataManagementController::class, 'storeItemCategory']);
     Route::put('/item-categories/{id}', [MasterDataManagementController::class, 'updateItemCategory'])->whereNumber('id');
     Route::delete('/item-categories/{id}', [MasterDataManagementController::class, 'destroyItemCategory'])->whereNumber('id');

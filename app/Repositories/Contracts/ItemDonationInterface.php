@@ -5,6 +5,7 @@ namespace App\Repositories\Contracts;
 use App\Models\ItemCategory;
 use App\Models\ItemDonation;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection;
 
 interface ItemDonationInterface
 {
@@ -12,6 +13,17 @@ interface ItemDonationInterface
      * @param  array<string, mixed>  $filters
      */
     public function getPublicPaginated(array $filters = [], int $perPage = 15): LengthAwarePaginator;
+
+    /**
+     * @return array{
+     *     categories: Collection<int, ItemCategory>,
+     *     condition_counts: array<string, int>,
+     *     provinces: list<array{name: string, available_items_count: int}>,
+     *     cities: list<array{name: string, province: ?string, available_items_count: int}>,
+     *     total_available_items: int
+     * }
+     */
+    public function getFilterMetadata(): array;
 
     /**
      * @param  array<string, mixed>  $filters

@@ -14,6 +14,7 @@ class ItemCategoryResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'parent_id' => $this->parent_id,
             'name' => $this->name,
             'slug' => $this->slug,
             'description' => $this->description,
@@ -27,6 +28,14 @@ class ItemCategoryResource extends JsonResource
             'requires_expiry' => (bool) $this->requires_expiry,
             'min_expiry_days' => (int) ($this->min_expiry_days ?? 0),
             'icon' => $this->icon,
+            'sort_order' => (int) ($this->sort_order ?? 0),
+            'is_active' => (bool) ($this->is_active ?? true),
+            'parent' => $this->whenLoaded('parent', fn (): ?array => $this->parent ? [
+                'id' => $this->parent->id,
+                'name' => $this->parent->name,
+                'slug' => $this->parent->slug,
+            ] : null),
+            'children' => $this->whenLoaded('children', fn () => self::collection($this->children)),
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
         ];

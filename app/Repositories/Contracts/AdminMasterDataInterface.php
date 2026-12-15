@@ -36,5 +36,9 @@ interface AdminMasterDataInterface
 
     public function isItemCategoryInUse(int $id): bool;
 
+    public function hasChildItemCategories(int $id): bool;
+
+    public function itemCategorySlugExists(string $slug, ?int $ignoreId = null): bool;
+
     public function deleteItemCategory(ItemCategory $category): bool;
 }

@@ -55,6 +55,16 @@ class MasterDataManagementController extends Controller
         );
     }
 
+    public function showItemCategory(int $id): JsonResponse
+    {
+        $category = $this->masterDataService->findItemCategory($id);
+
+        return ResponseHelper::success(
+            new ItemCategoryResource($category),
+            trans('admin.category_detail_success')
+        );
+    }
+
     public function storeItemCategory(StoreItemCategoryRequest $request): JsonResponse
     {
         $category = $this->masterDataService->createItemCategory($request->validated());

@@ -10,6 +10,7 @@ use App\Http\Requests\StoreItemDonationRequest;
 use App\Http\Requests\UpdateItemDonationRequest;
 use App\Http\Requests\UpdateItemDonationStatusRequest;
 use App\Http\Resources\ItemDonationCollection;
+use App\Http\Resources\ItemDonationFilterResource;
 use App\Http\Resources\ItemDonationResource;
 use App\Services\ItemDonationService;
 use Illuminate\Http\JsonResponse;
@@ -28,6 +29,16 @@ class ItemDonationController extends Controller
         return ResponseHelper::success(
             new ItemDonationCollection($donations),
             trans('item_donation.list_success')
+        );
+    }
+
+    public function filters(): JsonResponse
+    {
+        $options = $this->itemDonationService->getFilterOptions();
+
+        return ResponseHelper::success(
+            new ItemDonationFilterResource($options),
+            trans('item_donation.filters_success')
         );
     }
 
