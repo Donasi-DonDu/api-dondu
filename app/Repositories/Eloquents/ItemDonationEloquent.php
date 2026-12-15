@@ -79,15 +79,32 @@ class ItemDonationEloquent implements ItemDonationInterface
         $sort = isset($filters['sort']) ? (string) $filters['sort'] : null;
 
         if (isset($filters['lat'], $filters['lng'])) {
-            return $this->paginateWithRadiusFallback(
-                $query,
-                (float) $filters['lat'],
-                (float) $filters['lng'],
-                (int) ($filters['radius_km'] ?? 25),
-                $perPage,
-                max(1, (int) ($filters['page'] ?? request()->integer('page', 1))),
-                $sort
-            );
+            $lat = (float) $filters['lat'];
+            $lng = (float) $filters['lng'];
+            $radiusKm = (int) ($filters['radius_km'] ?? 25);
+            $radiusSort = $sort ?? 'nearest';
+
+            if ($query->getConnection()->getDriverName() === 'sqlite') {
+                return $this->paginateWithRadiusFallback(
+                    $query,
+                    $lat,
+                    $lng,
+                    $radiusKm,
+                    $radiusSort,
+                    $perPage,
+                    max(1, (int) ($filters['page'] ?? request()->integer('page', 1)))
+                );
+            }
+
+            $query->radius($lat, $lng, $radiusKm);
+
+            if ($radiusSort !== 'nearest') {
+                $this->applySort($query->reorder(), $radiusSort);
+            } else {
+                $query->orderByDesc('id');
+            }
+
+            return $query->paginate($perPage);
         }
 
         return $this->applySort($query, $sort)->paginate($perPage);
@@ -300,9 +317,9 @@ class ItemDonationEloquent implements ItemDonationInterface
         float $lat,
         float $lng,
         int $radiusKm,
+        string $sort,
         int $perPage,
-        int $page,
-        ?string $sort = null
+        int $page
     ): LengthAwarePaginator {
         $latDelta = $radiusKm / 111.0;
         $lngDelta = $radiusKm / (111.0 * max(0.01, cos(deg2rad($lat))));
