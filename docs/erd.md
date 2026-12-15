@@ -13,7 +13,7 @@ Dokumen ini merangkum ERD konseptual dan struktur entitas implementasi aplikasi 
 | Entitas (Tabel) | Kolom Utama |
 |---|---|
 | `users` | `id`, `name`, `email`, `password`, `phone`, `role`, `account_status`, `fundraiser_status`, `address`, `google_id`, `avatar`, `notification_preferences` (JSON, nullable) |
-| `fundraiser_applications` | `id`, `user_id`, `ktp_number`, `ktp_image_url` (path privat), `bank_name`, `bank_account_number`, `bank_account_name`, `agreed_terms`, `status`, `admin_notes`, `reviewed_at` |
+| `fundraiser_applications` | `id`, `user_id`, `full_name`, `nik`, `ktp_image_path`, `selfie_image_path`, `extracted_nik`, `face_detected_in_ktp`, `face_detected_in_selfie`, `face_similarity_score`, `face_matched`, `kyc_notes`, `reviewed_by`, `rejection_reason`, `ktp_number`, `ktp_image_url` (path privat), `bank_name`, `bank_account_number`, `bank_account_name`, `agreed_terms`, `status`, `admin_notes`, `reviewed_at` |
 
 `users` dapat membuat campaign, menyimpan bookmark, berkomentar pada campaign (`campaign_comments`), melakukan donasi uang/barang, dan mengajukan verifikasi fundraiser. Satu user dapat memiliki banyak pengajuan fundraiser; setiap pengajuan terkait dengan satu user.
 
@@ -36,7 +36,7 @@ Satu user dapat membuat banyak campaign. Setiap campaign berada pada satu katego
 | `item_donations` | `id`, `user_id`, `item_category_id`, `title`, `description`, `condition`, `quantity`, `unit`, `status`, `pickup_province`, `pickup_city`, `pickup_district`, `pickup_latitude`, `pickup_longitude`, `pickup_radius_km`, `expired_at`, `metadata`, `availability_type`, `tags`, `sku`, `meetup_preferences`, `rejection_reason`, `reviewed_by`, `reviewed_at` |
 | `item_images` | `id`, `item_donation_id`, `image_path`, `is_primary`, `sort_order` |
 
-`item_donations` adalah model donasi barang mandiri (P2P marketplace). Setiap donasi barang milik satu user dan satu item_category. Donasi dapat memiliki banyak `item_images`. Status utama: `pending_moderation`, `available`, `unavailable`, `rejected`.
+`item_donations` adalah model donasi barang mandiri (P2P marketplace). Setiap donasi barang milik satu user dan satu item_category. Donasi dapat memiliki banyak `item_images`. Status utama: `draft`, `pending_moderation`, `available`, `unavailable`, `rejected`.
 
 ### Donasi uang dan pembayaran
 
@@ -54,7 +54,7 @@ Satu user dapat memberikan banyak donasi uang dan satu campaign dapat menerima b
 | `withdrawals` | `id`, `user_id`, `campaign_id`, `amount`, `purpose_note`, `bank_name`, `bank_account_number`, `bank_account_name`, `proof_transfer_url`, `transfer_reference`, `status`, `admin_notes`, `processed_at`, `reviewed_at` |
 | `usage_reports` | `id`, `campaign_id`, `withdrawal_id`, `report_type`, `title`, `description`, `amount_used` (nullable), `items_distributed` (nullable), `receipt_image_url` (nullable), `reported_at` |
 
-Campaign dapat memiliki banyak pengajuan pencairan dan laporan penggunaan (`money` maupun `item`). Untuk laporan barang (`report_type = item`), `amount_used` dan `receipt_image_url` bersifat `nullable`.
+Campaign dapat memiliki banyak pengajuan pencairan dan laporan penggunaan dana (`report_type = money`).
 
 ### Notifikasi, audit log, dan pengaturan platform
 
@@ -88,15 +88,15 @@ Campaign dapat memiliki banyak pengajuan pencairan dan laporan penggunaan (`mone
 ## Status enum (English `snake_case`)
 
 - **Account status (`AccountStatus`):** `active`, `inactive`, `under_review`.
-- **Fundraiser status (`FundraiserStatus`):** `none`, `pending_verification`, `revision_needed`, `approved`, `rejected`.
+- **Fundraiser status (`FundraiserStatus`):** `none`, `pending`, `pending_verification`, `revision_needed`, `approved`, `rejected`.
 - **Campaign status (`CampaignStatus`):** `draft`, `pending_verification`, `revision_needed`, `active`, `completed`, `rejected`.
-- **Donation type (`DonationType`):** `money`, `item`, `both`.
+- **Donation type (`DonationType`):** `money`.
 - **Item condition (`ItemCondition`):** `new`, `good_used`, `sealed`.
-- **Item availability (`ItemAvailabilityType`):** `in_stock`, `out_of_stock`.
-- **Item donation status (`ItemDonationStatus`):** `pending_moderation`, `available`, `unavailable`, `rejected`, `cancelled`.
+- **Item availability (`ItemAvailabilityType`):** `single_item`, `in_stock`.
+- **Item donation status (`ItemDonationStatus`):** `draft`, `pending_moderation`, `available`, `unavailable`, `rejected`.
 - **Money donation (`PaymentStatus`):** `pending`, `paid`, `failed`, `expired`.
 - **Withdrawal (`WithdrawalStatus`):** `pending`, `disbursed`, `rejected`.
-- **Usage report (`UsageReportType`):** `money`, `item`.
+- **Usage report (`UsageReportType`):** `money`.
 
 ## Perubahan arsitektural
 
@@ -110,6 +110,6 @@ Penggunaan donasi barang telah diubah dari model **campaig-centric** ke model **
 - Barang tidak lagi dikaitkan ke campaign, melainkan langsung ke donor & donee
 
 Endpoint khusus:
-- `GET/POST /item-donations` — katalog publik
+- `GET /item-donations` — katalog publik; `POST /item-donations` — buat donasi barang (butuh `auth:sanctum`)
 - `GET /my/item-donations` — donasi milik user
 - `POST /item-donations/{id}/submit` — publikasi ke moderasi

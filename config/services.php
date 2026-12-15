@@ -61,7 +61,7 @@ return [
     ],
 
     'kyc' => [
-        'url' => env('KYC_SERVICE_URL', 'https://dondu-kyc-api.onrender.com'),
+        'url' => env('KYC_SERVICE_URL', 'https://kyc.dondu.co-id.id/'),
         'api_key' => env('KYC_SERVICE_API_KEY'),
     ],
 ];
