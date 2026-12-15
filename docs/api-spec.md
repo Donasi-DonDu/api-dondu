@@ -61,9 +61,9 @@ Response sukses maupun error mengikuti envelope `meta`, `data`, dan `success`.
 | Donation type | `money`, `item`, `both` |
 | Item category type | `food`, `goods` |
 | Item condition | `new`, `good_used`, `sealed` |
+| Item availability | `in_stock`, `out_of_stock` |
 | Money donation | `pending`, `paid`, `failed`, `expired` |
-| Item donation / allocation | `scheduled`, `waiting_delivery`, `received`, `cancelled`, `in_distribution`, `distributed` |
-| Item claim | `pending_approval`, `approved`, `picked_up`, `rejected` |
+| Item donation | `pending_moderation`, `available`, `unavailable`, `rejected`, `cancelled`, `draft` |
 | Withdrawal | `pending`, `disbursed`, `rejected` |
 | Usage report type | `money`, `item` |
 
@@ -77,10 +77,10 @@ Response sukses maupun error mengikuti envelope `meta`, `data`, dan `success`.
 - `GET /auth/google/redirect`, `GET /auth/google/callback`, `POST /auth/google/exchange` autentikasi Google OAuth (callback redirect `?code={one-time-google-exchange-code}` atau `?error=google_authentication_failed|account_inactive`, lalu frontend menukar code sekali pakai via `POST /auth/google/exchange`).
 - `POST /forgot-password`, `POST /forgot-password/resend-otp`, `POST /forgot-password/verify-otp`, `POST /reset-password` alur reset kata sandi.
 - `POST /logout` mencabut access token aktif; kirim `{ "refresh_token": "..." }` secara opsional untuk mencabut refresh token pasangan sesi.
-- `GET /master-data` mengambil data master (kategori campaign, kategori barang, dan lokasi posko aktif). *(Endpoint `GET /landing` telah dihapus).*
+- `GET /master-data` mengambil data master (kategori campaign dan kategori barang). *(Endpoint `GET /landing` telah dihapus).*
 - `GET /faqs` menampilkan daftar FAQ publik.
 - `GET /campaigns` menampilkan campaign `active` dengan pencarian, kategori, dan jenis donasi (`campaigns` menyimpan `donor_count`, tanpa `slug`).
-- `GET /campaigns/{id}` menampilkan detail campaign, fundraiser, kebutuhan item (`campaign_item_requirements`), lokasi drop-off (`campaign_locations`), transparansi (`disbursements`, `usage_reports`), `recent_donations`, `comments_count`, dan 10 komentar terbaru (`campaign_comments`).
+- `GET /campaigns/{id}` menampilkan detail campaign, fundraiser, transparansi (`disbursements`, `usage_reports`), `recent_donations`, `comments_count`, dan 10 komentar terbaru (`campaign_comments`).
 - `GET /disbursements` menampilkan feed publik laporan penyaluran/penggunaan terbaru dari campaign `active`/`completed`.
 
 ### Akun, upload, bookmark, dan komentar campaign
@@ -109,20 +109,19 @@ Response sukses maupun error mengikuti envelope `meta`, `data`, dan `success`.
 
 Callback yang valid mencatat `payment_logs`, mengubah `payment_status` menjadi `paid` (hanya jika `transaction_status` = `settlement`/`capture` dan untuk Midtrans `fraud_status` kosong atau `accept`), dan menambah `collected_amount` serta `donor_count` pada campaign secara atomik; transaksi `expire`/`expired`/`cancel`/`deny`/`failed` tidak menambah saldo campaign.
 
-### Donasi barang
+### Katalog P2P Donasi Barang (Marketplace)
 
-- `POST /item-donations` mencatat donasi barang berdasarkan `requirement_id`, `quantity`, `condition` (`new`, `good_used`, `sealed`), `image_path`, `metadata`, `expired_at`, `notes`, `location_id`, dan `dropoff_schedule`, serta menghasilkan `donation_code` (`DND-YY-XXXXXX`).
-- `GET /item-donations/history` mengambil riwayat donasi barang user, `GET /item-donations/{id}` melihat detail donasi, dan `PATCH /item-donations/{id}/cancel` membatalkan donasi saat masih `scheduled`/`waiting_delivery`.
+- `GET /item-donations`, `GET /item-donations/{id}` membaca katalog barang `available`/`unavailable` yang lolos moderasi (mendukung geoly radius search).
+- `GET /my/item-donations` membaca riwayat postingan barang milik sendiri.
+- `POST /item-donations`, `PUT /item-donations/{id}`, `POST /item-donations/{id}/submit`, `PATCH /item-donations/{id}/status`, `DELETE /item-donations/{id}` mengelola postingan donasi barang (termasuk draf dan status ketersediaan).
 
 ### Fundraiser
 
 - `POST/GET /fundraiser-verification` dan `/fundraiser-verification/status` mengajukan (mengirim path KTP privat hasil `POST /uploads`) atau membaca status verifikasi KYC, dilengkapi alur OTP (`POST /fundraiser-verification/send-otp`, `POST /fundraiser-verification/resend-otp`, `POST /fundraiser-verification/verify-otp`).
 - `POST /fundraiser-verifications` dan `GET /fundraiser-verifications/me` mengajukan automated KYC (`multipart/form-data`: `full_name`, `ktp_image`, `selfie_image`; NIK diambil otomatis dari hasil pemindaian KTP) dan melihat status/hasil pengajuan terakhir user.
-- `GET/POST /my-campaigns` membaca dan membuat campaign milik fundraiser terverifikasi (`approved`).
+- `GET /my-campaigns` membaca dan membuat campaign milik fundraiser terverifikasi (`approved`).
 - `GET/PUT/DELETE /my-campaigns/{id}`, `GET /my-campaigns/{id}/preview`, `POST /my-campaigns/{id}/submit` mengelola, mem-preview, merevisi, dan mengajukan campaign.
-- `GET/POST/PUT/DELETE /my-campaigns/{campaign}/item-requirements[/{requirement}]` mengelola kebutuhan barang (`campaign_item_requirements`), dan `/my-campaigns/{campaign}/locations[/{location}]` mengelola lokasi penyerahan (posko master atau kustom via pivot `campaign_locations`). Rute alokasi lama fundraiser telah dihapus.
-- `GET /fundraiser/campaigns/{id}/donations` memonitor progress kebutuhan barang dan daftar alokasi donasi masuk (filter `status`, `code`, `location_id`, `per_page`).
-- `PUT /fundraiser/item-allocations/{id}/receive` mengonfirmasi penerimaan barang (mencatat `received_at`, `received_by`, menambah `collected_quantity` dan `donor_count`), dan `PUT /fundraiser/item-allocations/{id}/status` memperbarui tahap berurutan `received` → `in_distribution` → `distributed`.
+- `GET /fundraiser/campaigns/{id}/donations` memonitor progress donasi uang masuk.
 - `POST/GET /fundraiser/withdrawals` mengajukan dan membaca pencairan dana (validasi saldo tersedia atomik, anti pencairan ganda `pending`).
 - `GET/POST /fundraiser/campaigns/{id}/usage-reports` membaca (dengan filter `status`, `per_page`, `page`) dan mengunggah laporan penggunaan dana (`money`, `amount_used` wajib) atau laporan penyaluran barang (`item`, `items_distributed` wajib, `amount_used` dan `receipt_image_url` bersifat `nullable`).
 
@@ -132,10 +131,11 @@ Callback yang valid mencatat `payment_logs`, mengubah `payment_status` menjadi `
 - `GET /admin/users`, `GET /admin/users/{id}`, `PUT /admin/users/{id}/status` mengelola akun pengguna (pencabutan token saat `inactive` + pencatatan `audit_logs`).
 - `GET /admin/fundraiser-verifications`, `GET /admin/fundraiser-verifications/{id}`, `GET /admin/fundraiser-verifications/{id}/ktp`, `POST /admin/fundraiser-verifications/{id}/approve|reject|reject-automated|revision` meninjau antrean verifikasi fundraiser dan mengakses file KTP privat.
 - `GET /admin/campaigns`, `GET /admin/campaigns/{id}`, `POST /admin/campaigns/{id}/approve|reject|revision` meninjau antrean persetujuan campaign.
-- `GET/POST/PUT/DELETE /admin/campaign-categories[/{id}]`, `/admin/item-categories[/{id}]`, dan `/admin/locations[/{id}]` mengelola master data dengan proteksi relasi (`422` jika masih dipakai) serta pencatatan `audit_logs`.
+- `GET/POST/PUT/DELETE /admin/campaign-categories[/{id}]` dan `/admin/item-categories[/{id}]` mengelola master data dengan proteksi relasi (`422` jika masih dipakai) serta pencatatan `audit_logs`.
 - `GET/POST/PUT/DELETE /admin/faqs[/{id}]` mengelola FAQ publik.
-- `GET /admin/money-donations` dan `GET /admin/item-donations` memonitor transaksi berpaginasi.
-- `GET /admin/withdrawals` dan `PUT /admin/withdrawals/{id}/verify` memonitor dan memproses pencairan (`disbursed` / `rejected`) serta mencatat `audit_logs`.
+- `GET /admin/money-donations` memonitor donasi uang berpaginasi.
+- `GET /admin/item-donations`, `GET /admin/item-donations/{id}`, `POST /admin/item-donations/{id}/approve|reject` mengelola moderasi donasi barang.
+- `GET /admin/withdrawals` dan `PUT /admin/withdrawals/{id}/verify` memproses pencairan (`disbursed` / `rejected`) serta mencatat `audit_logs`.
 - `GET /admin/monitoring` dan `GET /admin/payment-logs` mengaudit transparansi platform dan log webhook pembayaran.
 - `GET/POST /admin/notifications` mengelola notifikasi (`notifications`).
 - `GET/PUT /admin/settings` membaca dan memperbarui konfigurasi platform (`settings`).
@@ -187,10 +187,6 @@ Response mengembalikan `transaction_code`, `payment_code`, `payment_status: "pen
 ```
 
 > Catatan: Untuk Midtrans, field `transaction_id` di-map ke `gateway_reference` secara internal. `payment_type` Midtrans (`qris`, `bank_transfer`, `echannel`, `permata`, `cstore`, `gopay`, `shopeepay`, `ovo`, `dana`, `akulaku`, `kredivo`, `bca_klikpay`, `credit_card`) dinormalisasi ke enum internal (termasuk memetakan `va_numbers[0].bank` dan `store` pada `cstore`).
-
-### Campaign dengan kebutuhan barang
-
-Campaign dapat mempunyai `donation_type` `money`, `item`, atau `both`, serta daftar `item_requirements` (`campaign_item_requirements`) berisi kategori, nama, spesifikasi, kondisi yang diterima, unit, dan `target_quantity`. Campaign donasi barang juga dapat memilih lokasi master atau membuat lokasi baru melalui `campaign_locations`.
 
 ## Kode HTTP
 
