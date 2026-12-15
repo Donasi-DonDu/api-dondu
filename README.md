@@ -13,8 +13,8 @@ Layanan RESTful API untuk platform donasi DonDu, mendukung donasi uang maupun ba
 
 | Komponen | Versi |
 |----------|-------|
-| **Bahasa & Framework** | PHP 8.3+ / Laravel 12 |
-| **Database** | MySQL 8.0+ |
+| **Bahasa & Framework** | PHP 8.3+ / Laravel 13 |
+| **Database** | SQLite (default di `.env.example`) / PostgreSQL (Supabase) / MySQL 8.0+ |
 | **Otentikasi** | Laravel Sanctum (Personal Access Tokens) |
 | **Gateway Pembayaran** | Midtrans (Snap / Core API Sandbox) |
 | **Documentasi API** | **Postman** / **Insomnia** (collection: `docs/API_DONDU_COMPLETE.yaml`) |
@@ -168,9 +168,13 @@ graphify update .
 php artisan test --compact
 
 # Jalankan file test tertentu atau filter
+php artisan test --compact tests/Feature/AuthTest.php
 php artisan test --compact --filter=CampaignTest
-php artisan test --compact tests/Feature/Auth/
+php artisan test --compact tests/Feature/ItemDonationTest.php
 ```
+
+Daftar feature test di `tests/Feature/`:
+`AuthTest.php`, `FundraiserVerificationTest.php`, `CampaignTest.php`, `MoneyDonationTest.php`, `WithdrawalTest.php`, `UsageReportTest.php`, `ConversationTest.php`, `AdminQueueTest.php`, `ItemDonationTest.php`, `ItemDonationFilterTest.php`, `ItemCategoryManagementTest.php`.
 
 Test dijalankan terhadap database terisolasi; tidak perlu setup manual `.env` database.
 

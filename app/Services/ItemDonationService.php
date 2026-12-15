@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Contracts\TransactionManagerInterface;
 use App\Enums\FundraiserStatus;
 use App\Enums\ItemAvailabilityType;
+use App\Enums\ItemCondition;
 use App\Enums\ItemDonationStatus;
 use App\Models\ItemCategory;
 use App\Models\ItemDonation;

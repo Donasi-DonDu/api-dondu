@@ -83,11 +83,6 @@ class User extends Authenticatable
         return $this->hasMany(Bookmark::class);
     }
 
-    public function campaignQuestions(): HasMany
-    {
-        return $this->hasMany(CampaignQuestion::class);
-    }
-
     public function withdrawals(): HasMany
     {
         return $this->hasMany(Withdrawal::class);

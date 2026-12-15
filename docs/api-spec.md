@@ -11,7 +11,7 @@ Spesifikasi ringkas REST API DonDu. API melayani donasi uang (mode simulasi MVP)
 | Upload | `POST /api/uploads` (`multipart/form-data`) untuk KTP (privat, `url: null`), poster, foto barang, avatar, laporan penggunaan, dan bukti transfer |
 | Authentication | Laravel Sanctum access token (`Bearer {token}`); refresh token hanya untuk `POST /auth/refresh` |
 | Role | `user`, `admin` |
-| Stack | Laravel 12, PHP 8.3, PostgreSQL (Supabase) / MySQL |
+| Stack | Laravel 13 (`^13.17`), PHP 8.3, SQLite (default lokal di `.env.example`) / PostgreSQL (Supabase) / MySQL |
 | Payment Gateway | **Simulated** (default MVP) atau **Midtrans Core API** (Sandbox/Production) via `PAYMENT_GATEWAY_DRIVER` |
 
 Response sukses maupun error mengikuti envelope `meta`, `data`, dan `success`.
@@ -56,16 +56,16 @@ Response sukses maupun error mengikuti envelope `meta`, `data`, dan `success`.
 | Domain | Nilai |
 |---|---|
 | Account status | `active`, `inactive`, `under_review` |
-| Fundraiser status | `none`, `pending_verification`, `revision_needed`, `approved`, `rejected` |
+| Fundraiser status | `none`, `pending`, `pending_verification`, `revision_needed`, `approved`, `rejected` |
 | Campaign status | `draft`, `pending_verification`, `revision_needed`, `active`, `completed`, `rejected` |
-| Donation type | `money`, `item`, `both` |
+| Donation type | `money` |
 | Item category type | `food`, `goods` |
 | Item condition | `new`, `good_used`, `sealed` |
-| Item availability | `in_stock`, `out_of_stock` |
+| Item availability | `single_item`, `in_stock` |
 | Money donation | `pending`, `paid`, `failed`, `expired` |
-| Item donation | `pending_moderation`, `available`, `unavailable`, `rejected`, `cancelled`, `draft` |
+| Item donation | `draft`, `pending_moderation`, `available`, `unavailable`, `rejected` |
 | Withdrawal | `pending`, `disbursed`, `rejected` |
-| Usage report type | `money`, `item` |
+| Usage report type | `money` |
 
 ## Modul API
 
@@ -117,13 +117,14 @@ Callback yang valid mencatat `payment_logs`, mengubah `payment_status` menjadi `
 
 ### Fundraiser
 
-- `POST/GET /fundraiser-verification` dan `/fundraiser-verification/status` mengajukan (mengirim path KTP privat hasil `POST /uploads`) atau membaca status verifikasi KYC, dilengkapi alur OTP (`POST /fundraiser-verification/send-otp`, `POST /fundraiser-verification/resend-otp`, `POST /fundraiser-verification/verify-otp`).
-- `POST /fundraiser-verifications` dan `GET /fundraiser-verifications/me` mengajukan automated KYC (`multipart/form-data`: `full_name`, `ktp_image`, `selfie_image`; NIK diambil otomatis dari hasil pemindaian KTP) dan melihat status/hasil pengajuan terakhir user.
+- **Alur 7-step KYC Fundraiser** mencakup dua grup endpoint:
+  - `/fundraiser-verification/*` (OTP & manual): `GET /fundraiser-verification/status`, `POST /fundraiser-verification/send-otp`, `POST /fundraiser-verification/resend-otp`, `POST /fundraiser-verification/verify-otp`, dan `POST /fundraiser-verification` (mengirim path KTP privat hasil `POST /uploads`).
+  - `/fundraiser-verifications/*` (Automated KYC via `https://kyc.dondu.co-id.id`): `POST /fundraiser-verifications` (`multipart/form-data`: `full_name`, `ktp_image`, `selfie_image`; NIK diekstrak otomatis via OCR KTP) dan `GET /fundraiser-verifications/me` (status & hasil KYC pengajuan terakhir).
 - `GET /my-campaigns` membaca dan membuat campaign milik fundraiser terverifikasi (`approved`).
 - `GET/PUT/DELETE /my-campaigns/{id}`, `GET /my-campaigns/{id}/preview`, `POST /my-campaigns/{id}/submit` mengelola, mem-preview, merevisi, dan mengajukan campaign.
 - `GET /fundraiser/campaigns/{id}/donations` memonitor progress donasi uang masuk.
 - `POST/GET /fundraiser/withdrawals` mengajukan dan membaca pencairan dana (validasi saldo tersedia atomik, anti pencairan ganda `pending`).
-- `GET/POST /fundraiser/campaigns/{id}/usage-reports` membaca (dengan filter `status`, `per_page`, `page`) dan mengunggah laporan penggunaan dana (`money`, `amount_used` wajib) atau laporan penyaluran barang (`item`, `items_distributed` wajib, `amount_used` dan `receipt_image_url` bersifat `nullable`).
+- `GET/POST /fundraiser/campaigns/{id}/usage-reports` membaca (dengan filter `status`, `per_page`, `page`) dan mengunggah laporan penggunaan dana (`money`, `amount_used` wajib).
 
 ### Admin
 

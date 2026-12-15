@@ -77,7 +77,9 @@ Login dan Google exchange mengembalikan `token`, `token_type`, `expires_at`, `re
 
 ---
 
-## Verifikasi Penggalang Dana
+## Verifikasi Penggalang Dana (7-Step KYC Flow)
+
+Mendukung alur 7-step KYC melalui dua grup endpoint: automated KYC (`/fundraiser-verifications/*` ke `https://kyc.dondu.co-id.id`) dan OTP/manual (`/fundraiser-verification/*`).
 
 | Method | Endpoint | Keterangan |
 |---|---|---|
@@ -131,7 +133,6 @@ Katalog donasi barang mandiri dari pengguna (donor) untuk penerima (donee) denga
 | GET | `/item-donations/{id}` | Publik; detail barang donasi |
 | GET | `/my/item-donations` | Auth; daftar donasi barang milik user sendiri (termasuk draf/rejected) |
 | POST | `/item-donations` | Auth; buat postingan donasi baru (bisa draf via `is_draft: true`) |
-| GET | `/item-donations/{id}` | Auth; detail barang milik sendiri |
 | PUT | `/item-donations/{id}` | Auth; perbarui data postingan (selama belum diterbitkan/dalam moderasi) |
 | POST | `/item-donations/{id}/submit` | Auth; terbitkan draf/revisi ke antrean moderasi Admin |
 | PATCH | `/item-donations/{id}/status` | Auth; perbarui status ketersediaan barang (`available`/`unavailable`) |
@@ -149,7 +150,7 @@ Semua endpoint di bagian ini membutuhkan Auth dan status penggalang dana `approv
 | GET | `/fundraiser/withdrawals` | Daftar pengajuan pencairan dana milik sendiri |
 | POST | `/fundraiser/withdrawals` | Ajukan pencairan dana dari saldo campaign (`available_balance`) |
 | GET | `/fundraiser/campaigns/{id}/usage-reports` | Daftar laporan penggunaan dana & barang pada campaign |
-| POST | `/fundraiser/campaigns/{id}/usage-reports` | Unggah laporan penggunaan dana (`money`) atau barang (`item`) beserta bukti pendukung |
+| POST | `/fundraiser/campaigns/{id}/usage-reports` | Unggah laporan penggunaan dana (`money`) beserta bukti pendukung |
 
 ---
 
@@ -1375,18 +1376,6 @@ Request (type=money):
 }
 ```
 
-Request (type=item):
-```json
-{
-    "report_type": "item",
-    "items_distributed": [
-        { "item_donation_id": 1, "quantity": 50, "notes": "Disalurkan ke RT 01" }
-    ],
-    "description": "Penyaluran beras ke warga",
-    "receipt_image": [file bukti opsional]
-}
-```
-
 ---
 
 ## Admin Endpoints
@@ -1631,17 +1620,18 @@ Request (rejected):
 | `danamonva` | ✓ | ✓ | Bank Transfer (Danamon VA) |
 | `gopay` | ✓ | ✓ | GoPay QR + deeplink |
 | `shopeepay` | ✓ | ✓ | ShopeePay QR + deeplink |
-| `ovo` | ✓ | ✗ | Tidak didukung Midtrans Core API |
-| `dana` | ✓ | ✗ | Tidak didukung Midtrans Core API |
-| `credit_card` | ✓ | ✗ | Tidak didukung Midtrans Core API |
-| `indomaret` | ✓ | ✗ | Tidak didukung Midtrans Core API |
-| `alfamart` | ✓ | ✗ | Tidak didukung Midtrans Core API |
-| `kredivo` | ✓ | ✗ | Tidak didukung Midtrans Core API |
-| `bca_klikpay` | ✓ | ✗ | Tidak didukung Midtrans Core API |
-| `bca_va` (alias `va_bri`, `bri_va`) | ✓ | ✓ | Alias untuk `bcava` |
-| `cstore_indomaret` (alias `indomaret`) | ✓ | ✗ | Alias untuk `indomaret` |
-| `klikpay` (alias `bca_klikpay`) | ✓ | ✗ | Alias untuk `bca_klikpay` |
-| `cc`/`card` (alias `credit_card`) | ✓ | ✗ | Alias untuk `credit_card` |
+| `ovo` | ✓ | ✓ | OVO |
+| `dana` | ✓ | ✓ | DANA |
+| `credit_card` | ✓ | ✓ | Credit Card (`card_token_id` wajib) |
+| `indomaret` | ✓ | ✓ | Convenience Store (Indomaret) |
+| `alfamart` | ✓ | ✓ | Convenience Store (Alfamart) |
+| `kredivo` | ✓ | ✓ | Kredivo |
+| `bca_klikpay` | ✓ | ✓ | BCA KlikPay |
+| `va_bri` / `bri_va` | ✓ | ✓ | Alias untuk `briva` |
+| `va_bca` / `bca_va` | ✓ | ✓ | Alias untuk `bcava` |
+| `cstore_indomaret` | ✓ | ✓ | Alias untuk `indomaret` |
+| `klikpay` | ✓ | ✓ | Alias untuk `bca_klikpay` |
+| `cc` / `card` | ✓ | ✓ | Alias untuk `credit_card` |
 
 > **Catatan:** Beberapa metode memiliki alias untuk kemudahan penggunaan.
 
@@ -1650,8 +1640,8 @@ Request (rejected):
 ### Konfigurasi Automated KYC
 
 ```env
-KYC_SERVICE_URL=https://dondu-kyc-api.onrender.com
 KYC_SERVICE_API_KEY=
+KYC_SERVICE_URL=https://kyc.dondu.co-id.id/
 ```
 
 ---
@@ -1661,16 +1651,16 @@ KYC_SERVICE_API_KEY=
 | Domain | Nilai |
 |---|---|
 | Account status | `active`, `inactive`, `under_review` |
-| Fundraiser status | `none`, `pending_verification`, `revision_needed`, `approved`, `rejected` |
+| Fundraiser status | `none`, `pending`, `pending_verification`, `revision_needed`, `approved`, `rejected` |
 | Campaign status | `draft`, `pending_verification`, `revision_needed`, `active`, `completed`, `rejected` |
-| Donation type | `money`, `item`, `both` |
+| Donation type | `money` |
 | Item category type | `food`, `goods` |
 | Item condition | `new`, `good_used`, `sealed` |
-| Item availability | `in_stock`, `out_of_stock` |
+| Item availability | `single_item`, `in_stock` |
 | Money donation | `pending`, `paid`, `failed`, `expired` |
-| Item donation | `pending_moderation`, `available`, `unavailable`, `rejected`, `cancelled`, `draft` |
+| Item donation | `draft`, `pending_moderation`, `available`, `unavailable`, `rejected` |
 | Withdrawal | `pending`, `disbursed`, `rejected` |
-| Usage report type | `money`, `item` |
+| Usage report type | `money` |
 
 ---
 

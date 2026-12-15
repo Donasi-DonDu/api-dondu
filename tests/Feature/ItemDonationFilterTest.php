@@ -240,12 +240,12 @@ class ItemDonationFilterTest extends TestCase
         // Reject sort=nearest without coordinates
         $this->getJson('/api/item-donations?sort=nearest')
             ->assertStatus(422)
-            ->assertJsonValidationErrors(['lat', 'lng']);
+            ->assertJsonValidationErrors(['lat', 'lng'], 'meta.errors');
 
         // Reject invalid sort, posted_within, and max_quantity < min_quantity
         $this->getJson('/api/item-donations?sort=unknown&posted_within=99d&min_quantity=10&max_quantity=5')
             ->assertStatus(422)
-            ->assertJsonValidationErrors(['sort', 'posted_within', 'max_quantity']);
+            ->assertJsonValidationErrors(['sort', 'posted_within', 'max_quantity'], 'meta.errors');
 
         $donor = User::factory()->create([
             'fundraiser_status' => FundraiserStatus::APPROVED,

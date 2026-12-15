@@ -73,11 +73,6 @@ class Campaign extends Model
         return $this->hasMany(CampaignComment::class);
     }
 
-    public function questions(): HasMany
-    {
-        return $this->hasMany(CampaignQuestion::class);
-    }
-
     public function withdrawals(): HasMany
     {
         return $this->hasMany(Withdrawal::class);

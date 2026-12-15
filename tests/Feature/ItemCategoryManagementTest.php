@@ -97,7 +97,7 @@ class ItemCategoryManagementTest extends TestCase
             'parent_id' => $childId,
         ])
             ->assertStatus(422)
-            ->assertJsonValidationErrors(['parent_id']);
+            ->assertJsonValidationErrors(['parent_id'], 'meta.errors');
 
         // Valid update with expiry rules
         $this->putJson("/api/admin/item-categories/{$childId}", [
@@ -231,13 +231,13 @@ class ItemCategoryManagementTest extends TestCase
         // Blocked while referenced by an active donation
         $this->deleteJson("/api/admin/item-categories/{$usedCategory->id}")
             ->assertStatus(422)
-            ->assertJsonValidationErrors(['item_category']);
+            ->assertJsonValidationErrors(['item_category'], 'meta.errors');
 
         // Still blocked if donation is soft-deleted (FK restrictOnDelete protection)
         $donation->delete();
         $this->deleteJson("/api/admin/item-categories/{$usedCategory->id}")
             ->assertStatus(422)
-            ->assertJsonValidationErrors(['item_category']);
+            ->assertJsonValidationErrors(['item_category'], 'meta.errors');
 
         // Blocked while having active child subcategories
         $parentCategory = ItemCategory::factory()->create();
@@ -247,7 +247,7 @@ class ItemCategoryManagementTest extends TestCase
 
         $this->deleteJson("/api/admin/item-categories/{$parentCategory->id}")
             ->assertStatus(422)
-            ->assertJsonValidationErrors(['item_category']);
+            ->assertJsonValidationErrors(['item_category'], 'meta.errors');
 
         // Deleting unused child succeeds, then deleting parent succeeds
         $this->deleteJson("/api/admin/item-categories/{$childCategory->id}")

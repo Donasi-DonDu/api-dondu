@@ -218,7 +218,7 @@ that warning as a lost edit and re-apply it to the canonical path.
 Solve the task with the smallest complete diff while strictly obeying all rules below. End every reply in 1–2 lines: what you skipped/did not check, and any risk the user must know.
 
 1. **Targeted Scope:** Read only the target file and its direct contract/test. Grep callers **only** when changing method signatures or shared logic. Skip unrequested features and "for later" abstractions.
-2. **Reuse First:** Use existing helpers, services, repository methods, and Laravel 12 / PHP 8.3 features. Never add dependencies or base folders without approval.
+2. **Reuse First:** Use existing helpers, services, repository methods, and Laravel 13 / PHP 8.3 features. Never add dependencies or base folders without approval.
 3. **Mandatory Layers:** Keep `FormRequest` → `Controller` → `Service` → `Repository (Contract + Eloquent)` → `JsonResource` intact without extra wrappers.
 4. **Tests:** Write/update focused PHPUnit feature tests (`php artisan make:test --phpunit {name}`, no suite prefix, using factories & `fake()`) for non-trivial logic, auth, or money/item calculations.
 
@@ -241,7 +241,7 @@ Solve the task with the smallest complete diff while strictly obeying all rules 
 
 ## Tools & Exploration (Token-Efficient)
 
-* **Stack:** Pure REST API Backend on **Laravel 12** & **PHP 8.3** (no Blade views, Vite, or frontend). Check `composer show --direct` before assuming package versions.
+* **Stack:** Pure REST API Backend on **Laravel 13** (`^13.17`) & **PHP 8.3** (no Blade views, Vite, or frontend). Check `composer show --direct` before assuming package versions.
 * **Codebase Search:** Read files directly when paths are known. Use `graphify query "<question>"` (`~/.local/bin/graphify`, graph at `graphify-out/graph.json`) **only** for broad cross-module tracing—never inspect `graphify-out/` directly with `ls`/`Glob`/`Grep`. Run `graphify update .` only once at the end of multi-file feature changes (ignore large diffs to `graphify-out/graph.json`).
 * **Rules & Skills:** Load `.ai/rules/index.md` (`grep -rin 'keyword' .ai/rules`) or `**/skills/**` **only** when working inside that specific domain.
 * **Laravel Tools:** Prefer Laravel Boost MCP (`database-query` read-only, `database-schema`, `get-absolute-url`, `search-docs` using broad topic queries without package names), `php artisan make:* --no-interaction`, `route:list`, and `config:show`.
@@ -262,18 +262,18 @@ Solve the task with the smallest complete diff while strictly obeying all rules 
 
 ---
 
-## Domain Context: DonDu (Money & Goods Donation MVP)
+## Domain Context: DonDu (Money Campaigns & P2P Item Donations)
 
-* **API & Auth:** Laravel Sanctum (`Bearer <token>`). Envelope: `{ "code": 200, "status": "success"|"error", "message": "...", "data": ... }` (+ `pagination` for lists). Code, DB columns, routes, enum keys, and status values must be English (`snake_case` for DB/status). Webhook `POST /api/webhooks/payment-gateway` logs to `payment_logs`.
-* **16 ERD Tables:** `users`, `fundraiser_applications`, `campaign_categories`, `campaigns` (with `item_requirements` & handover locations), `bookmarks`, `campaign_questions`, `withdrawals`, `usage_reports`, `locations`, `item_categories`, `item_donations`, `item_donation_locations`, `item_images`, `item_claims`, `money_donations`, `payment_logs`.
+* **API & Auth:** Laravel Sanctum (`Bearer <token>`). Envelope: `{ "meta": { "code": 200, "status": "success"|"error", "message": "...", "pagination"?: {...}, "errors"?: {...} }, "data": ..., "success": true|false }`. Code, DB columns, routes, enum keys, and status values must be English (`snake_case` for DB/status). Webhook `POST /api/webhooks/payment-gateway` logs to `payment_logs`.
+* **Active ERD Tables:** `users`, `fundraiser_applications`, `campaign_categories`, `campaigns`, `bookmarks`, `campaign_comments`, `withdrawals`, `usage_reports`, `item_categories`, `item_donations`, `item_images`, `money_donations`, `payment_logs`, `conversations`, `messages`, `notifications`, `notification_reads`, `audit_logs`, `settings`, `faqs` (dropped legacy tables: `item_donation_locations`, `item_claims`, `campaign_item_requirements`, `campaign_locations`, `locations`, `campaign_questions`).
 * **Roles (`users.role` is strictly `user` or `admin` — NEVER create a `fundraiser` role):**
-  * **Guest:** Landing summary, master data, active campaigns/search/filters, campaign detail (progress, requirements, locations, transparency logs, Q&A).
-  * **`user` (Donor):** Profile/password/bookmarks, post Q&A, donate `money`/`item`, submit `item_claims`. Public registration MUST hardcode `role = 'user'` and ignore `role` input.
-  * **`user` as Fundraiser (`fundraiser_applications.status === 'approved'` & `is_fundraiser = true`, `role` stays `'user'`):** Create/revise campaigns (`donation_type`: `money`|`item`|`both`), answer Q&A, confirm item receipt (`received`), verify claims, request `withdrawals`, submit `usage_reports` (`money` & `item`).
-  * **`admin`:** Platform metrics, manage user status (`active`/`inactive`), verify KYC `fundraiser_applications`, verify `campaigns`, manage master data, audit donations/`payment_logs`/`usage_reports`, verify `withdrawals`, system notifications & settings.
+  * **Guest:** Master data, FAQs, active campaigns/search/filters, campaign detail (progress, transparency logs, `campaign_comments`), and standalone `item-donations` P2P catalog.
+  * **`user` (Donor):** Profile/password/bookmarks, post `campaign_comments`, private `conversations`, donate `money` (18 Midtrans Core / Simulated methods), post standalone P2P `item_donations`. Public registration MUST hardcode `role = 'user'` and ignore `role` input.
+  * **`user` as Fundraiser (`users.fundraiser_status === 'approved'`, `role` stays `'user'`):** Create/revise campaigns (`donation_type`: `money` only), reply to `campaign_comments` & `conversations`, request `withdrawals`, submit `usage_reports` (`money` only).
+  * **`admin`:** Platform metrics, manage user status (`active`/`inactive`/`under_review`), verify KYC `fundraiser_applications` (manual OTP & automated KYC via `https://kyc.dondu.co-id.id`), verify `campaigns`, moderate `item_donations`, manage master data/FAQs, audit donations/`payment_logs`/`usage_reports`, verify `withdrawals`, system notifications & settings.
 * **Core State Transitions:**
   * `money_donations`: `pending` → webhook `paid` (log `payment_logs`, atomically increment campaign `collected_amount` & `donor_count`) | `failed`/`expired`.
-  * `item_donations`: `scheduled` (`receive_status: waiting_delivery`) → fundraiser confirms `received` (atomically increment requirement `collected_quantity`).
-  * `fundraiser_applications`: `pending_verification` → `approved` (`is_fundraiser = true`, `role` stays `user`) | `revision_needed` | `rejected` (+ `admin_note`).
+  * `item_donations` (standalone P2P marketplace): `draft` → `pending_moderation` → `available` | `unavailable` | `rejected`.
+  * `fundraiser_applications` (7-step KYC across `/fundraiser-verification/*` OTP/manual & `/fundraiser-verifications/*` automated KYC `https://kyc.dondu.co-id.id`): `pending` | `pending_verification` → `approved` (`users.fundraiser_status = 'approved'`, `role` stays `user`) | `revision_needed` | `rejected` (+ `admin_notes`/`rejection_reason`).
   * `campaigns`: `draft`/`pending_verification` → `active` | `revision_needed` | `rejected` (+ `admin_note`).
   * `withdrawals`: `pending` (`amount <= remaining_balance`) → `disbursed` (atomically deduct remaining balance, attach proof) | `rejected`.
