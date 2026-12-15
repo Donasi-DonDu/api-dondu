@@ -49,3 +49,6 @@ graphify-out
 
 # Public generated assets
 /public/fonts-manifest.dev.json
+
+.gsd-path/
+.project/
