@@ -317,6 +317,7 @@ class ItemDonationEloquent implements ItemDonationInterface
         float $lat,
         float $lng,
         int $radiusKm,
+        string $sort,
         int $perPage,
         int $page
     ): LengthAwarePaginator {
