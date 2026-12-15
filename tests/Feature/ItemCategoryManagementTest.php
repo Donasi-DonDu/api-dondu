@@ -54,7 +54,6 @@ class ItemCategoryManagementTest extends TestCase
             'allowed_conditions' => [ItemCondition::New->value, ItemCondition::GoodUsed->value],
             'requires_expiry' => false,
             'min_expiry_days' => 30,
-            'requires_medicine_type' => false,
             'icon' => 'home',
             'sort_order' => 10,
             'is_active' => true,
@@ -100,25 +99,15 @@ class ItemCategoryManagementTest extends TestCase
             ->assertStatus(422)
             ->assertJsonValidationErrors(['parent_id']);
 
-        // Reject medicine category allowing good_used
-        $this->putJson("/api/admin/item-categories/{$childId}", [
-            'requires_medicine_type' => true,
-            'allowed_conditions' => [ItemCondition::New->value, ItemCondition::GoodUsed->value],
-        ])
-            ->assertStatus(422)
-            ->assertJsonValidationErrors(['allowed_conditions']);
-
-        // Valid update with expiry & medicine rules
+        // Valid update with expiry rules
         $this->putJson("/api/admin/item-categories/{$childId}", [
             'requires_expiry' => true,
             'min_expiry_days' => 90,
-            'requires_medicine_type' => true,
             'allowed_conditions' => [ItemCondition::New->value, ItemCondition::Sealed->value],
         ])
             ->assertStatus(200)
             ->assertJsonPath('data.requires_expiry', true)
-            ->assertJsonPath('data.min_expiry_days', 90)
-            ->assertJsonPath('data.requires_medicine_type', true);
+            ->assertJsonPath('data.min_expiry_days', 90);
     }
 
     public function test_admin_mutations_invalidate_master_data_cache_and_hide_inactive_categories_from_public(): void

@@ -2,62 +2,110 @@
 
 namespace Tests\Feature;
 
-use App\Enums\CampaignStatus;
-use App\Enums\DonationType;
-use App\Enums\FundraiserStatus;
-use App\Enums\ItemCategoryType;
 use App\Enums\ItemCondition;
 use App\Enums\ItemDonationStatus;
-use App\Enums\MedicineType;
-use App\Models\Campaign;
-use App\Models\CampaignCategory;
 use App\Models\ItemCategory;
 use App\Models\ItemDonation;
+use App\Models\ItemImage;
 use App\Models\User;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\ItemCategorySeeder;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class ItemDonationTest extends TestCase
 {
-    use DatabaseTransactions;
-
-    public function test_unverified_user_cannot_post_item_donation(): void
+    public function test_master_data_returns_five_final_item_categories_without_medicine(): void
     {
-        $user = User::factory()->create([
-            'fundraiser_status' => FundraiserStatus::NONE,
-        ]);
-        $category = $this->createGeneralCategory();
+        $this->seed(ItemCategorySeeder::class);
 
-        Sanctum::actingAs($user);
+        $response = $this->getJson('/api/master-data');
 
-        $this->postJson('/api/item-donations', [
-            'item_category_id' => $category->id,
-            'title' => 'Jaket Tebal',
-            'condition' => ItemCondition::GoodUsed->value,
-            'quantity' => 2,
-            'pickup_city' => 'Malang',
-            'pickup_district' => 'Lowokwaru',
-        ])
-            ->assertStatus(403)
-            ->assertJsonPath('meta.message', 'Akun Anda harus terverifikasi KYC terlebih dahulu untuk memposting donasi barang.');
+        $response->assertOk()
+            ->assertJsonPath('meta.status', 'success')
+            ->assertJsonMissingPath('data.medicine_types');
+
+        $categories = $response->json('data.item_categories');
+
+        $this->assertCount(5, $categories);
+
+        $slugs = array_column($categories, 'slug');
+
+        $this->assertSame([
+            'makanan-instan',
+            'pakaian',
+            'perlengkapan-sekolah-buku',
+            'perlengkapan-ibadah-kebersihan',
+            'peralatan-rumah-tangga-lainnya',
+        ], $slugs);
+
+        $this->assertNotContains('obat-obatan-kesehatan', $slugs);
+
+        foreach ($categories as $category) {
+            $this->assertArrayNotHasKey('requires_medicine_type', $category);
+        }
     }
 
-    public function test_kyc_verified_user_can_post_item_donation_with_approximate_coordinates(): void
+    public function test_kyc_gate_on_store_item_donation(): void
     {
-        $user = User::factory()->create([
-            'fundraiser_status' => FundraiserStatus::APPROVED,
-        ]);
-        $category = $this->createGeneralCategory();
+        $this->seed(ItemCategorySeeder::class);
+        $pakaian = ItemCategory::where('slug', 'pakaian')->firstOrFail();
 
-        Sanctum::actingAs($user);
-
-        $response = $this->postJson('/api/item-donations', [
-            'item_category_id' => $category->id,
-            'title' => 'Selimut Tebal',
-            'description' => 'Kondisi bersih dan rapi',
+        $payload = [
+            'item_category_id' => $pakaian->id,
+            'title' => 'Jaket Hangat Layak Pakai',
+            'description' => 'Jaket dewasa bersih siap pakai.',
             'condition' => ItemCondition::GoodUsed->value,
             'quantity' => 3,
+            'pickup_province' => 'Jawa Timur',
+            'pickup_city' => 'Surabaya',
+            'pickup_district' => 'Gubeng',
+            'pickup_latitude' => -7.27,
+            'pickup_longitude' => 112.75,
+        ];
+
+        $this->postJson('/api/item-donations', $payload)->assertUnauthorized();
+
+        $unverifiedUser = User::factory()->create();
+        Sanctum::actingAs($unverifiedUser);
+        $this->postJson('/api/item-donations', $payload)->assertForbidden();
+
+        $pendingUser = User::factory()->pendingVerification()->create();
+        Sanctum::actingAs($pendingUser);
+        $this->postJson('/api/item-donations', $payload)->assertForbidden();
+
+        $verifiedUser = User::factory()->verified()->create();
+        Sanctum::actingAs($verifiedUser);
+
+        $createResponse = $this->postJson('/api/item-donations', $payload);
+
+        $createResponse->assertCreated()
+            ->assertJsonPath('data.status', ItemDonationStatus::PendingModeration->value)
+            ->assertJsonPath('data.unit', $pakaian->default_unit);
+
+        $donationId = $createResponse->json('data.id');
+
+        $admin = User::factory()->admin()->create();
+        Sanctum::actingAs($admin);
+
+        $this->postJson("/api/admin/item-donations/{$donationId}/approve")
+            ->assertOk()
+            ->assertJsonPath('data.status', ItemDonationStatus::Available->value);
+    }
+
+    public function test_approximate_location_privacy_rounding_and_validation(): void
+    {
+        $this->seed(ItemCategorySeeder::class);
+        $pakaian = ItemCategory::where('slug', 'pakaian')->firstOrFail();
+        $verifiedUser = User::factory()->verified()->create();
+
+        Sanctum::actingAs($verifiedUser);
+
+        $response = $this->postJson('/api/item-donations', [
+            'item_category_id' => $pakaian->id,
+            'title' => 'Baju Anak Bersih',
+            'condition' => ItemCondition::GoodUsed->value,
+            'quantity' => 2,
             'pickup_province' => 'Jawa Timur',
             'pickup_city' => 'Malang',
             'pickup_district' => 'Lowokwaru',
@@ -65,274 +113,240 @@ class ItemDonationTest extends TestCase
             'pickup_longitude' => 112.6145821,
         ]);
 
-        $response->assertStatus(201)
-            ->assertJsonPath('data.title', 'Selimut Tebal')
-            ->assertJsonPath('data.status', ItemDonationStatus::Available->value)
-            ->assertJsonPath('data.status_label', 'Masih Tersedia')
-            ->assertJsonPath('data.pickup_city', 'Malang')
-            ->assertJsonPath('data.pickup_district', 'Lowokwaru')
+        $response->assertCreated()
             ->assertJsonPath('data.location.approximate_latitude', -7.94)
             ->assertJsonPath('data.location.approximate_longitude', 112.61)
-            ->assertJsonPath('data.location.radius_km', 3)
             ->assertJsonPath('data.location.is_approximate', true);
 
-        $this->assertDatabaseHas('item_donations', [
-            'user_id' => $user->id,
-            'title' => 'Selimut Tebal',
-            'status' => ItemDonationStatus::Available->value,
+        $donationId = $response->json('data.id');
+        $donation = ItemDonation::findOrFail($donationId);
+
+        $this->assertEqualsWithDelta(-7.94, (float) $donation->pickup_latitude, 0.0001);
+        $this->assertEqualsWithDelta(112.61, (float) $donation->pickup_longitude, 0.0001);
+
+        $this->postJson('/api/item-donations', [
+            'item_category_id' => $pakaian->id,
+            'title' => 'Koordinat Pincang',
+            'condition' => ItemCondition::GoodUsed->value,
+            'quantity' => 1,
             'pickup_city' => 'Malang',
-            'pickup_district' => 'Lowokwaru',
             'pickup_latitude' => -7.94,
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['pickup_longitude'], 'meta.errors');
+
+        $this->postJson('/api/item-donations', [
+            'item_category_id' => $pakaian->id,
+            'title' => 'Koordinat Tidak Valid',
+            'condition' => ItemCondition::GoodUsed->value,
+            'quantity' => 1,
+            'pickup_city' => 'Malang',
+            'pickup_latitude' => 95,
             'pickup_longitude' => 112.61,
-            'pickup_radius_km' => 3,
-        ]);
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['pickup_latitude'], 'meta.errors');
     }
 
-    public function test_coordinate_validation_requires_paired_and_valid_ranges(): void
+    public function test_food_category_strict_condition_and_expiry_validation(): void
     {
-        $user = User::factory()->create([
-            'fundraiser_status' => FundraiserStatus::APPROVED,
-        ]);
-        $category = $this->createGeneralCategory();
+        $this->seed(ItemCategorySeeder::class);
+        $food = ItemCategory::where('slug', 'makanan-instan')->firstOrFail();
+        $verifiedUser = User::factory()->verified()->create();
 
-        Sanctum::actingAs($user);
+        Sanctum::actingAs($verifiedUser);
 
-        $this->postJson('/api/item-donations', [
-            'item_category_id' => $category->id,
-            'title' => 'Selimut',
+        $basePayload = [
+            'item_category_id' => $food->id,
+            'title' => 'Mie Instan 2 Kardus',
+            'quantity' => 2,
+            'pickup_city' => 'Surabaya',
+        ];
+
+        $this->postJson('/api/item-donations', array_merge($basePayload, [
             'condition' => ItemCondition::GoodUsed->value,
-            'quantity' => 1,
-            'pickup_city' => 'Malang',
-            'pickup_district' => 'Lowokwaru',
-            'pickup_latitude' => -7.94,
-        ])
-            ->assertStatus(422)
-            ->assertJsonValidationErrors(['pickup_longitude']);
-
-        $this->postJson('/api/item-donations', [
-            'item_category_id' => $category->id,
-            'title' => 'Selimut',
-            'condition' => ItemCondition::GoodUsed->value,
-            'quantity' => 1,
-            'pickup_city' => 'Malang',
-            'pickup_district' => 'Lowokwaru',
-            'pickup_latitude' => -95,
-            'pickup_longitude' => 200,
-        ])
-            ->assertStatus(422)
-            ->assertJsonValidationErrors(['pickup_latitude', 'pickup_longitude']);
-    }
-
-    public function test_medicine_and_instant_food_strict_category_validation(): void
-    {
-        $user = User::factory()->create([
-            'fundraiser_status' => FundraiserStatus::APPROVED,
-        ]);
-
-        $medicineCategory = ItemCategory::factory()->create([
-            'name' => 'Obat-obatan & Kesehatan',
-            'slug' => 'obat-kesehatan-test',
-            'type' => ItemCategoryType::MEDICINE->value,
-            'default_unit' => 'box',
-            'min_quantity' => 1,
-            'allowed_conditions' => [ItemCondition::New->value, ItemCondition::Sealed->value],
-            'requires_expiry' => true,
-            'min_expiry_days' => 90,
-            'requires_medicine_type' => true,
-        ]);
-
-        $foodCategory = ItemCategory::factory()->create([
-            'name' => 'Makanan Instan',
-            'slug' => 'makanan-instan-test',
-            'type' => ItemCategoryType::FOOD->value,
-            'default_unit' => 'kardus',
-            'min_quantity' => 1,
-            'allowed_conditions' => [ItemCondition::New->value, ItemCondition::Sealed->value],
-            'requires_expiry' => true,
-            'min_expiry_days' => 30,
-            'requires_medicine_type' => false,
-        ]);
-
-        Sanctum::actingAs($user);
-
-        // Reject good_used for medicine
-        $this->postJson('/api/item-donations', [
-            'item_category_id' => $medicineCategory->id,
-            'title' => 'Paracetamol',
-            'condition' => ItemCondition::GoodUsed->value,
-            'quantity' => 1,
-            'pickup_city' => 'Sidoarjo',
-            'pickup_district' => 'Waru',
-            'expired_at' => now()->addDays(120)->toDateString(),
-            'metadata' => ['medicine_type' => MedicineType::Otc->value],
-        ])->assertStatus(422);
-
-        // Reject missing or < 90 days expiry for medicine
-        $this->postJson('/api/item-donations', [
-            'item_category_id' => $medicineCategory->id,
-            'title' => 'Paracetamol',
-            'condition' => ItemCondition::Sealed->value,
-            'quantity' => 1,
-            'pickup_city' => 'Sidoarjo',
-            'pickup_district' => 'Waru',
             'expired_at' => now()->addDays(45)->toDateString(),
-            'metadata' => ['medicine_type' => MedicineType::Otc->value],
-        ])->assertStatus(422);
+        ]))->assertUnprocessable()
+            ->assertJsonValidationErrors(['condition'], 'meta.errors');
 
-        // Reject missing/invalid medicine_type
-        $this->postJson('/api/item-donations', [
-            'item_category_id' => $medicineCategory->id,
-            'title' => 'Paracetamol',
+        $this->postJson('/api/item-donations', array_merge($basePayload, [
             'condition' => ItemCondition::Sealed->value,
-            'quantity' => 1,
-            'pickup_city' => 'Sidoarjo',
-            'pickup_district' => 'Waru',
-            'expired_at' => now()->addDays(120)->toDateString(),
-            'metadata' => ['medicine_type' => 'invalid_type'],
-        ])->assertStatus(422);
+        ]))->assertUnprocessable()
+            ->assertJsonValidationErrors(['expired_at'], 'meta.errors');
 
-        // Valid medicine succeeds
+        $this->postJson('/api/item-donations', array_merge($basePayload, [
+            'condition' => ItemCondition::Sealed->value,
+            'expired_at' => now()->addDays(15)->toDateString(),
+        ]))->assertUnprocessable()
+            ->assertJsonValidationErrors(['expired_at'], 'meta.errors');
+
+        $this->postJson('/api/item-donations', array_merge($basePayload, [
+            'condition' => ItemCondition::Sealed->value,
+            'expired_at' => now()->addDays(35)->toDateString(),
+        ]))->assertCreated()
+            ->assertJsonPath('data.unit', 'kardus');
+    }
+
+    public function test_other_category_min_quantity_and_allowed_conditions_validation(): void
+    {
+        $this->seed(ItemCategorySeeder::class);
+        $pakaian = ItemCategory::where('slug', 'pakaian')->firstOrFail();
+        $pakaian->update(['min_quantity' => 2]);
+
+        $verifiedUser = User::factory()->verified()->create();
+        Sanctum::actingAs($verifiedUser);
+
         $this->postJson('/api/item-donations', [
-            'item_category_id' => $medicineCategory->id,
-            'title' => 'Paracetamol',
+            'item_category_id' => $pakaian->id,
+            'title' => 'Kaos Satuan',
+            'condition' => ItemCondition::GoodUsed->value,
+            'quantity' => 1,
+            'pickup_city' => 'Surabaya',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['quantity'], 'meta.errors');
+
+        $this->postJson('/api/item-donations', [
+            'item_category_id' => $pakaian->id,
+            'title' => 'Kaos Tersegel',
             'condition' => ItemCondition::Sealed->value,
             'quantity' => 2,
-            'pickup_city' => 'Sidoarjo',
-            'pickup_district' => 'Waru',
-            'expired_at' => now()->addDays(120)->toDateString(),
-            'metadata' => ['medicine_type' => MedicineType::Otc->value],
-        ])->assertStatus(201);
-
-        // Reject < 30 days expiry for instant food
-        $this->postJson('/api/item-donations', [
-            'item_category_id' => $foodCategory->id,
-            'title' => 'Mi Instan',
-            'condition' => ItemCondition::Sealed->value,
-            'quantity' => 1,
-            'pickup_city' => 'Sidoarjo',
-            'pickup_district' => 'Waru',
-            'expired_at' => now()->addDays(10)->toDateString(),
-        ])->assertStatus(422);
+            'pickup_city' => 'Surabaya',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['condition'], 'meta.errors');
     }
 
-    public function test_public_can_browse_filter_and_view_detail_with_donor_for_chat(): void
+    public function test_public_feed_filters_radius_and_detail_response(): void
     {
-        $donor = User::factory()->create([
-            'name' => 'Budi Santoso',
-            'fundraiser_status' => FundraiserStatus::APPROVED,
-        ]);
-        $category = $this->createGeneralCategory();
+        $this->seed(ItemCategorySeeder::class);
+        $pakaian = ItemCategory::where('slug', 'pakaian')->firstOrFail();
+        $food = ItemCategory::where('slug', 'makanan-instan')->firstOrFail();
+        $donor = User::factory()->verified()->create(['name' => 'Budi Donor']);
 
-        $malangItem = ItemDonation::factory()->create([
+        $surabayaItem = ItemDonation::factory()->create([
             'user_id' => $donor->id,
-            'item_category_id' => $category->id,
-            'title' => 'Meja Belajar',
-            'pickup_city' => 'Malang',
-            'pickup_district' => 'Lowokwaru',
-            'pickup_latitude' => -7.94,
-            'pickup_longitude' => 112.61,
-            'status' => ItemDonationStatus::Available->value,
-        ]);
-
-        ItemDonation::factory()->create([
-            'user_id' => $donor->id,
-            'item_category_id' => $category->id,
-            'title' => 'Kursi Surabaya',
+            'item_category_id' => $pakaian->id,
+            'title' => 'Jaket Musim Hujan Surabaya',
+            'condition' => ItemCondition::GoodUsed,
+            'status' => ItemDonationStatus::Available,
             'pickup_city' => 'Surabaya',
             'pickup_district' => 'Gubeng',
             'pickup_latitude' => -7.27,
             'pickup_longitude' => 112.75,
-            'status' => ItemDonationStatus::Available->value,
         ]);
 
-        // Filter by city & category
-        $this->getJson("/api/item-donations?city=Malang&item_category_id={$category->id}&status=available")
-            ->assertStatus(200)
-            ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.id', $malangItem->id);
+        ItemImage::factory()->create([
+            'item_donation_id' => $surabayaItem->id,
+            'image_path' => 'item-donations/jaket.jpg',
+        ]);
 
-        // Filter by radius around Malang (-7.98, 112.63, radius 20km) excludes Surabaya (~80km away)
-        $this->getJson('/api/item-donations?lat=-7.98&lng=112.63&radius_km=20')
-            ->assertStatus(200)
-            ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.id', $malangItem->id);
+        ItemDonation::factory()->create([
+            'user_id' => $donor->id,
+            'item_category_id' => $food->id,
+            'title' => 'Beras Kemasan Malang',
+            'condition' => ItemCondition::Sealed,
+            'unit' => 'kardus',
+            'status' => ItemDonationStatus::Unavailable,
+            'pickup_city' => 'Malang',
+            'pickup_district' => 'Lowokwaru',
+            'pickup_latitude' => -7.94,
+            'pickup_longitude' => 112.61,
+            'expired_at' => now()->addDays(60)->toDateString(),
+        ]);
 
-        // Detail includes donor info for chat
-        $this->getJson("/api/item-donations/{$malangItem->id}")
-            ->assertStatus(200)
-            ->assertJsonPath('data.id', $malangItem->id)
-            ->assertJsonPath('data.donor.id', $donor->id)
-            ->assertJsonPath('data.donor.name', 'Budi Santoso');
+        $this->getJson("/api/item-donations?item_category_id={$pakaian->id}&condition=good_used&city=Surabaya&district=Gubeng&search=Jaket")
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $surabayaItem->id);
+
+        $this->getJson('/api/item-donations?status=unavailable')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.status', ItemDonationStatus::Unavailable->value);
+
+        $this->getJson('/api/item-donations?status=all')
+            ->assertOk()
+            ->assertJsonCount(2, 'data');
+
+        $radiusResponse = $this->getJson('/api/item-donations?status=all&lat=-7.27&lng=112.75&radius_km=15');
+        $radiusResponse->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $surabayaItem->id);
+        $this->assertNotNull($radiusResponse->json('data.0.distance_km'));
+
+        $this->getJson("/api/item-donations/{$surabayaItem->id}")
+            ->assertOk()
+            ->assertJsonPath('data.id', $surabayaItem->id)
+            ->assertJsonPath('data.donor.name', 'Budi Donor')
+            ->assertJsonPath('data.category.slug', 'pakaian')
+            ->assertJsonPath('data.location.city', 'Surabaya')
+            ->assertJsonCount(1, 'data.images');
     }
 
-    public function test_only_owner_can_toggle_item_donation_status(): void
+    public function test_owner_can_manage_own_item_donations_and_other_user_is_forbidden(): void
     {
-        $owner = User::factory()->create(['fundraiser_status' => FundraiserStatus::APPROVED]);
-        $other = User::factory()->create(['fundraiser_status' => FundraiserStatus::APPROVED]);
-        $category = $this->createGeneralCategory();
+        $this->seed(ItemCategorySeeder::class);
+        $pakaian = ItemCategory::where('slug', 'pakaian')->firstOrFail();
 
-        $item = ItemDonation::factory()->create([
+        $owner = User::factory()->verified()->create();
+        $otherUser = User::factory()->verified()->create();
+
+        $donation = ItemDonation::factory()->create([
             'user_id' => $owner->id,
-            'item_category_id' => $category->id,
-            'status' => ItemDonationStatus::Available->value,
+            'item_category_id' => $pakaian->id,
+            'title' => 'Kemeja Kerja Layak Pakai',
+            'status' => ItemDonationStatus::Available,
         ]);
 
-        Sanctum::actingAs($other);
-        $this->patchJson("/api/item-donations/{$item->id}/status", [
+        Sanctum::actingAs($otherUser);
+
+        $this->putJson("/api/item-donations/{$donation->id}", ['title' => 'Diubah Orang Lain'])
+            ->assertForbidden();
+
+        $this->patchJson("/api/item-donations/{$donation->id}/status", [
             'status' => ItemDonationStatus::Unavailable->value,
-        ])->assertStatus(403);
+        ])->assertForbidden();
+
+        $this->deleteJson("/api/item-donations/{$donation->id}")
+            ->assertForbidden();
 
         Sanctum::actingAs($owner);
-        $this->patchJson("/api/item-donations/{$item->id}/status", [
+
+        $this->getJson('/api/my/item-donations')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $donation->id);
+
+        $this->patchJson("/api/item-donations/{$donation->id}/status", [
             'status' => ItemDonationStatus::Unavailable->value,
-        ])
-            ->assertStatus(200)
-            ->assertJsonPath('data.status', ItemDonationStatus::Unavailable->value)
-            ->assertJsonPath('data.status_label', 'Sudah Habis');
+        ])->assertOk()
+            ->assertJsonPath('data.status', ItemDonationStatus::Unavailable->value);
 
-        $this->patchJson("/api/item-donations/{$item->id}/status", [
+        $this->patchJson("/api/item-donations/{$donation->id}/status", [
             'status' => ItemDonationStatus::Available->value,
-        ])
-            ->assertStatus(200)
-            ->assertJsonPath('data.status', ItemDonationStatus::Available->value)
-            ->assertJsonPath('data.status_label', 'Masih Tersedia');
+        ])->assertOk()
+            ->assertJsonPath('data.status', ItemDonationStatus::Available->value);
+
+        $this->putJson("/api/item-donations/{$donation->id}", [
+            'title' => 'Kemeja Kerja Bersih Update',
+            'quantity' => 5,
+        ])->assertOk()
+            ->assertJsonPath('data.title', 'Kemeja Kerja Bersih Update')
+            ->assertJsonPath('data.quantity', 5);
+
+        $this->deleteJson("/api/item-donations/{$donation->id}")
+            ->assertOk();
+
+        $this->assertSoftDeleted('item_donations', ['id' => $donation->id]);
     }
 
-    public function test_campaign_can_be_submitted_without_item_requirements_or_locations(): void
+    public function test_database_seeder_is_idempotent_when_run_twice(): void
     {
-        $fundraiser = User::factory()->create([
-            'fundraiser_status' => FundraiserStatus::APPROVED,
-        ]);
-        $category = CampaignCategory::factory()->create();
+        $this->seed(DatabaseSeeder::class);
+        $this->seed(DatabaseSeeder::class);
 
-        $campaign = Campaign::factory()->create([
-            'user_id' => $fundraiser->id,
-            'category_id' => $category->id,
-            'donation_type' => DonationType::MONEY->value,
-            'target_amount' => 5000000,
-            'status' => CampaignStatus::DRAFT->value,
-        ]);
-
-        Sanctum::actingAs($fundraiser);
-
-        $this->postJson("/api/my-campaigns/{$campaign->id}/submit")
-            ->assertStatus(200)
-            ->assertJsonPath('data.status', CampaignStatus::PENDING_VERIFICATION->value)
-            ->assertJsonPath('data.donation_type', DonationType::MONEY->value);
-    }
-
-    private function createGeneralCategory(): ItemCategory
-    {
-        return ItemCategory::factory()->create([
-            'name' => 'Pakaian & Alas Kaki',
-            'slug' => 'pakaian-test-'.uniqid(),
-            'type' => ItemCategoryType::GOODS->value,
-            'default_unit' => 'pcs',
-            'min_quantity' => 1,
-            'allowed_conditions' => [ItemCondition::New->value, ItemCondition::GoodUsed->value],
-            'requires_expiry' => false,
-            'min_expiry_days' => 0,
-            'requires_medicine_type' => false,
-        ]);
+        $this->assertDatabaseCount('users', 6);
+        $this->assertDatabaseCount('campaign_categories', 5);
+        $this->assertDatabaseCount('item_categories', 5);
+        $this->assertDatabaseCount('campaigns', 2);
+        $this->assertDatabaseCount('money_donations', 3);
+        $this->assertDatabaseCount('item_donations', 6);
     }
 }

@@ -2,64 +2,63 @@
 
 namespace Database\Seeders;
 
+use App\Enums\CampaignStatus;
 use App\Enums\DonationType;
 use App\Models\Campaign;
+use App\Models\CampaignCategory;
+use App\Models\User;
 use Illuminate\Database\Seeder;
 
 class CampaignSeeder extends Seeder
 {
-    /** @var array<string, Campaign> Keyed by status name */
-    public static array $campaigns = [];
-
     public function run(): void
     {
-        self::$campaigns['active_both'] = Campaign::factory()
-            ->active()
-            ->create([
-                'donation_type' => DonationType::BOTH,
-                'title' => 'Bantu Korban Banjir Bandang Demak & Sekitarnya',
-                'poster_url' => 'https://images.unsplash.com/photo-1593113598332-cd288d649433?auto=format&fit=crop&w=1200&q=80',
-                'target_amount' => 75000000,
-                'collected_amount' => 32500000,
-                'donor_count' => 148,
-            ]);
+        $budi = User::where('email', 'budi.verified@dondu.id')->firstOrFail();
+        $siti = User::where('email', 'siti.verified@dondu.id')->firstOrFail();
 
-        self::$campaigns['active_money'] = Campaign::factory()
-            ->active()
-            ->create([
-                'donation_type' => DonationType::MONEY,
-                'title' => 'Pengadaan Alat Kesehatan & Klinik Keliling Desa Terpencil',
-                'poster_url' => 'https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&w=1200&q=80',
-                'target_amount' => 100000000,
-                'collected_amount' => 54000000,
-                'donor_count' => 215,
-            ]);
+        $bencana = CampaignCategory::where('slug', 'bencana-alam')->firstOrFail();
+        $pendidikan = CampaignCategory::where('slug', 'pendidikan')->firstOrFail();
 
-        self::$campaigns['active_item'] = Campaign::factory()
-            ->active()
-            ->create([
-                'donation_type' => DonationType::ITEM,
-                'title' => 'Donasi Buku & Perlengkapan Sekolah Anak Panti Asuhan Harapan',
-                'poster_url' => 'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=1200&q=80',
-                'target_amount' => 0,
-                'collected_amount' => 0,
-                'donor_count' => 42,
-            ]);
+        $campaigns = [
+            [
+                'user_id' => $budi->id,
+                'category_id' => $bencana->id,
+                'title' => 'Bantuan Darurat Banjir Sidoarjo & Sekitarnya',
+                'target_amount' => 25000000,
+                'collected_amount' => 500000,
+                'donor_count' => 2,
+                'status' => CampaignStatus::ACTIVE->value,
+            ],
+            [
+                'user_id' => $siti->id,
+                'category_id' => $pendidikan->id,
+                'title' => 'Beasiswa Alat Tulis Anak Pesisir Malang Selatan',
+                'target_amount' => 15000000,
+                'collected_amount' => 250000,
+                'donor_count' => 1,
+                'status' => CampaignStatus::ACTIVE->value,
+            ],
+        ];
 
-        self::$campaigns['draft'] = Campaign::factory()->draft()->create();
+        foreach ($campaigns as $campaignData) {
+            $attributes = Campaign::factory()->make([
+                'user_id' => $campaignData['user_id'],
+                'category_id' => $campaignData['category_id'],
+                'title' => $campaignData['title'],
+                'donation_type' => DonationType::MONEY->value,
+                'target_amount' => $campaignData['target_amount'],
+                'collected_amount' => $campaignData['collected_amount'],
+                'donor_count' => $campaignData['donor_count'],
+                'status' => $campaignData['status'],
+            ])->toArray();
 
-        self::$campaigns['pending_verification'] = Campaign::factory()
-            ->pendingVerification()
-            ->create();
-
-        self::$campaigns['revision_needed'] = Campaign::factory()
-            ->revisionNeeded()
-            ->create(['admin_notes' => 'Deskripsi kurang lengkap, lengkapi tujuan donasi.']);
-
-        self::$campaigns['completed'] = Campaign::factory()->completed()->create();
-
-        self::$campaigns['rejected'] = Campaign::factory()
-            ->rejected()
-            ->create(['admin_notes' => 'Kampanye melanggar ketentuan platform.']);
+            Campaign::updateOrCreate(
+                [
+                    'user_id' => $campaignData['user_id'],
+                    'title' => $campaignData['title'],
+                ],
+                $attributes
+            );
+        }
     }
 }

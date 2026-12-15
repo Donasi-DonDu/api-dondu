@@ -35,6 +35,14 @@ class IndexItemDonationRequest extends FormRequest
             $normalized['category_slug'] = mb_strtolower(trim($this->input('category_slug')));
         }
 
+        if (! $this->filled('lat') && $this->filled('latitude')) {
+            $normalized['lat'] = $this->input('latitude');
+        }
+
+        if (! $this->filled('lng') && $this->filled('longitude')) {
+            $normalized['lng'] = $this->input('longitude');
+        }
+
         if ($normalized !== []) {
             $this->merge($normalized);
         }
@@ -72,6 +80,8 @@ class IndexItemDonationRequest extends FormRequest
             'province' => ['nullable', 'string', 'max:100'],
             'city' => ['nullable', 'string', 'max:100'],
             'district' => ['nullable', 'string', 'max:100'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
             'lat' => ['nullable', 'numeric', 'between:-90,90', 'required_with:lng', 'required_if:sort,nearest'],
             'lng' => ['nullable', 'numeric', 'between:-180,180', 'required_with:lat', 'required_if:sort,nearest'],
             'radius_km' => ['nullable', 'integer', 'min:1', 'max:200'],

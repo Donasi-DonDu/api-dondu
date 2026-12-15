@@ -27,7 +27,6 @@ class ItemCategory extends Model
         'allowed_conditions',
         'requires_expiry',
         'min_expiry_days',
-        'requires_medicine_type',
         'icon',
         'sort_order',
         'is_active',
@@ -43,7 +42,6 @@ class ItemCategory extends Model
             'allowed_conditions' => 'array',
             'requires_expiry' => 'boolean',
             'min_expiry_days' => 'integer',
-            'requires_medicine_type' => 'boolean',
             'sort_order' => 'integer',
             'is_active' => 'boolean',
         ];

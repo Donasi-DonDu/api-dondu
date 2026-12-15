@@ -77,16 +77,13 @@ class UsageReportService
             }
         }
 
-        $isMoney = $data['report_type'] === UsageReportType::MONEY->value;
-
         $report = $this->usageReportRepo->create([
             'campaign_id' => $campaign->id,
             'withdrawal_id' => $withdrawalId,
-            'report_type' => $data['report_type'],
+            'report_type' => $data['report_type'] ?? UsageReportType::MONEY->value,
             'title' => $data['title'],
             'description' => $data['description'],
-            'amount_used' => $isMoney ? $data['amount_used'] : null,
-            'items_distributed' => $isMoney ? null : $data['items_distributed'],
+            'amount_used' => $data['amount_used'],
             'receipt_image_url' => $data['receipt_image_url'] ?? null,
             'reported_at' => now(),
         ]);

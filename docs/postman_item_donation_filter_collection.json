@@ -51,7 +51,7 @@
             }
           ]
         },
-        "description": "Mengambil daftar kategori barang aktif beserta metadata validasi form (default_unit, min_quantity, allowed_conditions, requires_expiry, requires_medicine_type, guidelines)."
+        "description": "Mengambil daftar kategori barang aktif beserta metadata validasi form (default_unit, min_quantity, allowed_conditions, requires_expiry, guidelines)."
       }
     },
     {
@@ -74,7 +74,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"name\": \"Elektronik\",\n  \"description\": \"Perangkat elektronik layak pakai untuk kebutuhan belajar dan rumah tangga.\",\n  \"examples\": \"laptop, kipas angin, lampu belajar\",\n  \"type\": \"goods\",\n  \"default_unit\": \"unit\",\n  \"min_quantity\": 1,\n  \"guidelines\": [\n    \"Minimal 1 unit.\",\n    \"Masih berfungsi normal dan aman digunakan.\"\n  ],\n  \"allowed_conditions\": [\"new\", \"good_used\"],\n  \"requires_expiry\": false,\n  \"min_expiry_days\": 0,\n  \"requires_medicine_type\": false,\n  \"icon\": \"laptop\",\n  \"sort_order\": 7,\n  \"is_active\": true\n}"
+          "raw": "{\n  \"name\": \"Elektronik\",\n  \"description\": \"Perangkat elektronik layak pakai untuk kebutuhan belajar dan rumah tangga.\",\n  \"examples\": \"laptop, kipas angin, lampu belajar\",\n  \"type\": \"goods\",\n  \"default_unit\": \"unit\",\n  \"min_quantity\": 1,\n  \"guidelines\": [\n    \"Minimal 1 unit.\",\n    \"Masih berfungsi normal dan aman digunakan.\"\n  ],\n  \"allowed_conditions\": [\"new\", \"good_used\"],\n  \"requires_expiry\": false,\n  \"min_expiry_days\": 0,\n  \"icon\": \"laptop\",\n  \"sort_order\": 7,\n  \"is_active\": true\n}"
         },
         "url": {
           "raw": "{{base_url}}/api/admin/item-categories",

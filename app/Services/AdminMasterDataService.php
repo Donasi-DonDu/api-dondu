@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Contracts\CacheManagerInterface;
 use App\Contracts\TransactionManagerInterface;
-use App\Enums\ItemCondition;
 use App\Models\CampaignCategory;
 use App\Models\ItemCategory;
 use App\Repositories\Contracts\AdminMasterDataInterface;
@@ -171,10 +170,7 @@ class AdminMasterDataService
 
         $requiresExpiry = (bool) ($data['requires_expiry'] ?? false);
         $minExpiryDays = $requiresExpiry ? (int) ($data['min_expiry_days'] ?? 0) : 0;
-        $requiresMedicineType = (bool) ($data['requires_medicine_type'] ?? false);
         $allowedConditions = $this->normalizeStringList($data['allowed_conditions'] ?? null);
-
-        $this->assertMedicineRuleConsistency($requiresMedicineType, $allowedConditions);
 
         if (isset($data['parent_id'])) {
             $this->assertValidParentCategory((int) $data['parent_id']);
@@ -196,7 +192,6 @@ class AdminMasterDataService
             'allowed_conditions' => $allowedConditions,
             'requires_expiry' => $requiresExpiry,
             'min_expiry_days' => $minExpiryDays,
-            'requires_medicine_type' => $requiresMedicineType,
             'icon' => $data['icon'] ?? null,
             'sort_order' => (int) ($data['sort_order'] ?? 0),
             'is_active' => array_key_exists('is_active', $data) ? (bool) $data['is_active'] : true,
@@ -245,33 +240,7 @@ class AdminMasterDataService
             $payload['min_expiry_days'] = 0;
         }
 
-        $effectiveRequiresMedicineType = array_key_exists('requires_medicine_type', $data)
-            ? (bool) $data['requires_medicine_type']
-            : (bool) $category->requires_medicine_type;
-
-        $effectiveAllowedConditions = array_key_exists('allowed_conditions', $payload)
-            ? $payload['allowed_conditions']
-            : ($category->allowed_conditions ?? []);
-
-        $this->assertMedicineRuleConsistency($effectiveRequiresMedicineType, $effectiveAllowedConditions);
-
         return $payload;
-    }
-
-    /**
-     * @param  list<string>|null  $allowedConditions
-     */
-    private function assertMedicineRuleConsistency(bool $requiresMedicineType, ?array $allowedConditions): void
-    {
-        if (! $requiresMedicineType || empty($allowedConditions)) {
-            return;
-        }
-
-        if (in_array(ItemCondition::GoodUsed->value, $allowedConditions, true)) {
-            throw ValidationException::withMessages([
-                'allowed_conditions' => [trans('admin.category_medicine_condition_invalid')],
-            ]);
-        }
     }
 
     private function assertValidParentCategory(int $parentId, ?int $currentId = null): void

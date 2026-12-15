@@ -32,6 +32,8 @@ interface ItemDonationInterface
 
     public function findById(int $id): ?ItemDonation;
 
+    public function findByIdForUpdate(int $id): ?ItemDonation;
+
     public function findByIdWithRelations(int $id): ?ItemDonation;
 
     public function findCategoryById(int $id): ?ItemCategory;
