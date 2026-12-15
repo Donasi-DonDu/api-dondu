@@ -41,7 +41,7 @@ class MoneyDonationService
         if (
             ! $campaign
             || $campaign->status !== CampaignStatus::ACTIVE
-            || ! in_array($campaign->donation_type, [DonationType::MONEY, DonationType::BOTH], true)
+            || $campaign->donation_type !== DonationType::MONEY
         ) {
             throw ValidationException::withMessages([
                 'campaign_id' => [trans('money_donation.campaign_not_eligible')],

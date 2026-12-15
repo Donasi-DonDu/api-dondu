@@ -31,9 +31,18 @@ class ItemDonationEloquent implements ItemDonationInterface
             ? $this->resolvePostedSince((string) $filters['posted_within'])
             : null;
 
+        $publicStatuses = [
+            ItemDonationStatus::Available->value,
+            ItemDonationStatus::Unavailable->value,
+        ];
+
         $query = ItemDonation::query()
             ->with(['itemCategory', 'images', 'user:id,name,avatar'])
-            ->when($status !== 'all', fn (Builder $q): Builder => $q->where('status', $status))
+            ->when(
+                $status === 'all',
+                fn (Builder $q): Builder => $q->whereIn('status', $publicStatuses),
+                fn (Builder $q): Builder => $q->where('status', in_array($status, $publicStatuses, true) ? $status : ItemDonationStatus::Available->value)
+            )
             ->when($filters['item_category_id'] ?? null, fn (Builder $q, mixed $v): Builder => $q->where('item_category_id', (int) $v))
             ->when($filters['category_slug'] ?? null, fn (Builder $q, string $slug): Builder => $q->whereHas(
                 'itemCategory',
@@ -52,17 +61,17 @@ class ItemDonationEloquent implements ItemDonationInterface
             ->when($filters['min_quantity'] ?? null, fn (Builder $q, mixed $v): Builder => $q->where('quantity', '>=', (int) $v))
             ->when($filters['max_quantity'] ?? null, fn (Builder $q, mixed $v): Builder => $q->where('quantity', '<=', (int) $v))
             ->when($postedSince !== null, fn (Builder $q): Builder => $q->where('created_at', '>=', $postedSince))
-            ->when($filters['province'] ?? null, fn (Builder $q, string $v): Builder => $q->whereRaw('LOWER(pickup_province) LIKE ?', ['%'.mb_strtolower(trim($v)).'%']))
-            ->when($filters['city'] ?? null, fn (Builder $q, string $v): Builder => $q->whereRaw('LOWER(pickup_city) LIKE ?', ['%'.mb_strtolower(trim($v)).'%']))
-            ->when($filters['district'] ?? null, fn (Builder $q, string $v): Builder => $q->whereRaw('LOWER(pickup_district) LIKE ?', ['%'.mb_strtolower(trim($v)).'%']))
+            ->when($filters['province'] ?? null, fn (Builder $q, string $v): Builder => $q->whereRaw('LOWER(COALESCE(pickup_province, \'\')) LIKE ?', ['%'.mb_strtolower(trim($v)).'%']))
+            ->when($filters['city'] ?? null, fn (Builder $q, string $v): Builder => $q->whereRaw('LOWER(COALESCE(pickup_city, \'\')) LIKE ?', ['%'.mb_strtolower(trim($v)).'%']))
+            ->when($filters['district'] ?? null, fn (Builder $q, string $v): Builder => $q->whereRaw('LOWER(COALESCE(pickup_district, \'\')) LIKE ?', ['%'.mb_strtolower(trim($v)).'%']))
             ->when($filters['search'] ?? null, function (Builder $q, string $v): Builder {
                 $term = '%'.mb_strtolower(trim($v)).'%';
 
                 return $q->where(function (Builder $sub) use ($term): void {
                     $sub->whereRaw('LOWER(title) LIKE ?', [$term])
                         ->orWhereRaw('LOWER(COALESCE(description, \'\')) LIKE ?', [$term])
-                        ->orWhereRaw('LOWER(pickup_city) LIKE ?', [$term])
-                        ->orWhereRaw('LOWER(pickup_district) LIKE ?', [$term])
+                        ->orWhereRaw('LOWER(COALESCE(pickup_city, \'\')) LIKE ?', [$term])
+                        ->orWhereRaw('LOWER(COALESCE(pickup_district, \'\')) LIKE ?', [$term])
                         ->orWhereHas('itemCategory', fn (Builder $cat): Builder => $cat->whereRaw('LOWER(name) LIKE ?', [$term]));
                 });
             });
@@ -70,7 +79,7 @@ class ItemDonationEloquent implements ItemDonationInterface
         $sort = isset($filters['sort']) ? (string) $filters['sort'] : null;
 
         if (isset($filters['lat'], $filters['lng'])) {
-            return $this->paginateWithRadius(
+            return $this->paginateWithRadiusFallback(
                 $query,
                 (float) $filters['lat'],
                 (float) $filters['lng'],
@@ -189,6 +198,11 @@ class ItemDonationEloquent implements ItemDonationInterface
         return ItemDonation::query()->find($id);
     }
 
+    public function findByIdForUpdate(int $id): ?ItemDonation
+    {
+        return ItemDonation::query()->where('id', $id)->lockForUpdate()->first();
+    }
+
     public function findByIdWithRelations(int $id): ?ItemDonation
     {
         return ItemDonation::query()
@@ -281,7 +295,7 @@ class ItemDonationEloquent implements ItemDonationInterface
      * Apply SQL bounding-box pre-filter and exact Haversine filtering in PHP
      * for cross-database compatibility across PostgreSQL, MySQL, and SQLite.
      */
-    private function paginateWithRadius(
+    private function paginateWithRadiusFallback(
         Builder $query,
         float $lat,
         float $lng,

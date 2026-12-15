@@ -2,7 +2,6 @@
 
 namespace App\Http\Resources;
 
-use App\Enums\MedicineType;
 use App\Models\ItemCategory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -24,10 +23,6 @@ class MasterDataResource extends JsonResource
             'item_categories' => $this->resource['item_categories']->map(
                 fn (ItemCategory $category): array => $this->formatItemCategory($category)
             )->values(),
-            'medicine_types' => collect(MedicineType::cases())->map(fn (MedicineType $type): array => [
-                'value' => $type->value,
-                'label' => $type->label(),
-            ])->values(),
         ];
     }
 
@@ -51,7 +46,6 @@ class MasterDataResource extends JsonResource
             'allowed_conditions' => $category->allowed_conditions ?? [],
             'requires_expiry' => (bool) $category->requires_expiry,
             'min_expiry_days' => (int) ($category->min_expiry_days ?? 0),
-            'requires_medicine_type' => (bool) $category->requires_medicine_type,
             'icon' => $category->icon,
             'sort_order' => (int) ($category->sort_order ?? 0),
             'is_active' => (bool) ($category->is_active ?? true),

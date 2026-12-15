@@ -66,7 +66,6 @@ class UpdateItemCategoryRequest extends FormRequest
             'allowed_conditions.*' => ['string', Rule::enum(ItemCondition::class)],
             'requires_expiry' => ['nullable', 'boolean'],
             'min_expiry_days' => ['nullable', 'integer', 'min:0', 'max:3650'],
-            'requires_medicine_type' => ['nullable', 'boolean'],
             'icon' => ['nullable', 'string', 'max:255'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:65535'],
             'is_active' => ['nullable', 'boolean'],

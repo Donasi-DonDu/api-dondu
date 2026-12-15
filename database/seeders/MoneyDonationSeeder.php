@@ -2,37 +2,66 @@
 
 namespace Database\Seeders;
 
+use App\Enums\MoneyDonationStatus;
+use App\Enums\PaymentMethod;
+use App\Models\Campaign;
 use App\Models\MoneyDonation;
+use App\Models\User;
 use Illuminate\Database\Seeder;
 
 class MoneyDonationSeeder extends Seeder
 {
-    /** @var array<string, MoneyDonation> */
-    public static array $donations = [];
-
     public function run(): void
     {
-        $donors = UserSeeder::$donors;
-        $campaign = CampaignSeeder::$campaigns;
+        $andi = User::where('email', 'andi.user@dondu.id')->firstOrFail();
+        $rina = User::where('email', 'rina.user@dondu.id')->firstOrFail();
 
-        self::$donations['paid_1'] = MoneyDonation::factory()
-            ->paid()
-            ->create(['user_id' => $donors[0]->id, 'campaign_id' => $campaign['active_both']->id]);
+        $campaigns = Campaign::orderBy('id')->get();
 
-        self::$donations['paid_2'] = MoneyDonation::factory()
-            ->paid()
-            ->create(['user_id' => $donors[1]->id, 'campaign_id' => $campaign['active_both']->id]);
+        if ($campaigns->isEmpty()) {
+            return;
+        }
 
-        self::$donations['pending'] = MoneyDonation::factory()
-            ->pending()
-            ->create(['user_id' => $donors[2]->id, 'campaign_id' => $campaign['active_both']->id]);
+        $firstCampaign = $campaigns->first();
+        $secondCampaign = $campaigns->count() > 1 ? $campaigns->get(1) : $firstCampaign;
 
-        self::$donations['failed'] = MoneyDonation::factory()
-            ->failed()
-            ->create(['user_id' => $donors[3]->id, 'campaign_id' => $campaign['active_money']->id]);
+        $donations = [
+            [
+                'transaction_code' => 'DON-SEED-0001',
+                'user_id' => $andi->id,
+                'campaign_id' => $firstCampaign->id,
+                'amount' => 250000,
+                'donor_name' => $andi->name,
+                'payment_method' => PaymentMethod::Qris->value,
+                'payment_status' => MoneyDonationStatus::Paid->value,
+            ],
+            [
+                'transaction_code' => 'DON-SEED-0002',
+                'user_id' => $rina->id,
+                'campaign_id' => $firstCampaign->id,
+                'amount' => 250000,
+                'donor_name' => $rina->name,
+                'payment_method' => PaymentMethod::BcaVa->value,
+                'payment_status' => MoneyDonationStatus::Paid->value,
+            ],
+            [
+                'transaction_code' => 'DON-SEED-0003',
+                'user_id' => $andi->id,
+                'campaign_id' => $secondCampaign->id,
+                'amount' => 250000,
+                'donor_name' => $andi->name,
+                'payment_method' => PaymentMethod::Gopay->value,
+                'payment_status' => MoneyDonationStatus::Paid->value,
+            ],
+        ];
 
-        self::$donations['expired'] = MoneyDonation::factory()
-            ->expired()
-            ->create(['user_id' => $donors[4]->id, 'campaign_id' => $campaign['active_money']->id]);
+        foreach ($donations as $donationData) {
+            $attributes = MoneyDonation::factory()->make($donationData)->toArray();
+
+            MoneyDonation::updateOrCreate(
+                ['transaction_code' => $donationData['transaction_code']],
+                $attributes
+            );
+        }
     }
 }

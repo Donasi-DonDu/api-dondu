@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ItemDonationStatus;
 use App\Helpers\ResponseHelper;
 use App\Http\Requests\IndexItemDonationRequest;
+use App\Http\Requests\IndexMyItemDonationRequest;
 use App\Http\Requests\StoreItemDonationRequest;
 use App\Http\Requests\UpdateItemDonationRequest;
 use App\Http\Requests\UpdateItemDonationStatusRequest;
@@ -40,7 +42,7 @@ class ItemDonationController extends Controller
         );
     }
 
-    public function myIndex(IndexItemDonationRequest $request): JsonResponse
+    public function myIndex(IndexMyItemDonationRequest $request): JsonResponse
     {
         $validated = $request->validated();
         $perPage = (int) ($validated['per_page'] ?? 15);
@@ -52,9 +54,9 @@ class ItemDonationController extends Controller
         );
     }
 
-    public function show(int $id): JsonResponse
+    public function show(Request $request, int $id): JsonResponse
     {
-        $result = $this->itemDonationService->findDetail($id);
+        $result = $this->itemDonationService->findDetail($id, $request->user('sanctum'));
 
         return ResponseHelper::success(
             new ItemDonationResource($result['item_donation']),
@@ -65,10 +67,13 @@ class ItemDonationController extends Controller
     public function store(StoreItemDonationRequest $request): JsonResponse
     {
         $result = $this->itemDonationService->create($request->user(), $request->validated());
+        $message = $result['item_donation']->status === ItemDonationStatus::Draft
+            ? trans('item_donation.draft_saved')
+            : trans('item_donation.created');
 
         return ResponseHelper::success(
             new ItemDonationResource($result['item_donation']),
-            trans('item_donation.created'),
+            $message,
             201
         );
     }
@@ -80,6 +85,16 @@ class ItemDonationController extends Controller
         return ResponseHelper::success(
             new ItemDonationResource($result['item_donation']),
             trans('item_donation.updated')
+        );
+    }
+
+    public function submit(Request $request, int $id): JsonResponse
+    {
+        $result = $this->itemDonationService->submit($id, $request->user());
+
+        return ResponseHelper::success(
+            new ItemDonationResource($result['item_donation']),
+            trans('item_donation.submitted')
         );
     }
 

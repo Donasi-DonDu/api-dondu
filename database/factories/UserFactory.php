@@ -14,77 +14,51 @@ use Illuminate\Support\Str;
  */
 class UserFactory extends Factory
 {
-    /**
-     * The current password being used by the factory.
-     */
-    protected static ?string $password;
+    protected static ?string $password = null;
 
     /**
-     * Define the model's default state.
-     *
      * @return array<string, mixed>
      */
     public function definition(): array
     {
         return [
-            'name' => fake('id_ID')->name(),
+            'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
+            'email_verified_at' => now(),
+            'password' => static::$password ??= Hash::make('Password123!'),
             'phone' => '08'.fake()->numerify('##########'),
             'role' => 'user',
-            'account_status' => AccountStatus::ACTIVE,
             'fundraiser_status' => FundraiserStatus::NONE,
-            'email_verified_at' => now(),
-            'password' => static::$password ??= Hash::make('password'),
+            'account_status' => AccountStatus::ACTIVE,
+            'address' => fake()->address(),
             'remember_token' => Str::random(10),
         ];
     }
 
-    /**
-     * Indicate that the user is an admin.
-     */
-    public function admin(): static
+    public function verified(): static
     {
-        return $this->state(fn (array $attributes) => [
-            'role' => 'admin',
-        ]);
-    }
-
-    /**
-     * Indicate that the user is an approved fundraiser.
-     */
-    public function fundraiser(): static
-    {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(fn (array $attributes): array => [
             'fundraiser_status' => FundraiserStatus::APPROVED,
         ]);
     }
 
-    /**
-     * Indicate that the user's account is inactive.
-     */
-    public function inactive(): static
+    public function pendingVerification(): static
     {
-        return $this->state(fn (array $attributes) => [
-            'account_status' => AccountStatus::INACTIVE,
+        return $this->state(fn (array $attributes): array => [
+            'fundraiser_status' => FundraiserStatus::PENDING_VERIFICATION,
         ]);
     }
 
-    /**
-     * Indicate that the user's account is under review.
-     */
-    public function underReview(): static
+    public function admin(): static
     {
-        return $this->state(fn (array $attributes) => [
-            'account_status' => AccountStatus::UNDER_REVIEW,
+        return $this->state(fn (array $attributes): array => [
+            'role' => 'admin',
         ]);
     }
 
-    /**
-     * Indicate that the model's email address should be unverified.
-     */
     public function unverified(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(fn (array $attributes): array => [
             'email_verified_at' => null,
         ]);
     }

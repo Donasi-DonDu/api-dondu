@@ -6,26 +6,40 @@ use App\Enums\ItemCategoryType;
 use App\Enums\ItemCondition;
 use App\Models\ItemCategory;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class ItemCategorySeeder extends Seeder
 {
     public function run(): void
     {
+        $medicineId = ItemCategory::withTrashed()
+            ->where('slug', 'obat-obatan-kesehatan')
+            ->value('id');
+
+        if ($medicineId !== null) {
+            $inUse = Schema::hasTable('item_donations')
+                && DB::table('item_donations')->where('item_category_id', $medicineId)->exists();
+
+            if (! $inUse) {
+                ItemCategory::withTrashed()->where('id', $medicineId)->forceDelete();
+            }
+        }
+
         $categories = [
             [
                 'parent_id' => null,
                 'slug' => 'makanan-instan',
                 'name' => 'Makanan Instan',
-                'type' => ItemCategoryType::FOOD->value,
+                'description' => 'Makanan kemasan dan bahan pangan tahan lama yang masih tersegel.',
+                'examples' => 'Mie instan, beras kemasan, sarden kaleng, biskuit kaleng, susu UHT',
+                'type' => ItemCategoryType::FOOD,
                 'unit' => 'kardus',
                 'default_unit' => 'kardus',
                 'min_quantity' => 1,
-                'description' => 'Diprioritaskan untuk kebutuhan konsumsi harian maupun darurat.',
-                'examples' => 'mi instan, makanan kemasan, beras, sembako',
                 'guidelines' => [
-                    'Minimum: Minimal 1 kardus.',
-                    'Kemasan utuh, masih baik, tidak rusak.',
-                    'Belum kadaluwarsa (minimal 30 hari sebelum tanggal kedaluwarsa).',
+                    'Kemasan harus utuh, tidak bocor, dan masih tersegel pabrik.',
+                    'Tanggal kedaluwarsa minimal 30 hari dari tanggal posting.',
                 ],
                 'allowed_conditions' => [
                     ItemCondition::New->value,
@@ -33,7 +47,6 @@ class ItemCategorySeeder extends Seeder
                 ],
                 'requires_expiry' => true,
                 'min_expiry_days' => 30,
-                'requires_medicine_type' => false,
                 'icon' => 'utensils',
                 'sort_order' => 1,
                 'is_active' => true,
@@ -42,16 +55,15 @@ class ItemCategorySeeder extends Seeder
                 'parent_id' => null,
                 'slug' => 'pakaian',
                 'name' => 'Pakaian',
-                'type' => ItemCategoryType::GOODS->value,
+                'description' => 'Pakaian baru atau layak pakai yang bersih dan tidak sobek.',
+                'examples' => 'Baju dewasa, pakaian anak, jaket, celana, selimut bersih',
+                'type' => ItemCategoryType::GOODS,
                 'unit' => 'pcs',
                 'default_unit' => 'pcs',
                 'min_quantity' => 1,
-                'description' => 'Dapat digunakan untuk membantu kebutuhan sandang penerima.',
-                'examples' => 'baju layak pakai, seragam sekolah, selimut, mukena/sarung',
                 'guidelines' => [
-                    'Minimum: Minimal 1 pcs.',
-                    'Bersih, layak pakai, tidak sobek, tidak bernoda berat, dan tidak rusak.',
-                    'Ukuran dan jenis pakaian dapat dicantumkan pada detail barang.',
+                    'Pastikan pakaian sudah dicuci bersih dan siap pakai.',
+                    'Tidak ada robekan besar atau noda permanen.',
                 ],
                 'allowed_conditions' => [
                     ItemCondition::New->value,
@@ -59,52 +71,23 @@ class ItemCategorySeeder extends Seeder
                 ],
                 'requires_expiry' => false,
                 'min_expiry_days' => 0,
-                'requires_medicine_type' => false,
                 'icon' => 'shirt',
                 'sort_order' => 2,
                 'is_active' => true,
             ],
             [
                 'parent_id' => null,
-                'slug' => 'obat-obatan-kesehatan',
-                'name' => 'Obat-obatan & Kesehatan',
-                'type' => ItemCategoryType::GOODS->value,
-                'unit' => 'pcs',
-                'default_unit' => 'pcs',
-                'min_quantity' => 1,
-                'description' => 'Mendukung penanganan kesehatan dasar dan pertolongan pertama.',
-                'examples' => 'obat P3K, masker, vitamin, pembalut, perlengkapan medis ringan',
-                'guidelines' => [
-                    'Minimum: Minimal 1 pcs.',
-                    'Wajib baru, kemasan utuh, dan masih tersegel.',
-                    'Belum kadaluwarsa (minimal 90 hari sebelum tanggal kedaluwarsa).',
-                    'Hanya menerima obat bebas, obat bebas terbatas, vitamin/suplemen, atau perlengkapan P3K (bukan obat resep dokter).',
-                ],
-                'allowed_conditions' => [
-                    ItemCondition::New->value,
-                    ItemCondition::Sealed->value,
-                ],
-                'requires_expiry' => true,
-                'min_expiry_days' => 90,
-                'requires_medicine_type' => true,
-                'icon' => 'heart-pulse',
-                'sort_order' => 3,
-                'is_active' => true,
-            ],
-            [
-                'parent_id' => null,
                 'slug' => 'perlengkapan-sekolah-buku',
                 'name' => 'Perlengkapan Sekolah & Buku',
-                'type' => ItemCategoryType::GOODS->value,
+                'description' => 'Buku bacaan, buku pelajaran, tas sekolah, dan alat tulis.',
+                'examples' => 'Tas sekolah, buku cerita anak, buku tulis baru, pensil, seragam sekolah',
+                'type' => ItemCategoryType::GOODS,
                 'unit' => 'pcs',
                 'default_unit' => 'pcs',
                 'min_quantity' => 1,
-                'description' => 'Membantu keberlangsungan aktivitas belajar anak-anak.',
-                'examples' => 'tas, buku tulis, alat tulis, buku bacaan/pelajaran',
                 'guidelines' => [
-                    'Minimum: Minimal 1 pcs.',
-                    'Masih layak pakai, tidak rusak, dan halaman buku lengkap.',
-                    'Buku tulis dan alat tulis diutamakan dalam kondisi baru.',
+                    'Halaman buku masih lengkap dan terbaca dengan baik.',
+                    'Tas dan perlengkapan sekolah masih berfungsi normal.',
                 ],
                 'allowed_conditions' => [
                     ItemCondition::New->value,
@@ -112,25 +95,23 @@ class ItemCategorySeeder extends Seeder
                 ],
                 'requires_expiry' => false,
                 'min_expiry_days' => 0,
-                'requires_medicine_type' => false,
-                'icon' => 'book-open',
-                'sort_order' => 4,
+                'icon' => 'book',
+                'sort_order' => 3,
                 'is_active' => true,
             ],
             [
                 'parent_id' => null,
                 'slug' => 'perlengkapan-ibadah-kebersihan',
                 'name' => 'Perlengkapan Ibadah & Kebersihan',
-                'type' => ItemCategoryType::GOODS->value,
+                'description' => 'Perlengkapan ibadah dan kebutuhan kebersihan harian.',
+                'examples' => 'Mukena, sarung, sajadah, Al-Quran, sabun mandi, sampo, handuk baru',
+                'type' => ItemCategoryType::GOODS,
                 'unit' => 'pcs',
                 'default_unit' => 'pcs',
                 'min_quantity' => 1,
-                'description' => 'Mendukung kebutuhan ibadah dan kebersihan diri harian.',
-                'examples' => "Al-Qur'an, sajadah, sabun, sampo, pasta gigi, handuk",
                 'guidelines' => [
-                    'Minimum: Minimal 1 pcs.',
-                    'Perlengkapan kebersihan (sabun, sampo, pasta gigi) wajib baru dan tersegel.',
-                    'Perlengkapan ibadah wajib bersih, rapi, dan layak digunakan.',
+                    'Perlengkapan ibadah dalam kondisi bersih dan rapi.',
+                    'Produk kebersihan diri seperti sabun atau pasta gigi wajib baru dan tersegel.',
                 ],
                 'allowed_conditions' => [
                     ItemCondition::New->value,
@@ -139,25 +120,22 @@ class ItemCategorySeeder extends Seeder
                 ],
                 'requires_expiry' => false,
                 'min_expiry_days' => 0,
-                'requires_medicine_type' => false,
                 'icon' => 'sparkles',
-                'sort_order' => 5,
+                'sort_order' => 4,
                 'is_active' => true,
             ],
             [
                 'parent_id' => null,
                 'slug' => 'peralatan-rumah-tangga-lainnya',
                 'name' => 'Peralatan Rumah Tangga & Lainnya',
-                'type' => ItemCategoryType::GOODS->value,
+                'description' => 'Peralatan rumah tangga layak pakai dan kebutuhan harian lainnya.',
+                'examples' => 'Kompor portable, kipas angin, magic com, panci, tikar lipat',
+                'type' => ItemCategoryType::GOODS,
                 'unit' => 'pcs',
                 'default_unit' => 'pcs',
                 'min_quantity' => 1,
-                'description' => 'Membantu kebutuhan dasar rumah tangga dan perlengkapan umum.',
-                'examples' => 'alat masak, kasur lipat, tenda, atau barang umum di luar kategori di atas',
                 'guidelines' => [
-                    'Minimum: Minimal 1 pcs.',
-                    'Berfungsi dengan baik, bersih, aman, dan tidak rusak.',
-                    'Cantumkan detail barang pada catatan donasi.',
+                    'Peralatan elektronik atau masak harus berfungsi aman tanpa kebocoran/korsleting.',
                 ],
                 'allowed_conditions' => [
                     ItemCondition::New->value,
@@ -166,31 +144,17 @@ class ItemCategorySeeder extends Seeder
                 ],
                 'requires_expiry' => false,
                 'min_expiry_days' => 0,
-                'requires_medicine_type' => false,
                 'icon' => 'home',
-                'sort_order' => 6,
+                'sort_order' => 5,
                 'is_active' => true,
             ],
         ];
 
-        $slugs = array_column($categories, 'slug');
-
-        ItemCategory::query()
-            ->where(function ($query) use ($slugs): void {
-                $query->whereNull('slug')
-                    ->orWhereNotIn('slug', $slugs);
-            })
-            ->delete();
-
         foreach ($categories as $category) {
-            $record = ItemCategory::withTrashed()->updateOrCreate(
+            ItemCategory::updateOrCreate(
                 ['slug' => $category['slug']],
-                $category,
+                $category
             );
-
-            if ($record->trashed()) {
-                $record->restore();
-            }
         }
     }
 }

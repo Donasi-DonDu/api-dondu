@@ -38,7 +38,7 @@ Login dan Google exchange mengembalikan `token`, `token_type`, `expires_at`, `re
 
 | Method | Endpoint | Keterangan |
 |---|---|---|
-| GET | `/master-data` | Data master (kategori campaign, kategori barang, dan lokasi posko aktif) |
+| GET | `/master-data` | Data master (kategori campaign dan kategori barang) |
 | GET | `/faqs` | Daftar FAQ publik |
 | GET | `/campaigns` | Daftar campaign aktif; query: `category_id`, `status`, `donation_type`, `search`, `per_page` |
 | GET | `/campaigns/{id}` | Detail campaign publik (menggunakan `id`, tanpa `slug`; menyertakan `comments_count`, maks. 10 `comments` terbaru beserta `replies`, `recent_donations`, `disbursements`, dan `usage_reports`) |
@@ -107,32 +107,6 @@ Semua endpoint di bagian ini membutuhkan Auth dan status penggalang dana `approv
 | GET | `/my-campaigns/{id}/preview` | Preview campaign |
 | POST | `/my-campaigns/{id}/submit` | Ajukan campaign untuk review |
 
-### Kebutuhan Barang (`campaign_item_requirements`)
-
-Hanya untuk campaign milik user berstatus `draft`/`revision_needed` dengan `donation_type` `item`/`both`. Route memakai `scopeBindings` (requirement harus milik campaign pada URL, jika tidak 404).
-
-| Method | Endpoint |
-|---|---|
-| GET | `/my-campaigns/{campaign}/item-requirements` |
-| POST | `/my-campaigns/{campaign}/item-requirements` |
-| GET | `/my-campaigns/{campaign}/item-requirements/{requirement}` |
-| PUT | `/my-campaigns/{campaign}/item-requirements/{requirement}` |
-| DELETE | `/my-campaigns/{campaign}/item-requirements/{requirement}` |
-
-### Lokasi Penyerahan Barang (pivot `campaign_locations`)
-
-`POST` menerima posko master (`{ "location_id": 1 }`) atau lokasi kustom (`name`, `address`, `city`, `latitude`, `longitude`, `pic_name`, `pic_phone`, `operational_hours`). Posko master tidak dapat diubah (`PUT` → 403) dan `DELETE` hanya melepas relasi pivot; lokasi kustom ikut di-soft-delete.
-
-| Method | Endpoint |
-|---|---|
-| GET | `/my-campaigns/{campaign}/locations` |
-| POST | `/my-campaigns/{campaign}/locations` |
-| GET | `/my-campaigns/{campaign}/locations/{location}` |
-| PUT | `/my-campaigns/{campaign}/locations/{location}` |
-| DELETE | `/my-campaigns/{campaign}/locations/{location}` |
-
-> Catatan: rute alokasi lama fundraiser (`/locations/{locationId}/allocations*`) dan `/items*` telah dihapus. Alokasi barang dibuat oleh pendonasi saat membuat donasi barang.
-
 ---
 
 ## Donasi Uang (Mode Simulasi MVP & Midtrans Core API)
@@ -147,21 +121,35 @@ Hanya untuk campaign milik user berstatus `draft`/`revision_needed` dengan `dona
 
 ---
 
-## Donasi Barang (Pendonasi & Fundraiser)
+## Katalog P2P Donasi Barang (Marketplace)
+
+Katalog donasi barang mandiri dari pengguna (donor) untuk penerima (donee) dengan fitur pencarian berbasis radius (geoly), draf, dan moderasi. Membutuhkan verifikasi KYC untuk memposting barang.
 
 | Method | Endpoint | Akses & Keterangan |
 |---|---|---|
-| POST | `/item-donations` | Auth; buat donasi barang berdasarkan `requirement_id` & `location_id` |
-| GET | `/item-donations/history` | Auth; riwayat donasi barang user |
-| GET | `/item-donations/{id}` | Auth; detail donasi barang (pemilik, fundraiser campaign, atau admin) |
-| PATCH | `/item-donations/{id}/cancel` | Auth; batalkan donasi barang saat `scheduled`/`waiting_delivery` |
-| GET | `/fundraiser/campaigns/{id}/donations` | Auth (Fundraiser pemilik); monitoring progress & alokasi barang masuk |
-| PUT | `/fundraiser/item-allocations/{id}/receive` | Auth (Fundraiser pemilik); konfirmasi penerimaan barang |
-| PUT | `/fundraiser/item-allocations/{id}/status` | Auth (Fundraiser pemilik); transisi berurutan `received` → `in_distribution` → `distributed` |
-| GET | `/fundraiser/withdrawals` | Auth (Fundraiser); daftar pengajuan pencairan dana milik sendiri |
-| POST | `/fundraiser/withdrawals` | Auth (Fundraiser pemilik); ajukan pencairan dana (`available_balance` atomik) |
-| GET | `/fundraiser/campaigns/{id}/usage-reports` | Auth (Fundraiser pemilik); daftar laporan penggunaan dana & barang |
-| POST | `/fundraiser/campaigns/{id}/usage-reports` | Auth (Fundraiser pemilik); unggah laporan penggunaan dana (`money`) atau barang (`item`) beserta bukti pendukung |
+| GET | `/item-donations` | Publik; daftar katalog barang `available`/`unavailable` yang sudah lolos moderasi |
+| GET | `/item-donations/{id}` | Publik; detail barang donasi |
+| GET | `/my/item-donations` | Auth; daftar donasi barang milik user sendiri (termasuk draf/rejected) |
+| POST | `/item-donations` | Auth; buat postingan donasi baru (bisa draf via `is_draft: true`) |
+| GET | `/item-donations/{id}` | Auth; detail barang milik sendiri |
+| PUT | `/item-donations/{id}` | Auth; perbarui data postingan (selama belum diterbitkan/dalam moderasi) |
+| POST | `/item-donations/{id}/submit` | Auth; terbitkan draf/revisi ke antrean moderasi Admin |
+| PATCH | `/item-donations/{id}/status` | Auth; perbarui status ketersediaan barang (`available`/`unavailable`) |
+| DELETE | `/item-donations/{id}` | Auth; hapus postingan donasi barang |
+
+---
+
+## Fundraiser: Pencairan & Transparansi
+
+Semua endpoint di bagian ini membutuhkan Auth dan status penggalang dana `approved`.
+
+| Method | Endpoint | Keterangan |
+|---|---|---|
+| GET | `/fundraiser/campaigns/{id}/donations` | Monitoring progress donasi uang masuk pada campaign |
+| GET | `/fundraiser/withdrawals` | Daftar pengajuan pencairan dana milik sendiri |
+| POST | `/fundraiser/withdrawals` | Ajukan pencairan dana dari saldo campaign (`available_balance`) |
+| GET | `/fundraiser/campaigns/{id}/usage-reports` | Daftar laporan penggunaan dana & barang pada campaign |
+| POST | `/fundraiser/campaigns/{id}/usage-reports` | Unggah laporan penggunaan dana (`money`) atau barang (`item`) beserta bukti pendukung |
 
 ---
 
@@ -183,11 +171,10 @@ Semua endpoint di bagian ini membutuhkan Auth dengan role `admin`.
 | POST | `/admin/item-categories` | Tambah kategori barang |
 | PUT | `/admin/item-categories/{id}` | Ubah kategori barang |
 | DELETE | `/admin/item-categories/{id}` | Hapus kategori barang (`422` jika masih dipakai) |
-| GET | `/admin/locations` | Daftar posko master (`campaign_id IS NULL`) |
-| POST | `/admin/locations` | Tambah posko master |
-| PUT | `/admin/locations/{id}` | Ubah posko master |
-| DELETE | `/admin/locations/{id}` | Hapus posko master (`422` jika masih dipakai) |
-| GET | `/admin/item-donations` | Daftar donasi barang berpaginasi (filter `status`, `campaign_id`, `search`) |
+| GET | `/admin/item-donations` | Daftar moderasi donasi barang berpaginasi (filter `status`, `user_id`, `search`) |
+| GET | `/admin/item-donations/{id}` | Detail donasi barang untuk ditinjau |
+| POST | `/admin/item-donations/{id}/approve` | Setujui postingan donasi barang (`available`) |
+| POST | `/admin/item-donations/{id}/reject` | Tolak postingan donasi barang (`rejected` dengan `rejection_reason`) |
 | GET | `/admin/money-donations` | Daftar donasi uang berpaginasi (filter `payment_status`, `campaign_id`, `search`) |
 | GET | `/admin/monitoring` | Rekap transparansi platform & ringkasan per campaign |
 | GET | `/admin/payment-logs` | Daftar log webhook pembayaran (filter `webhook_status`, `transaction_code`) |
@@ -622,23 +609,17 @@ Response:
             { "id": 1, "name": "Bencana Alam", "slug": "bencana-alam", "icon": "🌊" }
         ],
         "item_categories": [
-            { "id": 1, "name": "Beras", "type": "food", "unit": "kg", "icon": "🍚" }
-        ],
-        "locations": [
             {
                 "id": 1,
-                "name": "Posko Utama",
-                "address": "Jl. Posko No. 1",
-                "city": "Jakarta",
-                "latitude": -6.2088,
-                "longitude": 106.8456,
-                "pic_name": "Budi",
-                "pic_phone": "+628123456789",
-                "operational_hours": "Senin-Sabtu 08:00-17:00",
-                "is_active": true
+                "name": "Beras",
+                "slug": "beras",
+                "type": "food",
+                "default_unit": "kg",
+                "icon": "🍚",
+                "min_quantity": 1,
+                "requires_expiry": true
             }
-        ],
-        "cities": ["Jakarta", "Bandung", "Surabaya"]
+        ]
     },
     "success": true
 }
@@ -689,7 +670,7 @@ Response:
 
 #### `GET /campaigns/1`
 
-Response `data` (detail lengkap, menyertakan `purpose`, `beneficiaries`, `fund_usage_plan`, `item_requirements`, `dropoff_locations`, `comments_count`, `comments`, `recent_donations`, `disbursements`, `usage_reports`).
+Response `data` (detail lengkap, menyertakan `purpose`, `beneficiaries`, `fund_usage_plan`, `comments_count`, `comments`, `recent_donations`, `disbursements`, dan `usage_reports`).
 
 #### `GET /disbursements?per_page=15`
 
@@ -1082,7 +1063,7 @@ Response:
 
 #### `GET /my-campaigns?per_page=15`
 
-Response `data`: array campaign milik user dengan relasi `category`, `user`, `item_requirements`, `dropoff_locations`.
+Response `data`: array campaign milik user dengan relasi `category`, `user`.
 
 #### `POST /my-campaigns`
 
@@ -1127,8 +1108,6 @@ Response:
         "reviewed_at": null,
         "category": { "id": 1, "name": "Bencana Alam", "slug": "bencana-alam", "icon": "🌊" },
         "user": { "id": 2, "name": "Budi Santoso", "email": "fundraiser@example.com" },
-        "item_requirements": [],
-        "dropoff_locations": [],
         "created_at": "2026-12-01T10:00:00Z",
         "updated_at": "2026-12-01T10:00:00Z"
     },
@@ -1154,127 +1133,6 @@ Response:
 ```
 
 #### `DELETE /my-campaigns/1` — response sukses tanpa data.
-
----
-
-### Kebutuhan Barang (Item Requirements)
-
-#### `GET /my-campaigns/1/item-requirements`
-
-Response:
-```json
-{
-    "meta": { "code": 200, "status": "success", "message": "Berhasil" },
-    "data": [
-        {
-            "id": 1,
-            "campaign_id": 1,
-            "item_category_id": 1,
-            "item_name": "Beras",
-            "specification": "Kualitas medium",
-            "accepted_conditions": ["new", "sealed"],
-            "unit": "kg",
-            "target_quantity": 100,
-            "collected_quantity": 25,
-            "progress_percentage": 25.0,
-            "item_category": { "id": 1, "name": "Beras", "type": "food", "unit": "kg", "icon": "🍚" },
-            "created_at": "2026-12-01T10:00:00Z",
-            "updated_at": "2026-12-01T10:00:00Z"
-        }
-    ],
-    "success": true
-}
-```
-
-#### `POST /my-campaigns/1/item-requirements`
-
-Request:
-```json
-{
-    "item_category_id": 1,
-    "item_name": "Beras",
-    "specification": "Kualitas medium",
-    "accepted_conditions": ["new"],
-    "unit": "kg",
-    "target_quantity": 100
-}
-```
-
-Response: detail requirement yang dibuat.
-
-#### `GET /my-campaigns/1/item-requirements/1` — detail single requirement.
-
-#### `PUT /my-campaigns/1/item-requirements/1` — update requirement.
-
-#### `DELETE /my-campaigns/1/item-requirements/1` — hapus requirement.
-
----
-
-### Lokasi Penyerahan (Campaign Locations)
-
-#### `GET /my-campaigns/1/locations`
-
-Response:
-```json
-{
-    "meta": { "code": 200, "status": "success", "message": "Berhasil" },
-    "data": [
-        {
-            "id": 1,
-            "pivot": {
-                "campaign_id": 1,
-                "location_id": 1,
-                "name": "Gudang DonDu",
-                "address": "Jl. Contoh No. 1",
-                "city": "Jakarta",
-                "latitude": -6.2088,
-                "longitude": 106.8456,
-                "pic_name": "Budi",
-                "pic_phone": "+628123456789",
-                "operational_hours": "Senin-Sabtu 08:00-17:00",
-                "is_master": false
-            },
-            "name": "Gudang DonDu",
-            "address": "Jl. Contoh No. 1",
-            "city": "Jakarta",
-            "latitude": -6.2088,
-            "longitude": 106.8456,
-            "pic_name": "Budi",
-            "pic_phone": "+628123456789",
-            "operational_hours": "Senin-Sabtu 08:00-17:00",
-            "is_active": true,
-            "campaign_id": null
-        }
-    ],
-    "success": true
-}
-```
-
-#### `POST /my-campaigns/1/locations` (lokasi kustom)
-
-Request:
-```json
-{
-    "name": "Gudang DonDu",
-    "address": "Jl. Contoh No. 1",
-    "operational_hours": "Senin-Sabtu 08:00-17:00",
-    "pic_name": "Budi",
-    "pic_phone": "+628123456789"
-}
-```
-
-#### `POST /my-campaigns/1/locations` (posko master)
-
-Request:
-```json
-{ "location_id": 1 }
-```
-
-#### `GET /my-campaigns/1/locations/1` — detail lokasi.
-
-#### `PUT /my-campaigns/1/locations/1` — update lokasi kustom (posko master → 403).
-
-#### `DELETE /my-campaigns/1/locations/1` — hapus relasi (posko master) atau soft-delete (lokasi kustom).
 
 ---
 
@@ -1440,107 +1298,52 @@ Error responses:
 
 ---
 
-### Donasi Barang
+### Katalog P2P Donasi Barang
+
+#### `GET /item-donations?per_page=15`
+
+Daftar barang publik (status `available`/`unavailable`). Mendukung filter `latitude`, `longitude`, `radius_km`, dan `sort=nearest`.
 
 #### `POST /item-donations`
 
 Request:
 ```json
 {
-    "requirement_id": 1,
-    "quantity": 10,
-    "condition": "new",
-    "image_path": "item_images/1/donation.jpg",
-    "metadata": { "merk": "Beras Premium" },
-    "expired_at": "2026-12-10T23:59:59Z",
-    "notes": "Kirim ke gudang utama",
-    "location_id": 1,
-    "dropoff_schedule": "2026-12-05 10:00"
+    "item_category_id": 1,
+    "title": "Meja Belajar Kayu",
+    "description": "Kondisi masih bagus 90%",
+    "condition": "good_used",
+    "quantity": 1,
+    "unit": "pcs",
+    "pickup_city": "Malang",
+    "pickup_district": "Lowokwaru",
+    "meetup_preferences": ["public_meetup"],
+    "is_draft": false
 }
 ```
 
-Response:
+#### `POST /item-donations/{id}/submit`
+
+Menerbitkan draf postingan ke antrean moderasi.
+
+#### `PATCH /item-donations/{id}/status`
+
+Request:
 ```json
-{
-    "meta": { "code": 201, "status": "success", "message": "Donasi barang dibuat" },
-    "data": {
-        "id": 1,
-        "donation_code": "DND-26-000001",
-        "campaign_id": 5,
-        "requirement_id": 1,
-        "item_name": "Beras",
-        "unit": "kg",
-        "total_quantity": 10,
-        "condition": "new",
-        "metadata": { "merk": "Beras Premium" },
-        "expired_at": "2026-12-10T23:59:59Z",
-        "notes": "Kirim ke gudang utama",
-        "status": "scheduled",
-        "campaign": { "id": 5, "title": "Bantu Korban Bencana" },
-        "images": [],
-        "allocation": null,
-        "created_at": "2026-12-01T10:00:00Z"
-    },
-    "success": true
-}
-```
-
-#### `GET /item-donations/history?per_page=15` — riwayat donasi barang user.
-
-#### `GET /item-donations/1` — detail donasi barang.
-
-#### `PATCH /item-donations/1/cancel` — batalkan donasi saat `scheduled`/`waiting_delivery`.
-
-Response:
-```json
-{
-    "meta": { "code": 200, "status": "success", "message": "Donasi barang dibatalkan" },
-    "data": { "id": 1, "status": "cancelled" },
-    "success": true
-}
+{ "status": "unavailable" }
 ```
 
 ---
 
-### Fundraiser Monitoring & Transparansi
+### Fundraiser: Pencairan & Transparansi
 
-#### `GET /fundraiser/campaigns/{id}/donations?status=received&per_page=15`
+#### `GET /fundraiser/campaigns/{id}/donations`
 
-Query parameters: `status` (`scheduled`, `waiting_delivery`, `received`, `cancelled`, `in_distribution`, `distributed`), `code`, `location_id`, `per_page`, `page`.
+Monitoring donasi uang masuk pada campaign.
 
-Response `data`: progress kebutuhan barang dan daftar alokasi donasi masuk.
+#### `GET /fundraiser/withdrawals`
 
-#### `PUT /fundraiser/item-allocations/1/receive`
-
-Response:
-```json
-{
-    "meta": { "code": 200, "status": "success", "message": "Barang diterima" },
-    "data": {
-        "id": 1,
-        "donation_id": 1,
-        "location_id": 1,
-        "allocated_quantity": 10,
-        "received_quantity": 10,
-        "receive_status": "received",
-        "received_at": "2026-12-05T10:30:00Z",
-        "received_by": 2,
-        "location": { "id": 1, "name": "Gudang DonDu" }
-    },
-    "success": true
-}
-```
-
-#### `PUT /fundraiser/item-allocations/1/status`
-
-Request:
-```json
-{ "status": "in_distribution" }
-```
-
-Status valid: `received` → `in_distribution` → `distributed`.
-
-#### `GET /fundraiser/withdrawals` — daftar pengajuan pencairan milik fundraiser.
+Daftar pengajuan pencairan dana milik sendiri.
 
 #### `POST /fundraiser/withdrawals`
 
@@ -1556,55 +1359,11 @@ Request:
 }
 ```
 
-Response:
-```json
-{
-    "meta": { "code": 201, "status": "success", "message": "Pengajuan pencairan dikirim" },
-    "data": {
-        "id": 1,
-        "campaign_id": 1,
-        "user_id": 2,
-        "amount": 5000000.0,
-        "bank_name": "BCA",
-        "bank_account_number": "1234567890",
-        "bank_account_name": "Budi Santoso",
-        "purpose_note": "Beli beras dan air mineral",
-        "proof_transfer_url": null,
-        "transfer_reference": null,
-        "status": "pending",
-        "admin_notes": null,
-        "reviewed_at": null,
-        "processed_at": null,
-        "campaign": { "id": 1, "title": "Bantu Korban Bencana" },
-        "user": { "id": 2, "name": "Budi Santoso", "email": "fundraiser@example.com" },
-        "created_at": "2026-12-01T10:00:00Z"
-    },
-    "success": true
-}
-```
+#### `GET /fundraiser/campaigns/{id}/usage-reports`
 
-#### `GET /fundraiser/campaigns/{id}/usage-reports?per_page=15` — daftar laporan penggunaan dana & barang milik fundraiser.
+Daftar laporan penggunaan dana & barang pada campaign.
 
-Response `data` (paginated):
-```json
-{
-    "meta": { "code": 200, "status": "success", "message": "Berhasil", "pagination": {...} },
-    "data": [
-        {
-            "id": 1,
-            "campaign_id": 1,
-            "report_type": "money",
-            "amount_used": 3000000.0,
-            "description": "Beli beras 100kg",
-            "receipt_image_url": "https://example.com/storage/reports/1/receipt.jpg",
-            "created_at": "2026-12-01T10:00:00Z"
-        }
-    ],
-    "success": true
-}
-```
-
-#### `POST /fundraiser/campaigns/{id}/usage-reports` (multipart/form-data)
+#### `POST /fundraiser/campaigns/{id}/usage-reports`
 
 Request (type=money):
 ```json
@@ -1621,14 +1380,12 @@ Request (type=item):
 {
     "report_type": "item",
     "items_distributed": [
-        { "requirement_id": 1, "quantity": 50, "notes": "Disalurkan ke RT 01" }
+        { "item_donation_id": 1, "quantity": 50, "notes": "Disalurkan ke RT 01" }
     ],
     "description": "Penyaluran beras ke warga",
     "receipt_image": [file bukti opsional]
 }
 ```
-
-Response: detail laporan yang dibuat.
 
 ---
 
@@ -1696,29 +1453,6 @@ Request:
 
 #### `DELETE /admin/item-categories/1` — hapus (422 jika masih dipakai).
 
-#### `GET /admin/locations` — daftar posko master.
-
-#### `POST /admin/locations`
-
-Request:
-```json
-{
-    "name": "Posko Baru",
-    "address": "Jl. Baru No. 1",
-    "city": "Jakarta",
-    "latitude": -6.2088,
-    "longitude": 106.8456,
-    "pic_name": "Admin",
-    "pic_phone": "+628123456789",
-    "operational_hours": "Senin-Sabtu 08:00-17:00",
-    "is_active": true
-}
-```
-
-#### `PUT /admin/locations/1` — update.
-
-#### `DELETE /admin/locations/1` — hapus (422 jika masih dipakai).
-
 ---
 
 ### FAQ Management (Admin)
@@ -1747,7 +1481,7 @@ Request:
 
 #### `GET /admin/money-donations?payment_status=paid&per_page=15` — monitoring donasi uang.
 
-#### `GET /admin/item-donations?status=received&per_page=15` — monitoring donasi barang.
+#### `GET /admin/item-donations?status=available&per_page=15` — monitoring donasi barang (filter `status` dapat `pending_moderation`, `available`, `unavailable`, `rejected`).
 
 #### `GET /admin/monitoring` — rekap transparansi platform.
 
@@ -1932,9 +1666,9 @@ KYC_SERVICE_API_KEY=
 | Donation type | `money`, `item`, `both` |
 | Item category type | `food`, `goods` |
 | Item condition | `new`, `good_used`, `sealed` |
+| Item availability | `in_stock`, `out_of_stock` |
 | Money donation | `pending`, `paid`, `failed`, `expired` |
-| Item donation / allocation | `scheduled`, `waiting_delivery`, `received`, `cancelled`, `in_distribution`, `distributed` |
-| Item claim | `pending_approval`, `approved`, `picked_up`, `rejected` |
+| Item donation | `pending_moderation`, `available`, `unavailable`, `rejected`, `cancelled`, `draft` |
 | Withdrawal | `pending`, `disbursed`, `rejected` |
 | Usage report type | `money`, `item` |
 

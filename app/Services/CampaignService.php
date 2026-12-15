@@ -279,7 +279,7 @@ class CampaignService
     {
         $type = $donationType instanceof DonationType ? $donationType->value : $donationType;
 
-        if (in_array($type, [DonationType::MONEY->value, DonationType::BOTH->value], true) && (float) $targetAmount <= 0) {
+        if ($type === DonationType::MONEY->value && (float) $targetAmount <= 0) {
             throw ValidationException::withMessages([
                 'target_amount' => trans('campaign.target_amount_required'),
             ]);

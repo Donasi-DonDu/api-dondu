@@ -19,7 +19,10 @@ class UpdateItemDonationStatusRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'status' => ['required', 'string', Rule::enum(ItemDonationStatus::class)],
+            'status' => ['required', 'string', Rule::in([
+                ItemDonationStatus::Available->value,
+                ItemDonationStatus::Unavailable->value,
+            ])],
         ];
     }
 }

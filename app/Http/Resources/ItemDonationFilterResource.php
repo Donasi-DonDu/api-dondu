@@ -26,7 +26,6 @@ class ItemDonationFilterResource extends JsonResource
                 'allowed_conditions' => $category->allowed_conditions ?? [],
                 'requires_expiry' => (bool) $category->requires_expiry,
                 'min_expiry_days' => (int) ($category->min_expiry_days ?? 0),
-                'requires_medicine_type' => (bool) $category->requires_medicine_type,
                 'sort_order' => (int) ($category->sort_order ?? 0),
                 'is_active' => (bool) ($category->is_active ?? true),
                 'available_items_count' => (int) ($category->getAttribute('available_items_count') ?? 0),

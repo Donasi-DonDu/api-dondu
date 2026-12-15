@@ -59,7 +59,7 @@ class WithdrawalService
 
             if (
                 ! in_array($campaign->status, [CampaignStatus::ACTIVE, CampaignStatus::COMPLETED], true)
-                || ! in_array($campaign->donation_type, [DonationType::MONEY, DonationType::BOTH], true)
+                || $campaign->donation_type !== DonationType::MONEY
             ) {
                 throw ValidationException::withMessages([
                     'campaign_id' => [trans('withdrawal.campaign_not_eligible')],
