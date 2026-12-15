@@ -23,6 +23,14 @@ class IndexItemDonationRequest extends FormRequest
     {
         $normalized = [];
 
+        if (! $this->filled('lat') && $this->filled('latitude')) {
+            $normalized['lat'] = $this->input('latitude');
+        }
+
+        if (! $this->filled('lng') && $this->filled('longitude')) {
+            $normalized['lng'] = $this->input('longitude');
+        }
+
         if (is_string($this->input('category_ids'))) {
             $normalized['category_ids'] = $this->splitCsv($this->input('category_ids'));
         }
@@ -33,14 +41,6 @@ class IndexItemDonationRequest extends FormRequest
 
         if (is_string($this->input('category_slug'))) {
             $normalized['category_slug'] = mb_strtolower(trim($this->input('category_slug')));
-        }
-
-        if (! $this->filled('lat') && $this->filled('latitude')) {
-            $normalized['lat'] = $this->input('latitude');
-        }
-
-        if (! $this->filled('lng') && $this->filled('longitude')) {
-            $normalized['lng'] = $this->input('longitude');
         }
 
         if ($normalized !== []) {
