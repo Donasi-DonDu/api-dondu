@@ -23,7 +23,7 @@ collection:
           sortKey: -1795699999800
           description: ""
         children:
-          - url: "{{ _['url-local'] }}/api/login"
+          - url: "{{ _['url-local'] }}/api/auth/login"
             name: login
             meta:
               id: req_e117b194ba734a08a3b740117c28a40a
@@ -88,7 +88,7 @@ collection:
                 send: true
                 store: true
               rebuildPath: true
-          - url: "{{ _['url-local'] }}/api/login"
+          - url: "{{ _['url-local'] }}/api/auth/login"
             name: login admin
             meta:
               id: req_fbc39691174ef1adbd24f0b3ea087e50
@@ -201,7 +201,7 @@ collection:
                 send: true
                 store: true
               rebuildPath: true
-          - url: "{{ _['url-local'] }}/api/logout"
+          - url: "{{ _['url-local'] }}/api/auth/logout"
             name: logout
             meta:
               id: req_00f25e0c0f334d0fbe3b4804563adfda
@@ -467,7 +467,7 @@ collection:
               sortKey: -1795699999200
               description: ""
             children:
-              - url: "{{ _['url-local'] }}/api/forgot-password"
+              - url: "{{ _['url-local'] }}/api/auth/forgot-password"
                 name: otp
                 meta:
                   id: req_b7af4f52b866470b93eae177a722a4dc
@@ -516,7 +516,7 @@ collection:
                     send: true
                     store: true
                   rebuildPath: true
-              - url: "{{ _['url-local'] }}/api/forgot-password/verify-otp"
+              - url: "{{ _['url-local'] }}/api/auth/forgot-password/verify-otp"
                 name: verify otp
                 meta:
                   id: req_8e1fa77343e14b57aedfa6bf23f1a1ca
@@ -570,7 +570,7 @@ collection:
                     send: true
                     store: true
                   rebuildPath: true
-              - url: "{{ _['url-local'] }}/api/forgot-password/resend-otp"
+              - url: "{{ _['url-local'] }}/api/auth/forgot-password/resend-otp"
                 name: resend otp
                 meta:
                   id: req_396d34a876974db58a3352943e106e8e
@@ -619,7 +619,7 @@ collection:
                     send: true
                     store: true
                   rebuildPath: true
-              - url: "{{ _['url-local'] }}/api/reset-password"
+              - url: "{{ _['url-local'] }}/api/auth/reset-password"
                 name: reset pw
                 meta:
                   id: req_78593746cca14a82a9afbd88cd0246d9
@@ -679,7 +679,7 @@ collection:
               sortKey: -1795699998700
               description: ""
             children:
-              - url: "{{ _['url-local'] }}/api/register/send-otp"
+              - url: "{{ _['url-local'] }}/api/auth/register/send-otp"
                 name: otp
                 meta:
                   id: req_518b583640c4437ebdaec1a1459522b1
@@ -728,7 +728,7 @@ collection:
                     send: true
                     store: true
                   rebuildPath: true
-              - url: "{{ _['url-local'] }}/api/register/resend-otp"
+              - url: "{{ _['url-local'] }}/api/auth/register/resend-otp"
                 name: resend otp
                 meta:
                   id: req_cb9db24d2f024dbdba52e27bbca7dacf
@@ -777,7 +777,7 @@ collection:
                     send: true
                     store: true
                   rebuildPath: true
-              - url: "{{ _['url-local'] }}/api/register/verify-otp"
+              - url: "{{ _['url-local'] }}/api/auth/register/verify-otp"
                 name: verify otp
                 meta:
                   id: req_b54d45b6fcb1465a940840be22382bb8
@@ -832,7 +832,7 @@ collection:
                     send: true
                     store: true
                   rebuildPath: true
-              - url: "{{ _['url-local'] }}/api/register"
+              - url: "{{ _['url-local'] }}/api/auth/register"
                 name: register
                 meta:
                   id: req_ef2ecff8d31f4fd6a46442787f2caf54
@@ -1366,61 +1366,6 @@ collection:
 
                     insomnia.test('Validates response data payload structure', () => {
                       insomnia.expect(response.data).to.include.keys('id', 'user_id', 'status', 'admin_notes');
-                      insomnia.expect(response.data.status).to.equal('rejected');
-                    });
-                settings:
-                  renderRequestBody: true
-                  encodeUrl: true
-                  followRedirects: global
-                  cookies:
-                    send: true
-                    store: true
-                  rebuildPath: true
-              - url: "{{ _['url-local'] }}/api/admin/fundraiser-verifications/{{ _.fundraiser_application_id }}/reject-automated"
-                name: reject automated
-                meta:
-                  id: req_c3d4e5f6a7b849012345678901cdef01
-                  created: 1795663183111
-                  modified: 1795683142405
-                  isPrivate: false
-                  description: ""
-                  sortKey: -1795699997050
-                method: POST
-                body:
-                  mimeType: application/json
-                  text: |-
-                    {
-                      "rejection_reason": "Foto KTP tidak jelas."
-                    }
-                headers:
-                  - name: Content-Type
-                    value: application/json
-                authentication:
-                  type: bearer
-                  disabled: false
-                  token: "{{ _.token_admin }}"
-                  prefix: ""
-                scripts:
-                  afterResponse: |
-                    const response = insomnia.response.json();
-
-                    insomnia.test('HTTP status code is 200', () => {
-                      insomnia.expect(insomnia.response.code).to.equal(200);
-                    });
-
-                    insomnia.test('Validates DonDu JSON response envelope', () => {
-                      insomnia.expect(response).to.be.an('object');
-                      insomnia.expect(response).to.have.property('meta');
-                      insomnia.expect(response.meta).to.include.keys('code', 'status', 'message');
-                      insomnia.expect(response.meta.code).to.equal(200);
-                      insomnia.expect(response.meta.status).to.equal('success');
-                      insomnia.expect(response.meta.message).to.be.a('string');
-                      insomnia.expect(response).to.have.property('data');
-                      insomnia.expect(response).to.have.property('success', true);
-                    });
-
-                    insomnia.test('Validates response data payload structure', () => {
-                      insomnia.expect(response.data).to.include.keys('id', 'user_id', 'status');
                       insomnia.expect(response.data.status).to.equal('rejected');
                     });
                 settings:
@@ -3070,7 +3015,7 @@ collection:
                   sortKey: -1795699992500
                   description: ""
                 children:
-                  - url: "{{ _['url-local'] }}/api/my-campaigns?per_page=15"
+                  - url: "{{ _['url-local'] }}/api/my/campaigns?per_page=15"
                     name: all
                     meta:
                       id: req_c3d6d35f444948a990b917e441937308
@@ -3117,7 +3062,7 @@ collection:
                         send: true
                         store: true
                       rebuildPath: true
-                  - url: "{{ _['url-local'] }}/api/my-campaigns"
+                  - url: "{{ _['url-local'] }}/api/my/campaigns"
                     name: create
                     meta:
                       id: req_bc99ada5262c43f8808d0511e6f25b07
@@ -3186,7 +3131,7 @@ collection:
                         send: true
                         store: true
                       rebuildPath: true
-                  - url: "{{ _['url-local'] }}/api/my-campaigns/{{ _.campaign_id }}"
+                  - url: "{{ _['url-local'] }}/api/my/campaigns/{{ _.campaign_id }}"
                     name: by id
                     meta:
                       id: req_a6d27274683f487c956910d8fe4f33ff
@@ -3231,7 +3176,7 @@ collection:
                         send: true
                         store: true
                       rebuildPath: true
-                  - url: "{{ _['url-local'] }}/api/my-campaigns/{{ _.campaign_id }}"
+                  - url: "{{ _['url-local'] }}/api/my/campaigns/{{ _.campaign_id }}"
                     name: update
                     meta:
                       id: req_32529916e36044d2b5ca91e8821281f2
@@ -3295,7 +3240,7 @@ collection:
                         send: true
                         store: true
                       rebuildPath: true
-                  - url: "{{ _['url-local'] }}/api/my-campaigns/{{ _.campaign_id }}"
+                  - url: "{{ _['url-local'] }}/api/my/campaigns/{{ _.campaign_id }}"
                     name: delete
                     meta:
                       id: req_b5e880fd7f41454ab9459ba58178f422
@@ -3340,7 +3285,7 @@ collection:
                         send: true
                         store: true
                       rebuildPath: true
-                  - url: "{{ _['url-local'] }}/api/my-campaigns/{{ _.campaign_id }}/preview"
+                  - url: "{{ _['url-local'] }}/api/my/campaigns/{{ _.campaign_id }}/preview"
                     name: preview
                     meta:
                       id: req_3197920fc9ed40ad83e56b02d9cf3e7b
@@ -3385,7 +3330,7 @@ collection:
                         send: true
                         store: true
                       rebuildPath: true
-                  - url: "{{ _['url-local'] }}/api/my-campaigns/{{ _.campaign_id }}/submit"
+                  - url: "{{ _['url-local'] }}/api/my/campaigns/{{ _.campaign_id }}/submit"
                     name: submit
                     meta:
                       id: req_d0f7990b548d484d8b9a4d7c42cdf88f

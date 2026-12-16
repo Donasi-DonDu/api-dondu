@@ -71,12 +71,12 @@ Response sukses maupun error mengikuti envelope `meta`, `data`, dan `success`.
 
 ### Publik, autentikasi, dan eksplorasi
 
-- `POST /register/send-otp`, `POST /register/resend-otp`, `POST /register/verify-otp`, `POST /register` alur registrasi berbasis OTP & `registration_token`.
-- `POST /login` mengembalikan identitas user dan status fundraiser. `POST /login` dan `POST /auth/google/exchange` mengembalikan `token`, `token_type`, `expires_at`, `refresh_token`, dan `refresh_expires_at`. Access token berlaku sesuai `SANCTUM_ACCESS_TOKEN_TTL` (default `60` menit), sedangkan refresh token berlaku sesuai `SANCTUM_REFRESH_TOKEN_TTL` (default `20160` menit).
+- `POST /auth/register/send-otp`, `POST /auth/register/resend-otp`, `POST /auth/register/verify-otp`, `POST /auth/register` alur registrasi berbasis OTP & `registration_token`.
+- `POST /auth/login` mengembalikan identitas user dan status fundraiser. `POST /auth/login` dan `POST /auth/google/exchange` mengembalikan `token`, `token_type`, `expires_at`, `refresh_token`, dan `refresh_expires_at`. Access token berlaku sesuai `SANCTUM_ACCESS_TOKEN_TTL` (default `60` menit), sedangkan refresh token berlaku sesuai `SANCTUM_REFRESH_TOKEN_TTL` (default `20160` menit).
 - `POST /auth/refresh` menerima `{ "refresh_token": "..." }`, memvalidasi token refresh yang masih aktif, lalu merotasi dan mengembalikan pasangan access/refresh token baru.
 - `GET /auth/google/redirect`, `GET /auth/google/callback`, `POST /auth/google/exchange` autentikasi Google OAuth (callback redirect `?code={one-time-google-exchange-code}` atau `?error=google_authentication_failed|account_inactive`, lalu frontend menukar code sekali pakai via `POST /auth/google/exchange`).
-- `POST /forgot-password`, `POST /forgot-password/resend-otp`, `POST /forgot-password/verify-otp`, `POST /reset-password` alur reset kata sandi.
-- `POST /logout` mencabut access token aktif; kirim `{ "refresh_token": "..." }` secara opsional untuk mencabut refresh token pasangan sesi.
+- `POST /auth/forgot-password`, `POST /auth/forgot-password/resend-otp`, `POST /auth/forgot-password/verify-otp`, `POST /auth/reset-password` alur reset kata sandi.
+- `POST /auth/logout` mencabut access token aktif; kirim `{ "refresh_token": "..." }` secara opsional untuk mencabut refresh token pasangan sesi.
 - `GET /master-data` mengambil data master (kategori campaign dan kategori barang). *(Endpoint `GET /landing` telah dihapus).*
 - `GET /faqs` menampilkan daftar FAQ publik.
 - `GET /campaigns` menampilkan campaign `active` dengan pencarian, kategori, dan jenis donasi (`campaigns` menyimpan `donor_count`, tanpa `slug`).
@@ -122,8 +122,8 @@ Callback yang valid mencatat `payment_logs`, mengubah `payment_status` menjadi `
   - Step 3–4 (Automated KYC KTP & Wajah via `https://kyc.dondu.co-id.id`): `POST /fundraiser-verification/kyc` (`multipart/form-data`: `ktp_image`, `selfie_image`; menyimpan `FundraiserApplication` berstatus `draft` dan mengembalikan `extracted_nik` untuk auto-fill).
   - Step 5–6 (Data Diri, Rekening Bank & Submit Akhir): `POST /fundraiser-verification/submit` (mengubah status `draft` → `pending`, menghasilkan `application_number` `PG-000001`).
   - Step 7 & Tracking Status: `GET /fundraiser-verification/status` (status, `application_number`, ringkasan dengan NIK di-mask, hasil KYC, dan `checklist`).
-- `GET /my-campaigns` membaca dan membuat campaign milik fundraiser terverifikasi (`approved`).
-- `GET/PUT/DELETE /my-campaigns/{id}`, `GET /my-campaigns/{id}/preview`, `POST /my-campaigns/{id}/submit` mengelola, mem-preview, merevisi, dan mengajukan campaign.
+- `GET /my/campaigns` membaca dan membuat campaign milik fundraiser terverifikasi (`approved`).
+- `GET/PUT/DELETE /my/campaigns/{id}`, `GET /my/campaigns/{id}/preview`, `POST /my/campaigns/{id}/submit` mengelola, mem-preview, merevisi, dan mengajukan campaign.
 - `GET /fundraiser/campaigns/{id}/donations` memonitor progress donasi uang masuk.
 - `POST/GET /fundraiser/withdrawals` mengajukan dan membaca pencairan dana (validasi saldo tersedia atomik, anti pencairan ganda `pending`).
 - `GET/POST /fundraiser/campaigns/{id}/usage-reports` membaca (dengan filter `status`, `per_page`, `page`) dan mengunggah laporan penggunaan dana (`money`, `amount_used` wajib).
@@ -132,7 +132,7 @@ Callback yang valid mencatat `payment_logs`, mengubah `payment_status` menjadi `
 
 - `GET /admin/dashboard` mengambil metrik pengguna, fundraiser, campaign, donasi, dan antrean verifikasi.
 - `GET /admin/users`, `GET /admin/users/{id}`, `PUT /admin/users/{id}/status` mengelola akun pengguna (pencabutan token saat `inactive` + pencatatan `audit_logs`).
-- `GET /admin/fundraiser-verifications`, `GET /admin/fundraiser-verifications/{id}`, `GET /admin/fundraiser-verifications/{id}/ktp`, `POST /admin/fundraiser-verifications/{id}/approve|reject|reject-automated|revision` meninjau antrean verifikasi fundraiser dan mengakses file KTP privat.
+- `GET /admin/fundraiser-verifications`, `GET /admin/fundraiser-verifications/{id}`, `GET /admin/fundraiser-verifications/{id}/ktp`, `POST /admin/fundraiser-verifications/{id}/approve|reject|revision` meninjau antrean verifikasi fundraiser dan mengakses file KTP privat.
 - `GET /admin/campaigns`, `GET /admin/campaigns/{id}`, `POST /admin/campaigns/{id}/approve|reject|revision` meninjau antrean persetujuan campaign.
 - `GET/POST/PUT/DELETE /admin/campaign-categories[/{id}]` dan `/admin/item-categories[/{id}]` mengelola master data dengan proteksi relasi (`422` jika masih dipakai) serta pencatatan `audit_logs`.
 - `GET/POST/PUT/DELETE /admin/faqs[/{id}]` mengelola FAQ publik.

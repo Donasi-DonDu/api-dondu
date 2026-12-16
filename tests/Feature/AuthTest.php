@@ -24,7 +24,7 @@ class AuthTest extends TestCase
 
         $email = fake()->unique()->safeEmail();
 
-        $sendOtpResponse = $this->postJson('/api/register/send-otp', [
+        $sendOtpResponse = $this->postJson('/api/auth/register/send-otp', [
             'email' => strtoupper($email),
         ]);
 
@@ -48,7 +48,7 @@ class AuthTest extends TestCase
 
         $this->assertNotNull($capturedOtp);
 
-        $verifyOtpResponse = $this->postJson('/api/register/verify-otp', [
+        $verifyOtpResponse = $this->postJson('/api/auth/register/verify-otp', [
             'email' => $email,
             'otp' => $capturedOtp,
         ]);
@@ -62,7 +62,7 @@ class AuthTest extends TestCase
 
         $registrationToken = (string) $verifyOtpResponse->json('data.registration_token');
 
-        $registerResponse = $this->postJson('/api/register', [
+        $registerResponse = $this->postJson('/api/auth/register', [
             'registration_token' => $registrationToken,
             'email' => $email,
             'name' => 'DonDu Test Donor',
@@ -88,21 +88,21 @@ class AuthTest extends TestCase
     {
         $existingUser = User::factory()->create();
 
-        $this->postJson('/api/register/send-otp', [
+        $this->postJson('/api/auth/register/send-otp', [
             'email' => 'not-an-email',
         ])
             ->assertStatus(422)
             ->assertJsonPath('meta.status', 'error')
             ->assertJsonValidationErrors(['email'], 'meta.errors');
 
-        $this->postJson('/api/register/send-otp', [
+        $this->postJson('/api/auth/register/send-otp', [
             'email' => $existingUser->email,
         ])
             ->assertStatus(422)
             ->assertJsonPath('meta.status', 'error')
             ->assertJsonValidationErrors(['email'], 'meta.errors');
 
-        $this->postJson('/api/register/verify-otp', [
+        $this->postJson('/api/auth/register/verify-otp', [
             'email' => fake()->unique()->safeEmail(),
             'otp' => '000000',
         ])
@@ -110,7 +110,7 @@ class AuthTest extends TestCase
             ->assertJsonPath('meta.status', 'error')
             ->assertJsonValidationErrors(['otp'], 'meta.errors');
 
-        $this->postJson('/api/register', [
+        $this->postJson('/api/auth/register', [
             'registration_token' => 'invalid-token',
             'name' => '',
             'phone' => 'invalid-phone!',
@@ -130,7 +130,7 @@ class AuthTest extends TestCase
             'password' => Hash::make($password),
         ]);
 
-        $loginResponse = $this->postJson('/api/login', [
+        $loginResponse = $this->postJson('/api/auth/login', [
             'email' => $user->email,
             'password' => $password,
         ]);
@@ -181,7 +181,7 @@ class AuthTest extends TestCase
 
     public function test_login_and_refresh_validation_and_auth_boundaries(): void
     {
-        $this->postJson('/api/login', [])
+        $this->postJson('/api/auth/login', [])
             ->assertStatus(422)
             ->assertJsonPath('meta.status', 'error')
             ->assertJsonValidationErrors(['email', 'password'], 'meta.errors');
@@ -195,7 +195,7 @@ class AuthTest extends TestCase
             'password' => Hash::make('Password123!'),
         ]);
 
-        $this->postJson('/api/login', [
+        $this->postJson('/api/auth/login', [
             'email' => $activeUser->email,
             'password' => 'WrongPassword123!',
         ])
@@ -207,7 +207,7 @@ class AuthTest extends TestCase
             'account_status' => AccountStatus::INACTIVE,
         ]);
 
-        $this->postJson('/api/login', [
+        $this->postJson('/api/auth/login', [
             'email' => $inactiveUser->email,
             'password' => 'Password123!',
         ])
@@ -217,7 +217,7 @@ class AuthTest extends TestCase
 
     public function test_authenticated_user_can_logout_and_revokes_refresh_token(): void
     {
-        $this->postJson('/api/logout')
+        $this->postJson('/api/auth/logout')
             ->assertStatus(401)
             ->assertJsonPath('meta.status', 'error');
 
@@ -226,7 +226,7 @@ class AuthTest extends TestCase
             'password' => Hash::make($password),
         ]);
 
-        $loginResponse = $this->postJson('/api/login', [
+        $loginResponse = $this->postJson('/api/auth/login', [
             'email' => $user->email,
             'password' => $password,
         ]);
@@ -235,7 +235,7 @@ class AuthTest extends TestCase
         $refreshToken = (string) $loginResponse->json('data.refresh_token');
 
         $this->withToken($accessToken)
-            ->postJson('/api/logout', [
+            ->postJson('/api/auth/logout', [
                 'refresh_token' => $refreshToken,
             ])
             ->assertStatus(200)
@@ -256,7 +256,7 @@ class AuthTest extends TestCase
             'password' => Hash::make('OldPassword123!'),
         ]);
 
-        $this->postJson('/api/forgot-password', [
+        $this->postJson('/api/auth/forgot-password', [
             'email' => $user->email,
         ])
             ->assertStatus(200)
@@ -276,7 +276,7 @@ class AuthTest extends TestCase
 
         $this->assertNotNull($capturedOtp);
 
-        $verifyResponse = $this->postJson('/api/forgot-password/verify-otp', [
+        $verifyResponse = $this->postJson('/api/auth/forgot-password/verify-otp', [
             'email' => $user->email,
             'otp' => $capturedOtp,
         ]);
@@ -290,7 +290,7 @@ class AuthTest extends TestCase
 
         $resetToken = (string) $verifyResponse->json('data.reset_token');
 
-        $this->postJson('/api/reset-password', [
+        $this->postJson('/api/auth/reset-password', [
             'email' => $user->email,
             'reset_token' => $resetToken,
             'password' => 'NewPassword123!',
@@ -301,7 +301,7 @@ class AuthTest extends TestCase
 
         Notification::assertSentTo($user, PasswordChangedNotification::class);
 
-        $this->postJson('/api/login', [
+        $this->postJson('/api/auth/login', [
             'email' => $user->email,
             'password' => 'NewPassword123!',
         ])
@@ -311,14 +311,14 @@ class AuthTest extends TestCase
 
     public function test_forgot_and_reset_password_validation_boundaries(): void
     {
-        $this->postJson('/api/forgot-password', [
+        $this->postJson('/api/auth/forgot-password', [
             'email' => 'missing-user@example.com',
         ])
             ->assertStatus(422)
             ->assertJsonPath('meta.status', 'error')
             ->assertJsonValidationErrors(['email'], 'meta.errors');
 
-        $this->postJson('/api/forgot-password/verify-otp', [
+        $this->postJson('/api/auth/forgot-password/verify-otp', [
             'email' => 'missing-user@example.com',
             'otp' => '123',
         ])
@@ -326,7 +326,7 @@ class AuthTest extends TestCase
             ->assertJsonPath('meta.status', 'error')
             ->assertJsonValidationErrors(['otp'], 'meta.errors');
 
-        $this->postJson('/api/reset-password', [
+        $this->postJson('/api/auth/reset-password', [
             'email' => 'missing-user@example.com',
             'reset_token' => '',
             'password' => 'short',

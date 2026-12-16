@@ -17,20 +17,20 @@ Login dan Google exchange mengembalikan `token`, `token_type`, `expires_at`, `re
 
 | Method | Endpoint | Akses |
 |---|---|---|
-| POST | `/register/send-otp` | Publik |
-| POST | `/register/resend-otp` | Publik |
-| POST | `/register/verify-otp` | Publik |
-| POST | `/register` | Publik; membutuhkan `registration_token` |
-| POST | `/login` | Publik; mengembalikan pasangan access dan refresh token |
+| POST | `/auth/register/send-otp` | Publik |
+| POST | `/auth/register/resend-otp` | Publik |
+| POST | `/auth/register/verify-otp` | Publik |
+| POST | `/auth/register` | Publik; membutuhkan `registration_token` |
+| POST | `/auth/login` | Publik; mengembalikan pasangan access dan refresh token |
 | POST | `/auth/refresh` | Publik; body wajib `{ "refresh_token": "..." }`, merotasi refresh token dan mengembalikan pasangan token baru |
 | GET | `/auth/google/redirect` | Publik |
 | GET | `/auth/google/callback` | Publik/callback Google; redirect ke frontend dengan one-time `?code=...` atau `?error=...` |
 | POST | `/auth/google/exchange` | Publik; tukar one-time `code` dari callback Google menjadi pasangan access dan refresh token beserta data user |
-| POST | `/logout` | Auth; body opsional `{ "refresh_token": "..." }` untuk mencabut refresh token pasangan sesi |
-| POST | `/forgot-password` | Publik |
+| POST | `/auth/logout` | Auth; body opsional `{ "refresh_token": "..." }` untuk mencabut refresh token pasangan sesi |
+| POST | `/auth/forgot-password` | Publik |
 | POST | `/forgot-password/resend-otp` | Publik |
 | POST | `/forgot-password/verify-otp` | Publik |
-| POST | `/reset-password` | Publik |
+| POST | `/auth/reset-password` | Publik |
 
 ---
 
@@ -100,13 +100,13 @@ Semua endpoint di bagian ini membutuhkan Auth dan status penggalang dana `approv
 
 | Method | Endpoint | Keterangan |
 |---|---|---|
-| GET | `/my-campaigns` | Daftar campaign sendiri |
-| POST | `/my-campaigns` | Buat campaign |
-| GET | `/my-campaigns/{id}` | Detail campaign sendiri |
-| PUT | `/my-campaigns/{id}` | Ubah campaign |
-| DELETE | `/my-campaigns/{id}` | Hapus campaign |
-| GET | `/my-campaigns/{id}/preview` | Preview campaign |
-| POST | `/my-campaigns/{id}/submit` | Ajukan campaign untuk review |
+| GET | `/my/campaigns` | Daftar campaign sendiri |
+| POST | `/my/campaigns` | Buat campaign |
+| GET | `/my/campaigns/{id}` | Detail campaign sendiri |
+| PUT | `/my/campaigns/{id}` | Ubah campaign |
+| DELETE | `/my/campaigns/{id}` | Hapus campaign |
+| GET | `/my/campaigns/{id}/preview` | Preview campaign |
+| POST | `/my/campaigns/{id}/submit` | Ajukan campaign untuk review |
 
 ---
 
@@ -186,8 +186,7 @@ Semua endpoint di bagian ini membutuhkan Auth dengan role `admin`.
 | GET | `/admin/fundraiser-verifications/{id}` | Detail pengajuan |
 | GET | `/admin/fundraiser-verifications/{id}/ktp` | Streaming file KTP dari storage privat |
 | POST | `/admin/fundraiser-verifications/{id}/approve` | Setujui pengajuan |
-| POST | `/admin/fundraiser-verifications/{id}/reject` | Tolak pengajuan |
-| POST | `/admin/fundraiser-verifications/{id}/reject-automated` | Tolak pengajuan automated KYC (menerima `rejection_reason` atau `admin_notes`) |
+| POST | `/admin/fundraiser-verifications/{id}/reject` | Tolak pengajuan (menerima `rejection_reason` atau `admin_notes`) |
 | POST | `/admin/fundraiser-verifications/{id}/revision` | Kembalikan pengajuan untuk perbaikan |
 | GET | `/admin/campaigns` | Daftar campaign untuk review; query: `status`, `per_page` |
 | GET | `/admin/campaigns/{id}` | Detail campaign |
@@ -1045,11 +1044,11 @@ Response `201`:
 
 ### Campaign Milik User
 
-#### `GET /my-campaigns?per_page=15`
+#### `GET /my/campaigns?per_page=15`
 
 Response `data`: array campaign milik user dengan relasi `category`, `user`.
 
-#### `POST /my-campaigns`
+#### `POST /my/campaigns`
 
 Request:
 ```json
@@ -1099,13 +1098,13 @@ Response:
 }
 ```
 
-#### `GET /my-campaigns/1` — sama format response seperti `POST /my-campaigns`.
+#### `GET /my/campaigns/1` — sama format response seperti `POST /my/campaigns`.
 
-#### `PUT /my-campaigns/1` — request & response sama seperti `POST` dengan field yang diubah.
+#### `PUT /my/campaigns/1` — request & response sama seperti `POST` dengan field yang diubah.
 
-#### `GET /my-campaigns/1/preview` — response detail campaign untuk preview (format sama seperti detail publik tapi tanpa `is_bookmarked` dan dengan data `admin_notes`).
+#### `GET /my/campaigns/1/preview` — response detail campaign untuk preview (format sama seperti detail publik tapi tanpa `is_bookmarked` dan dengan data `admin_notes`).
 
-#### `POST /my-campaigns/1/submit`
+#### `POST /my/campaigns/1/submit`
 
 Response:
 ```json
@@ -1116,7 +1115,7 @@ Response:
 }
 ```
 
-#### `DELETE /my-campaigns/1` — response sukses tanpa data.
+#### `DELETE /my/campaigns/1` — response sukses tanpa data.
 
 ---
 
@@ -1519,14 +1518,7 @@ Request (opsional):
 
 Request:
 ```json
-{ "admin_notes": "NIK tidak valid" }
-```
-
-#### `POST /admin/fundraiser-verifications/1/reject-automated`
-
-Request:
-```json
-{ "rejection_reason": "Foto KTP tidak jelas" }
+{ "admin_notes": "NIK tidak valid", "rejection_reason": "Foto KTP tidak jelas" }
 ```
 
 #### `POST /admin/fundraiser-verifications/1/revision`
