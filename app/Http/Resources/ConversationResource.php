@@ -21,13 +21,17 @@ class ConversationResource extends JsonResource
                 'title' => $this->campaign?->title,
                 'poster_url' => $this->fileUrl($this->campaign?->poster_url),
             ],
+            'item_donation' => $this->itemDonation ? [
+                'id' => $this->itemDonation->id,
+                'title' => $this->itemDonation->title,
+            ] : null,
             'participant' => [
                 'id' => $other?->id,
                 'name' => $other?->name,
                 'avatar' => $this->fileUrl($other?->avatar),
                 'is_fundraiser' => $other?->id === $this->fundraiser_id,
             ],
-            'is_fundraiser_inbox' => ! $isDonor,
+            'is_fundraiser_inbox' => $this->item_donation_id === null && ! $isDonor,
             'last_message' => $this->messages->isNotEmpty() ? MessageResource::make($this->messages->first()) : null,
             'unread_count' => (int) ($this->unread_count ?? 0),
             'is_favorite' => (bool) ($isDonor ? $this->donor_favorite_at : $this->fundraiser_favorite_at),

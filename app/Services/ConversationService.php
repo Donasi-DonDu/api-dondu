@@ -3,10 +3,12 @@
 namespace App\Services;
 
 use App\Contracts\TransactionManagerInterface;
+use App\Enums\ItemDonationStatus;
 use App\Models\Conversation;
 use App\Models\User;
 use App\Repositories\Contracts\CampaignInterface;
 use App\Repositories\Contracts\ConversationInterface;
+use App\Repositories\Contracts\ItemDonationInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -17,12 +19,13 @@ class ConversationService
     public function __construct(
         private readonly ConversationInterface $conversationRepo,
         private readonly CampaignInterface $campaignRepo,
+        private readonly ItemDonationInterface $itemDonationRepo,
         private readonly TransactionManagerInterface $transactionManager,
     ) {}
 
     public function list(User $user, string $filter, int $perPage): LengthAwarePaginator
     {
-        return $this->conversationRepo->listForParticipant($user->id, $user->isFundraiser(), $filter, $perPage);
+        return $this->conversationRepo->listForParticipant($user->id, true, $filter, $perPage);
     }
 
     public function start(int $campaignId, User $user): Conversation
@@ -42,6 +45,21 @@ class ConversationService
         }
 
         return $this->conversationRepo->findOrCreate($campaign->id, $user->id, $campaign->user_id);
+    }
+
+    public function startFromItemDonation(int $itemDonationId, User $user): Conversation
+    {
+        $itemDonation = $this->itemDonationRepo->findByIdWithRelations($itemDonationId);
+
+        if (! $itemDonation || $itemDonation->status !== ItemDonationStatus::Available) {
+            throw new NotFoundHttpException(trans('item_donation.not_found'));
+        }
+
+        if ($itemDonation->user_id === $user->id) {
+            throw new AccessDeniedHttpException(trans('chat.cannot_chat_self'));
+        }
+
+        return $this->conversationRepo->findOrCreateForItemDonation($itemDonation->id, $user->id, $itemDonation->user_id);
     }
 
     public function messages(int $conversationId, User $user, int $perPage): LengthAwarePaginator
@@ -100,7 +118,9 @@ class ConversationService
             throw new NotFoundHttpException(trans('chat.not_found'));
         }
 
-        if ($conversation->fundraiser_id === $user->id && ! $user->isFundraiser()) {
+        if ($conversation->item_donation_id === null
+            && $conversation->fundraiser_id === $user->id
+            && ! $user->isFundraiser()) {
             throw new AccessDeniedHttpException(trans('auth.forbidden_fundraiser'));
         }
 

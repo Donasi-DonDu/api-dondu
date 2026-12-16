@@ -6,6 +6,7 @@ use App\Enums\CampaignStatus;
 use App\Enums\FundraiserStatus;
 use App\Models\Campaign;
 use App\Models\Conversation;
+use App\Models\ItemDonation;
 use App\Models\Message;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -23,6 +24,10 @@ class ConversationTest extends TestCase
             ->assertJsonPath('meta.status', 'error');
 
         $this->postJson('/api/campaigns/1/conversations')
+            ->assertUnauthorized()
+            ->assertJsonPath('meta.status', 'error');
+
+        $this->postJson('/api/item-donations/1/conversations')
             ->assertUnauthorized()
             ->assertJsonPath('meta.status', 'error');
 
@@ -76,6 +81,64 @@ class ConversationTest extends TestCase
             ->assertJsonPath('data.id', $conversationId);
 
         $this->assertDatabaseCount('conversations', 1);
+    }
+
+    public function test_user_can_start_and_reuse_conversation_from_available_item_donation(): void
+    {
+        $itemDonor = User::factory()->verified()->create();
+        $recipient = User::factory()->create();
+        $itemDonation = ItemDonation::factory()->create(['user_id' => $itemDonor->id]);
+
+        Sanctum::actingAs($recipient);
+
+        $firstResponse = $this->postJson("/api/item-donations/{$itemDonation->id}/conversations");
+
+        $firstResponse->assertCreated()
+            ->assertJsonPath('meta.status', 'success')
+            ->assertJsonPath('data.item_donation.id', $itemDonation->id)
+            ->assertJsonPath('data.item_donation.title', $itemDonation->title)
+            ->assertJsonPath('data.participant.id', $itemDonor->id)
+            ->assertJsonPath('data.is_fundraiser_inbox', false);
+
+        $conversationId = $firstResponse->json('data.id');
+        $this->postJson("/api/item-donations/{$itemDonation->id}/conversations")
+            ->assertCreated()
+            ->assertJsonPath('data.id', $conversationId);
+
+        $this->assertDatabaseCount('conversations', 1);
+
+        Sanctum::actingAs($itemDonor);
+        $this->getJson('/api/conversations')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $conversationId)
+            ->assertJsonPath('data.0.is_fundraiser_inbox', false);
+
+        $this->getJson("/api/conversations/{$conversationId}/messages")
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+    }
+
+    public function test_user_cannot_start_item_donation_conversation_with_self_or_unavailable_item(): void
+    {
+        $itemDonor = User::factory()->verified()->create();
+        $recipient = User::factory()->create();
+        $availableItem = ItemDonation::factory()->create(['user_id' => $itemDonor->id]);
+        $unavailableItem = ItemDonation::factory()->unavailable()->create(['user_id' => $itemDonor->id]);
+
+        Sanctum::actingAs($itemDonor);
+        $this->postJson("/api/item-donations/{$availableItem->id}/conversations")
+            ->assertForbidden()
+            ->assertJsonPath('meta.status', 'error');
+
+        Sanctum::actingAs($recipient);
+        $this->postJson("/api/item-donations/{$unavailableItem->id}/conversations")
+            ->assertNotFound()
+            ->assertJsonPath('meta.status', 'error');
+
+        $this->postJson('/api/item-donations/999999/conversations')
+            ->assertNotFound()
+            ->assertJsonPath('meta.status', 'error');
     }
 
     public function test_start_conversation_enforces_self_chat_fundraiser_and_campaign_boundaries(): void
