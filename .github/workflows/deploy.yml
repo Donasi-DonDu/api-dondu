@@ -14,19 +14,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Upload application to cPanel
-        uses: appleboy/scp-action@v1
-        with:
-          host: ${{ secrets.CPANEL_HOST }}
-          username: ${{ secrets.CPANEL_USER }}
-          key: ${{ secrets.CPANEL_SSH_KEY }}
-          passphrase: ${{ secrets.CPANEL_SSH_PASSPHRASE }}
-          port: ${{ secrets.CPANEL_PORT }}
-          source: "app,bootstrap,config,database,lang,resources,public,routes,artisan,composer.json,composer.lock"
-          target: "/home/u1neveak/api-dondu"
-          overwrite: true
-
-      - name: Run Laravel deployment commands
+      - name: Prepare clean staging folder on cPanel
         uses: appleboy/ssh-action@v1
         with:
           host: ${{ secrets.CPANEL_HOST }}
@@ -36,10 +24,43 @@ jobs:
           port: ${{ secrets.CPANEL_PORT }}
           script: |
             set -e
+            rm -rf /home/u1neveak/api-dondu-release
+            mkdir -p /home/u1neveak/api-dondu-release
+
+      - name: Upload application to staging folder
+        uses: appleboy/scp-action@v1
+        with:
+          host: ${{ secrets.CPANEL_HOST }}
+          username: ${{ secrets.CPANEL_USER }}
+          key: ${{ secrets.CPANEL_SSH_KEY }}
+          passphrase: ${{ secrets.CPANEL_SSH_PASSPHRASE }}
+          port: ${{ secrets.CPANEL_PORT }}
+          source: "app,bootstrap,config,database,lang,resources,public,routes,artisan,composer.json,composer.lock"
+          target: "/home/u1neveak/api-dondu-release"
+          overwrite: true
+
+      - name: Sync release & run Laravel deployment commands
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.CPANEL_HOST }}
+          username: ${{ secrets.CPANEL_USER }}
+          key: ${{ secrets.CPANEL_SSH_KEY }}
+          passphrase: ${{ secrets.CPANEL_SSH_PASSPHRASE }}
+          port: ${{ secrets.CPANEL_PORT }}
+          script: |
+            set -e
+            rsync -a --delete \
+              --exclude='.env' \
+              --exclude='storage/' \
+              --exclude='vendor/' \
+              --exclude='bootstrap/cache/' \
+              /home/u1neveak/api-dondu-release/ /home/u1neveak/api-dondu/
+            rm -rf /home/u1neveak/api-dondu-release
+
             cd /home/u1neveak/api-dondu
             mkdir -p /home/u1neveak/public_html/api
             cp -f public/index.php public/.htaccess public/favicon.ico public/robots.txt /home/u1neveak/public_html/api/
             sed -i "s#../storage#../../api-dondu/storage#g; s#../vendor#../../api-dondu/vendor#g; s#../bootstrap#../../api-dondu/bootstrap#g" /home/u1neveak/public_html/api/index.php
             composer install --no-dev --no-scripts --optimize-autoloader
-            php artisan migrate --force
+            php artisan package:discover --ansi
             php artisan optimize:clear --except=view:clear
