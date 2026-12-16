@@ -32,9 +32,6 @@ class CampaignCommentEloquent implements CampaignCommentInterface
         return CampaignComment::with(['user', 'campaign:id,user_id'])->find($id);
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     */
     public function create(array $data): CampaignComment
     {
         $comment = CampaignComment::create($data);

@@ -48,9 +48,6 @@ class IndexItemDonationRequest extends FormRequest
         }
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function rules(): array
     {
         $maxQuantityRules = ['nullable', 'integer', 'min:1'];
@@ -91,9 +88,6 @@ class IndexItemDonationRequest extends FormRequest
         ];
     }
 
-    /**
-     * @return array<string, string>
-     */
     public function messages(): array
     {
         return [
@@ -108,9 +102,6 @@ class IndexItemDonationRequest extends FormRequest
         ];
     }
 
-    /**
-     * @return list<string>
-     */
     private function splitCsv(string $value): array
     {
         return array_values(array_filter(

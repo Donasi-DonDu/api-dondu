@@ -11,9 +11,6 @@ class UploadService
 {
     public function __construct(private readonly FileStorageInterface $fileStorage) {}
 
-    /**
-     * @return array{type: string, path: string, url: ?string, visibility: string}
-     */
     public function upload(User $user, UploadedFile $file, UploadType $type): array
     {
         $directory = $type->directory().'/'.$user->id;

@@ -21,13 +21,11 @@ class AdminMasterDataService
         private readonly TransactionManagerInterface $transactionManager,
     ) {}
 
-    /** @return Collection<int, CampaignCategory> */
     public function getCampaignCategories(): Collection
     {
         return $this->masterDataRepo->getCampaignCategories();
     }
 
-    /** @param array<string, mixed> $data */
     public function createCampaignCategory(array $data): CampaignCategory
     {
         $data['slug'] = ! empty($data['slug']) ? Str::slug((string) $data['slug']) : Str::slug((string) $data['name']);
@@ -40,7 +38,6 @@ class AdminMasterDataService
         return $created;
     }
 
-    /** @param array<string, mixed> $data */
     public function updateCampaignCategory(int $id, array $data): CampaignCategory
     {
         $category = $this->masterDataRepo->findCampaignCategory($id);
@@ -85,7 +82,6 @@ class AdminMasterDataService
         $this->invalidateMasterDataCache();
     }
 
-    /** @return Collection<int, ItemCategory> */
     public function getItemCategories(): Collection
     {
         return $this->masterDataRepo->getItemCategories();
@@ -102,7 +98,6 @@ class AdminMasterDataService
         return $category;
     }
 
-    /** @param array<string, mixed> $data */
     public function createItemCategory(array $data): ItemCategory
     {
         $payload = $this->prepareCreateItemCategoryPayload($data);
@@ -115,7 +110,6 @@ class AdminMasterDataService
         return $created;
     }
 
-    /** @param array<string, mixed> $data */
     public function updateItemCategory(int $id, array $data): ItemCategory
     {
         $category = $this->findItemCategory($id);
@@ -159,10 +153,6 @@ class AdminMasterDataService
         $this->invalidateMasterDataCache();
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     * @return array<string, mixed>
-     */
     private function prepareCreateItemCategoryPayload(array $data): array
     {
         $defaultUnit = (string) ($data['default_unit'] ?? $data['unit'] ?? 'pcs');
@@ -198,10 +188,6 @@ class AdminMasterDataService
         ];
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     * @return array<string, mixed>
-     */
     private function prepareUpdateItemCategoryPayload(ItemCategory $category, array $data): array
     {
         if (array_key_exists('parent_id', $data) && $data['parent_id'] !== null) {
@@ -289,10 +275,6 @@ class AdminMasterDataService
         return $candidate;
     }
 
-    /**
-     * @param  array<int, mixed>|null  $values
-     * @return list<string>
-     */
     private function normalizeStringList(?array $values): array
     {
         if ($values === null) {

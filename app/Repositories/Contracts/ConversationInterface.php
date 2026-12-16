@@ -16,7 +16,6 @@ interface ConversationInterface
 
     public function paginateMessages(Conversation $conversation, int $perPage): LengthAwarePaginator;
 
-    /** @param array<string, mixed> $data */
     public function createMessage(Conversation $conversation, array $data): Message;
 
     public function markUnreadAsRead(Conversation $conversation, int $userId): void;

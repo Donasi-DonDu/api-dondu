@@ -12,9 +12,6 @@ class MoneyDonationEloquent implements MoneyDonationInterface
 {
     private const MAX_PER_PAGE = 50;
 
-    /**
-     * @param  array<string, mixed>  $data
-     */
     public function create(array $data): MoneyDonation
     {
         $donation = MoneyDonation::create($data);
@@ -49,9 +46,6 @@ class MoneyDonationEloquent implements MoneyDonationInterface
             ->paginate($perPage);
     }
 
-    /**
-     * @return Collection<int, MoneyDonation>
-     */
     public function getByCampaignId(int $campaignId, int $limit = 50): Collection
     {
         return MoneyDonation::query()
@@ -63,9 +57,6 @@ class MoneyDonationEloquent implements MoneyDonationInterface
             ->get();
     }
 
-    /**
-     * @param  array<string, mixed>  $filters
-     */
     public function getByCampaignIdPaginated(int $campaignId, array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
         $perPage = max(1, min($perPage, self::MAX_PER_PAGE));
@@ -90,9 +81,6 @@ class MoneyDonationEloquent implements MoneyDonationInterface
             ->exists();
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     */
     public function update(MoneyDonation $moneyDonation, array $data): MoneyDonation
     {
         $moneyDonation->update($data);

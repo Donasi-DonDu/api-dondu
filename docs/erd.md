@@ -13,7 +13,7 @@ Dokumen ini merangkum ERD konseptual dan struktur entitas implementasi aplikasi 
 | Entitas (Tabel) | Kolom Utama |
 |---|---|
 | `users` | `id`, `name`, `email`, `password`, `phone`, `role`, `account_status`, `fundraiser_status`, `address`, `google_id`, `avatar`, `notification_preferences` (JSON, nullable) |
-| `fundraiser_applications` | `id`, `user_id`, `full_name`, `nik`, `ktp_image_path`, `selfie_image_path`, `extracted_nik`, `face_detected_in_ktp`, `face_detected_in_selfie`, `face_similarity_score`, `face_matched`, `kyc_notes`, `reviewed_by`, `rejection_reason`, `ktp_number`, `ktp_image_url` (path privat), `bank_name`, `bank_account_number`, `bank_account_name`, `agreed_terms`, `status`, `admin_notes`, `reviewed_at` |
+| `fundraiser_applications` | `id`, `user_id`, `application_number`, `full_name`, `nik`, `birth_place`, `birth_date`, `phone`, `ktp_address`, `gender`, `ktp_image_path`, `selfie_image_path`, `extracted_nik`, `face_detected_in_ktp`, `face_detected_in_selfie`, `face_similarity_score`, `face_matched`, `kyc_notes`, `reviewed_by`, `rejection_reason`, `ktp_number`, `ktp_image_url` (path privat), `bank_name`, `bank_account_number`, `bank_account_name`, `bank_account_holder`, `agreed_terms`, `email_verified_at`, `submitted_at`, `status` (`draft`, `pending`, `approved`, `revision_needed`, `rejected`), `admin_notes`, `reviewed_at` |
 
 `users` dapat membuat campaign, menyimpan bookmark, berkomentar pada campaign (`campaign_comments`), melakukan donasi uang/barang, dan mengajukan verifikasi fundraiser. Satu user dapat memiliki banyak pengajuan fundraiser; setiap pengajuan terkait dengan satu user.
 

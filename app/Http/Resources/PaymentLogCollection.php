@@ -9,7 +9,6 @@ class PaymentLogCollection extends ResourceCollection
 {
     public $collects = PaymentLogResource::class;
 
-    /** @return array<int|string, mixed> */
     public function toArray(Request $request): array
     {
         return PaymentLogResource::collection($this->collection)->resolve($request);

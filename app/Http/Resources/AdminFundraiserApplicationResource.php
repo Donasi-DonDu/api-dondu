@@ -8,20 +8,26 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class AdminFundraiserApplicationResource extends JsonResource
 {
-    /**
-     * @return array<string, mixed>
-     */
     public function toArray(Request $request): array
     {
         return [
             'id' => $this->id,
             'user_id' => $this->user_id,
+            'application_number' => $this->application_number,
             'ktp_number' => $this->ktp_number,
             'has_ktp_document' => ! empty($this->ktp_image_url),
+            'birth_place' => $this->birth_place,
+            'birth_date' => $this->birth_date?->format('Y-m-d'),
+            'phone' => $this->phone,
+            'ktp_address' => $this->ktp_address,
+            'gender' => $this->gender,
             'bank_name' => $this->bank_name,
             'bank_account_number' => $this->bank_account_number,
             'bank_account_name' => $this->bank_account_name,
+            'bank_account_holder' => $this->bank_account_holder,
             'agreed_terms' => $this->agreed_terms,
+            'email_verified_at' => $this->email_verified_at?->toISOString(),
+            'submitted_at' => $this->submitted_at?->toISOString(),
             'status' => $this->status,
             'admin_notes' => $this->admin_notes,
             'rejection_reason' => $this->rejection_reason,

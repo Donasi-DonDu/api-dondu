@@ -3,17 +3,10 @@
 namespace Database\Factories;
 
 use App\Models\ItemDonation;
-use App\Models\ItemImage;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
-/**
- * @extends Factory<ItemImage>
- */
 class ItemImageFactory extends Factory
 {
-    /**
-     * @return array<string, mixed>
-     */
     public function definition(): array
     {
         return [

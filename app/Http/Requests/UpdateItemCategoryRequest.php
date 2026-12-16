@@ -32,9 +32,6 @@ class UpdateItemCategoryRequest extends FormRequest
         }
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function rules(): array
     {
         $categoryId = (int) $this->route('id');

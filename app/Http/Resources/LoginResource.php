@@ -8,23 +8,11 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class LoginResource extends JsonResource
 {
-    /**
-     * @param  array{
-     *     token: string,
-     *     token_type?: string,
-     *     expires_at?: string,
-     *     refresh_token?: string,
-     *     refresh_expires_at?: string,
-     * }|string  $tokenData
-     */
     public function __construct(User $resource, private readonly array|string $tokenData)
     {
         parent::__construct($resource);
     }
 
-    /**
-     * @return array<string, bool|int|string|null>
-     */
     public function toArray(Request $request): array
     {
         $tokens = is_string($this->tokenData)

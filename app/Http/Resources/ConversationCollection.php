@@ -9,7 +9,6 @@ class ConversationCollection extends ResourceCollection
 {
     public $collects = ConversationResource::class;
 
-    /** @return array<int|string, mixed> */
     public function toArray(Request $request): array
     {
         return ConversationResource::collection($this->collection)->resolve($request);

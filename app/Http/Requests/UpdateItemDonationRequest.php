@@ -29,9 +29,6 @@ class UpdateItemDonationRequest extends FormRequest
         }
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function rules(): array
     {
         $uploadRule = new OwnedUploadPath(UploadType::ItemImage, app(FileStorageInterface::class));

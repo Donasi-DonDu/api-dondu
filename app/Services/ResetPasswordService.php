@@ -20,11 +20,6 @@ class ResetPasswordService
         private readonly TransactionManagerInterface $transactionManager,
     ) {}
 
-    /**
-     * @param  array{email: string, reset_token: string, password: string}  $data
-     *
-     * @throws ValidationException token reset tidak valid (422) atau password sama dengan yang lama (422)
-     */
     public function reset(array $data): void
     {
         $this->transactionManager->run(function () use ($data) {
@@ -56,9 +51,6 @@ class ResetPasswordService
         });
     }
 
-    /**
-     * @param  object  $resetTokenRecord
-     */
     private function hasValidResetToken($resetTokenRecord, string $resetToken): bool
     {
         return $resetTokenRecord !== null

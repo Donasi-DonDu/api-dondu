@@ -14,15 +14,9 @@ class ProfileResource extends JsonResource
         parent::__construct($resource);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function toArray(Request $request): array
     {
-        // This resource is used for the authenticated user's own profile (GET /profile).
-        // Fields like role, fundraiser_status, account_status are intentionally included
-        // so users can view their own permissions and verification status.
-        // If this resource is reused for public profiles, create a separate PublicProfileResource.
+
         return [
             'id' => $this->id,
             'name' => $this->name,

@@ -23,9 +23,6 @@ enum PaymentMethod: string
     case BcaKlikpay = 'bca_klikpay';
     case CreditCard = 'credit_card';
 
-    /**
-     * @return list<string>
-     */
     public static function values(): array
     {
         return array_map(

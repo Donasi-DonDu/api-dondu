@@ -9,9 +9,6 @@ class DonationHistoryCollection extends ResourceCollection
 {
     public $collects = DonationHistoryResource::class;
 
-    /**
-     * @return array<int|string, mixed>
-     */
     public function toArray(Request $request): array
     {
         return DonationHistoryResource::collection($this->collection)->resolve($request);

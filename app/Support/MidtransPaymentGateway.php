@@ -12,10 +12,6 @@ use RuntimeException;
 
 class MidtransPaymentGateway implements PaymentGatewayInterface
 {
-    /**
-     * @param  array<string, mixed>  $options
-     * @return array{payment_code: string, payment_url: string, expired_at: Carbon}
-     */
     public function createTransaction(string $transactionCode, float $amount, string $paymentMethod, array $options = []): array
     {
         $method = $this->resolveSupportedMethod($paymentMethod);
@@ -75,10 +71,6 @@ class MidtransPaymentGateway implements PaymentGatewayInterface
         return $method;
     }
 
-    /**
-     * @param  array<string, mixed>  $options
-     * @return array<string, mixed>
-     */
     private function buildChargePayload(
         PaymentMethod $method,
         string $paymentType,
@@ -167,10 +159,6 @@ class MidtransPaymentGateway implements PaymentGatewayInterface
         return $payload;
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     * @return array{payment_code: string, payment_url: string, expired_at: Carbon}
-     */
     private function parseChargeResponse(string $paymentType, array $data): array
     {
         $paymentCode = isset($data['payment_code']) && is_string($data['payment_code'])
@@ -257,10 +245,6 @@ class MidtransPaymentGateway implements PaymentGatewayInterface
         ];
     }
 
-    /**
-     * @param  array<string, mixed>  $options
-     * @return array<string, string>
-     */
     private function extractCustomerDetails(array $options): array
     {
         if (! isset($options['customer']) || ! is_array($options['customer'])) {
@@ -280,9 +264,6 @@ class MidtransPaymentGateway implements PaymentGatewayInterface
         return $details;
     }
 
-    /**
-     * @param  array<string, mixed>  $options
-     */
     private function resolveCallbackUrl(array $options): ?string
     {
         if (isset($options['callback_url']) && is_string($options['callback_url'])) {
@@ -294,9 +275,6 @@ class MidtransPaymentGateway implements PaymentGatewayInterface
         return null;
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     */
     private function extractActionUrl(array $data, string $actionName): string
     {
         if (! isset($data['actions']) || ! is_array($data['actions'])) {

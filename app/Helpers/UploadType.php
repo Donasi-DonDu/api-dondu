@@ -33,9 +33,6 @@ enum UploadType: string
         };
     }
 
-    /**
-     * @return list<string>
-     */
     public function allowedExtensions(): array
     {
         return match ($this) {

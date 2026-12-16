@@ -9,9 +9,6 @@ class UsageReportCollection extends ResourceCollection
 {
     public $collects = UsageReportResource::class;
 
-    /**
-     * @return array<int|string, mixed>
-     */
     public function toArray(Request $request): array
     {
         return UsageReportResource::collection($this->collection)->resolve($request);

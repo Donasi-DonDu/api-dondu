@@ -10,9 +10,6 @@ class AdminUserEloquent implements AdminUserInterface
 {
     private const MAX_PER_PAGE = 50;
 
-    /**
-     * @param  array<string, mixed>  $filters
-     */
     public function getPaginated(array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
         $perPage = max(1, min($perPage, self::MAX_PER_PAGE));

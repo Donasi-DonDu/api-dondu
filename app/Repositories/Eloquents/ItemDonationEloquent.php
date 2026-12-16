@@ -11,7 +11,6 @@ use App\Repositories\Contracts\ItemDonationInterface;
 use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator as ConcretePaginator;
 
 class ItemDonationEloquent implements ItemDonationInterface
@@ -20,9 +19,6 @@ class ItemDonationEloquent implements ItemDonationInterface
 
     private const EARTH_RADIUS_KM = 6371.0;
 
-    /**
-     * @param  array<string, mixed>  $filters
-     */
     public function getPublicPaginated(array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
         $perPage = max(1, min($perPage, self::MAX_PER_PAGE));
@@ -110,15 +106,6 @@ class ItemDonationEloquent implements ItemDonationInterface
         return $this->applySort($query, $sort)->paginate($perPage);
     }
 
-    /**
-     * @return array{
-     *     categories: Collection<int, ItemCategory>,
-     *     condition_counts: array<string, int>,
-     *     provinces: list<array{name: string, available_items_count: int}>,
-     *     cities: list<array{name: string, province: ?string, available_items_count: int}>,
-     *     total_available_items: int
-     * }
-     */
     public function getFilterMetadata(): array
     {
         $availableStatus = ItemDonationStatus::Available->value;
@@ -191,9 +178,6 @@ class ItemDonationEloquent implements ItemDonationInterface
         ];
     }
 
-    /**
-     * @param  array<string, mixed>  $filters
-     */
     public function getByUserIdPaginated(int $userId, array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
         $perPage = max(1, min($perPage, self::MAX_PER_PAGE));
@@ -232,10 +216,6 @@ class ItemDonationEloquent implements ItemDonationInterface
         return ItemCategory::query()->find($id);
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     * @param  list<string>  $imagePaths
-     */
     public function create(array $data, array $imagePaths = []): ItemDonation
     {
         $donation = ItemDonation::create($data);
@@ -245,10 +225,6 @@ class ItemDonationEloquent implements ItemDonationInterface
         return $donation->load(['itemCategory', 'images', 'user:id,name,avatar']);
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     * @param  list<string>|null  $imagePaths
-     */
     public function update(ItemDonation $itemDonation, array $data, ?array $imagePaths = null): ItemDonation
     {
         $itemDonation->update($data);
@@ -273,9 +249,6 @@ class ItemDonationEloquent implements ItemDonationInterface
         return (bool) $itemDonation->delete();
     }
 
-    /**
-     * @param  list<string>  $imagePaths
-     */
     private function syncImages(ItemDonation $donation, array $imagePaths): void
     {
         foreach (array_values($imagePaths) as $index => $path) {
@@ -308,10 +281,6 @@ class ItemDonationEloquent implements ItemDonationInterface
         };
     }
 
-    /**
-     * Apply SQL bounding-box pre-filter and exact Haversine filtering in PHP
-     * for cross-database compatibility across PostgreSQL, MySQL, and SQLite.
-     */
     private function paginateWithRadiusFallback(
         Builder $query,
         float $lat,

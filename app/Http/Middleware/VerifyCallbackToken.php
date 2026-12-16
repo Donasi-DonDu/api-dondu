@@ -10,11 +10,6 @@ use Symfony\Component\HttpFoundation\Response;
 
 class VerifyCallbackToken
 {
-    /**
-     * Handle an incoming request.
-     *
-     * @param  Closure(Request): (Response)  $next
-     */
     public function handle(Request $request, Closure $next): Response
     {
         if (config('services.payment_gateway.driver') === 'midtrans') {

@@ -147,13 +147,11 @@ class AuthTest extends TestCase
         $accessToken = (string) $loginResponse->json('data.token');
         $refreshToken = (string) $loginResponse->json('data.refresh_token');
 
-        // Refresh token cannot be used as an access token on protected endpoints.
         $this->withToken($refreshToken)
             ->getJson('/api/profile')
             ->assertStatus(403)
             ->assertJsonPath('meta.status', 'error');
 
-        // Access token cannot be used on refresh endpoint.
         $this->postJson('/api/auth/refresh', [
             'refresh_token' => $accessToken,
         ])
@@ -174,7 +172,6 @@ class AuthTest extends TestCase
         $newRefreshToken = (string) $refreshResponse->json('data.refresh_token');
         $this->assertNotSame($refreshToken, $newRefreshToken);
 
-        // Old refresh token is invalidated after rotation.
         $this->postJson('/api/auth/refresh', [
             'refresh_token' => $refreshToken,
         ])

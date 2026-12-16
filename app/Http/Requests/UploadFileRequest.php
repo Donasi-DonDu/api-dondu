@@ -20,9 +20,6 @@ class UploadFileRequest extends FormRequest
         return $type === null || $type->isAllowedFor($user);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function rules(): array
     {
         $type = UploadType::tryFrom((string) $this->input('type'));
@@ -40,9 +37,6 @@ class UploadFileRequest extends FormRequest
         ];
     }
 
-    /**
-     * @return array<string, string>
-     */
     public function messages(): array
     {
         return [

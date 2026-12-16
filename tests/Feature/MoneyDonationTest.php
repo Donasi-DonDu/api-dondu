@@ -338,7 +338,6 @@ class MoneyDonationTest extends TestCase
             'webhook_status' => 'settlement',
         ]);
 
-        // Idempotent replay: must not double-increment campaign totals.
         $replayResponse = $this->withHeaders(['X-Callback-Token' => self::CALLBACK_TOKEN])
             ->postJson('/api/webhooks/payment-gateway', $payload);
 

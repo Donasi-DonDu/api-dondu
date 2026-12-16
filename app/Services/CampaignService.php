@@ -32,10 +32,6 @@ class CampaignService
         private readonly CacheManagerInterface $cacheManager,
     ) {}
 
-    /**
-     * @param  array<string, mixed>  $data
-     * @return array{campaign: Campaign}
-     */
     public function create(array $data): array
     {
         return $this->transactionManager->run(function () use ($data): array {
@@ -51,17 +47,11 @@ class CampaignService
         });
     }
 
-    /**
-     * @param  array<string, mixed>  $filters
-     */
     public function getAll(array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
         return $this->campaignRepo->getAll($filters, $perPage);
     }
 
-    /**
-     * @param  array<string, mixed>  $filters
-     */
     public function getPublic(array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
         if (! empty($filters['user_id'])) {
@@ -89,17 +79,11 @@ class CampaignService
         );
     }
 
-    /**
-     * @param  array<string, mixed>  $filters
-     */
     public function getByUserId(int $userId, array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
         return $this->campaignRepo->getByUserId($userId, $filters, $perPage);
     }
 
-    /**
-     * @return array{campaign: Campaign}
-     */
     public function findById(int $id): array
     {
         $campaign = $this->campaignRepo->findById($id);
@@ -111,17 +95,11 @@ class CampaignService
         return ['campaign' => $campaign];
     }
 
-    /**
-     * @return array{campaign: Campaign}
-     */
     public function findOwnedById(int $id, int $userId): array
     {
         return ['campaign' => $this->findOwnedCampaign($id, $userId)];
     }
 
-    /**
-     * @return array{campaign: Campaign}
-     */
     public function findPublicById(int $id, ?int $userId = null): array
     {
         if ($userId !== null) {
@@ -142,10 +120,6 @@ class CampaignService
         return ['campaign' => $campaign];
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     * @return array{campaign: Campaign}
-     */
     public function update(int $id, array $data, int $userId): array
     {
         return $this->transactionManager->run(function () use ($id, $data, $userId): array {
@@ -174,9 +148,6 @@ class CampaignService
         });
     }
 
-    /**
-     * @return array{campaign: Campaign}
-     */
     public function submit(int $id, int $userId): array
     {
         $result = $this->transactionManager->run(function () use ($id, $userId): array {
@@ -202,9 +173,6 @@ class CampaignService
         return $result;
     }
 
-    /**
-     * @return array{campaign: Campaign}
-     */
     public function review(int $id, string $status, ?string $adminNotes = null, ?int $adminId = null): array
     {
         if (! in_array($status, [CampaignStatus::ACTIVE->value, CampaignStatus::REJECTED->value, CampaignStatus::REVISION_NEEDED->value], true)) {
@@ -250,9 +218,6 @@ class CampaignService
         return $result;
     }
 
-    /**
-     * @return array{message: string}
-     */
     public function delete(int $id, int $userId): array
     {
         return $this->transactionManager->run(function () use ($id, $userId): array {

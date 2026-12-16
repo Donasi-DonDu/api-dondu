@@ -18,9 +18,6 @@ class MasterDataService
         private readonly CacheManagerInterface $cacheManager,
     ) {}
 
-    /**
-     * @return array<string, mixed>
-     */
     public function getMasterData(): array
     {
         return $this->cacheManager->remember(self::CACHE_KEY, self::CACHE_TTL_SECONDS, function (): array {
@@ -31,13 +28,9 @@ class MasterDataService
         });
     }
 
-    /**
-     * @param  array<string, mixed>  $filters
-     * @return Collection<int, ItemCategory>
-     */
     public function getPublicItemCategories(array $filters = []): Collection
     {
-        /** @var Collection<int, ItemCategory> $categories */
+
         $categories = $this->getMasterData()['item_categories'];
 
         $filtered = $categories

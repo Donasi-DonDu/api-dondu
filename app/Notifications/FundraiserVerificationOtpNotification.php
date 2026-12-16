@@ -16,9 +16,6 @@ class FundraiserVerificationOtpNotification extends Notification implements Shou
         public readonly int $expiresInMinutes,
     ) {}
 
-    /**
-     * @return array<int, string>
-     */
     public function via(object $notifiable): array
     {
         return ['mail'];

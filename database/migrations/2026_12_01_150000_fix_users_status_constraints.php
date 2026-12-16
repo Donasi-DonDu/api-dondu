@@ -31,8 +31,5 @@ return new class extends Migration
         DB::table('users')->where('fundraiser_status', 'ditolak')->update(['fundraiser_status' => 'rejected']);
     }
 
-    public function down(): void
-    {
-        // Status columns remain strings to preserve compatibility with current enum values.
-    }
+    public function down(): void {}
 };

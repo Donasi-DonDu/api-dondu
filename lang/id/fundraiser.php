@@ -15,6 +15,8 @@ return [
     'otp_warning' => 'Jika Anda tidak mengajukan verifikasi penggalang dana, abaikan email ini. Jangan bagikan kode OTP kepada siapapun.',
     'submitted' => 'Data verifikasi berhasil dikirim dan sedang ditinjau Admin.',
     'submit_failed' => 'Gagal mengirim data verifikasi.',
+    'kyc_verified' => 'Verifikasi KTP dan wajah berhasil. Silakan lengkapi data diri dan rekening bank.',
+    'kyc_not_completed' => 'Verifikasi KTP dan wajah belum diselesaikan.',
     'kyc_failed' => 'Verifikasi KYC gagal. Silakan coba lagi.',
     'ktp_face_not_detected' => 'Wajah pada foto KTP tidak terdeteksi. Silakan foto ulang KTP dengan jelas.',
     'selfie_face_not_detected' => 'Wajah pada foto selfie tidak terdeteksi. Silakan ambil ulang foto selfie.',

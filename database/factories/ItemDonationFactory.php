@@ -6,18 +6,11 @@ use App\Enums\ItemAvailabilityType;
 use App\Enums\ItemCondition;
 use App\Enums\ItemDonationStatus;
 use App\Models\ItemCategory;
-use App\Models\ItemDonation;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
-/**
- * @extends Factory<ItemDonation>
- */
 class ItemDonationFactory extends Factory
 {
-    /**
-     * @return array<string, mixed>
-     */
     public function definition(): array
     {
         return [

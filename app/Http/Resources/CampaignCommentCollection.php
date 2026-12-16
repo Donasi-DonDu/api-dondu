@@ -9,9 +9,6 @@ class CampaignCommentCollection extends ResourceCollection
 {
     public $collects = CampaignCommentResource::class;
 
-    /**
-     * @return array<int|string, mixed>
-     */
     public function toArray(Request $request): array
     {
         return CampaignCommentResource::collection($this->collection)->resolve($request);

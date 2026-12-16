@@ -32,9 +32,6 @@ interface UserInterface
 
     public function revokeAllSessions(User $user): int;
 
-    /**
-     * @param  array<int, string>  $abilities
-     */
     public function createToken(User $user, string $name, ?DateTimeInterface $expiresAt = null, array $abilities = ['*']): string;
 
     public function findPersonalAccessToken(string $plainTextToken): ?PersonalAccessToken;

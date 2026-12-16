@@ -92,14 +92,12 @@ class ItemCategoryManagementTest extends TestCase
             ->assertJsonPath('data.id', $parentId)
             ->assertJsonPath('data.children.0.id', $childId);
 
-        // Reject circular parent assignment (parent cannot become child of its own child)
         $this->putJson("/api/admin/item-categories/{$parentId}", [
             'parent_id' => $childId,
         ])
             ->assertStatus(422)
             ->assertJsonValidationErrors(['parent_id'], 'meta.errors');
 
-        // Valid update with expiry rules
         $this->putJson("/api/admin/item-categories/{$childId}", [
             'requires_expiry' => true,
             'min_expiry_days' => 90,
@@ -115,7 +113,6 @@ class ItemCategoryManagementTest extends TestCase
         $admin = User::factory()->admin()->create();
         $suffix = fake()->unique()->lexify('????????');
 
-        // Warm master data cache
         $this->getJson('/api/master-data')->assertStatus(200);
         $this->assertTrue(Cache::has(MasterDataService::CACHE_KEY));
 
@@ -136,7 +133,6 @@ class ItemCategoryManagementTest extends TestCase
         $categoryId = (int) $created->json('data.id');
         $this->assertFalse(Cache::has(MasterDataService::CACHE_KEY));
 
-        // Public endpoints immediately reflect the new active category
         $masterResponse = $this->getJson('/api/master-data')->assertStatus(200);
         $this->assertContains(
             'elektronik-'.$suffix,
@@ -147,7 +143,6 @@ class ItemCategoryManagementTest extends TestCase
         $this->assertCount(1, $publicCategories->json('data'));
         $this->assertSame('elektronik-'.$suffix, $publicCategories->json('data.0.slug'));
 
-        // Deactivate category -> cache invalidated -> hidden from public, still visible to admin
         $this->putJson("/api/admin/item-categories/{$categoryId}", [
             'is_active' => false,
         ])->assertStatus(200);
@@ -228,18 +223,15 @@ class ItemCategoryManagementTest extends TestCase
             'item_category_id' => $usedCategory->id,
         ]);
 
-        // Blocked while referenced by an active donation
         $this->deleteJson("/api/admin/item-categories/{$usedCategory->id}")
             ->assertStatus(422)
             ->assertJsonValidationErrors(['item_category'], 'meta.errors');
 
-        // Still blocked if donation is soft-deleted (FK restrictOnDelete protection)
         $donation->delete();
         $this->deleteJson("/api/admin/item-categories/{$usedCategory->id}")
             ->assertStatus(422)
             ->assertJsonValidationErrors(['item_category'], 'meta.errors');
 
-        // Blocked while having active child subcategories
         $parentCategory = ItemCategory::factory()->create();
         $childCategory = ItemCategory::factory()->create([
             'parent_id' => $parentCategory->id,
@@ -249,7 +241,6 @@ class ItemCategoryManagementTest extends TestCase
             ->assertStatus(422)
             ->assertJsonValidationErrors(['item_category'], 'meta.errors');
 
-        // Deleting unused child succeeds, then deleting parent succeeds
         $this->deleteJson("/api/admin/item-categories/{$childCategory->id}")
             ->assertStatus(200);
 
