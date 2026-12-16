@@ -8,7 +8,7 @@ Spesifikasi ringkas REST API DonDu. API melayani donasi uang (mode simulasi MVP)
 |---|---|
 | Base URL acuan | `/api` |
 | Format | `application/json` |
-| Upload | `POST /api/uploads` (`multipart/form-data`) untuk KTP (privat, `url: null`), poster, foto barang, avatar, laporan penggunaan, dan bukti transfer |
+| Upload | `POST /api/uploads` (`multipart/form-data`) untuk `poster`, `item_image`, `usage_report`, `transfer_proof`, dan `avatar` |
 | Authentication | Laravel Sanctum access token (`Bearer {token}`); refresh token hanya untuk `POST /auth/refresh` |
 | Role | `user`, `admin` |
 | Stack | Laravel 13 (`^13.17`), PHP 8.3, SQLite (default lokal di `.env.example`) / PostgreSQL (Supabase) / MySQL |
@@ -88,9 +88,8 @@ Response sukses maupun error mengikuti envelope `meta`, `data`, dan `success`.
 - `GET/PUT /profile` membaca atau memperbarui profil dan pengaturan keamanan.
 - `GET/PUT /profile/notification-preferences` membaca atau memperbarui preferensi notifikasi (10 toggle: `fundraiser_status_changes`, `fundraiser_revision_requests`, `fundraiser_reminders`, `money_donation_status`, `item_donation_status`, `campaign_updates`, `saved_campaign_reminders`, `login_activity`, `account_data_changes`, `bank_account_changes`; default `true` untuk user baru, merge parsial pada update).
 - `GET /notifications`, `PUT /notifications/{id}/read` membaca notifikasi user (`unread_count`) dan menandai telah dibaca.
-- `POST /uploads` mengunggah file dengan parameter `type` (maksimal `5120 KB` untuk seluruh tipe):
-  - `ktp` disimpan di disk privat `local` (gambar `jpg,jpeg,png,webp` atau `pdf`), mengembalikan `path` dan `url: null`.
-  - `poster`, `avatar`, `item_image` disimpan di disk publik `public` (gambar `jpg,jpeg,png,webp`), mengembalikan `path` dan `url`.
+- `POST /uploads` mengunggah file dengan parameter `type` (`poster`, `item_image`, `usage_report`, `transfer_proof`, `avatar`; maksimal `5120 KB` untuk seluruh tipe):
+  - `poster`, `item_image`, `avatar` disimpan di disk publik `public` (gambar `jpg,jpeg,png,webp`), mengembalikan `path` dan `url`.
   - `usage_report`, `transfer_proof` disimpan di disk publik `public` (gambar `jpg,jpeg,png,webp` atau `pdf`), mengembalikan `path` dan `url`.
 - `GET/POST /bookmarks`, `DELETE /bookmarks/{campaignId}` membaca daftar campaign aktif yang di-bookmark, menambah secara idempotent (`{ "campaign_id": 12 }`), atau menghapus bookmark secara idempotent.
 - `GET/POST /campaigns/{id}/comments`, `DELETE /comments/{id}` membaca komentar berpaginasi, mengirim komentar/balasan (`parent_id` opsional, sanitasi HTML) dengan `is_fundraiser` (boolean), atau soft-delete komentar (pemilik atau admin).

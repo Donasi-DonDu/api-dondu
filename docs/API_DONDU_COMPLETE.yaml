@@ -5404,15 +5404,15 @@ collection:
                   modified: 1795683142405
                   isPrivate: false
                   description: >-
-                    Unggah file (maksimal 5120 KB / 5 MB untuk seluruh tipe: ktp, poster,
-                    item_image, avatar, usage_report, transfer_proof).
+                    Unggah file (maksimal 5120 KB / 5 MB untuk seluruh tipe: poster,
+                    item_image, usage_report, transfer_proof, avatar).
                   sortKey: -1795699986300
                 method: POST
                 body:
                   mimeType: multipart/form-data
                   params:
                     - name: type
-                      value: ktp
+                      value: poster
                     - name: file
                       type: file
                       fileName: ""
@@ -5447,7 +5447,6 @@ collection:
                     if (response.data && response.data.path) {
                       insomnia.environment.set('uploaded_path', response.data.path);
                       const typeMap = {
-                        ktp: 'ktp_path',
                         poster: 'poster_path',
                         avatar: 'avatar_path',
                         item_image: 'item_image_path',

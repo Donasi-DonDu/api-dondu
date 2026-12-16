@@ -8,7 +8,6 @@ enum UploadType: string
 {
     case Avatar = 'avatar';
     case Poster = 'poster';
-    case Ktp = 'ktp';
     case UsageReport = 'usage_report';
     case TransferProof = 'transfer_proof';
     case ItemImage = 'item_image';
@@ -18,7 +17,6 @@ enum UploadType: string
         return match ($this) {
             self::Avatar => 'avatars',
             self::Poster => 'campaign-posters',
-            self::Ktp => 'kyc/ktp',
             self::UsageReport => 'usage-reports',
             self::TransferProof => 'transfer-proofs',
             self::ItemImage => 'item-images',
@@ -27,17 +25,14 @@ enum UploadType: string
 
     public function visibility(): string
     {
-        return match ($this) {
-            self::Ktp => 'private',
-            self::Avatar, self::Poster, self::ItemImage, self::UsageReport, self::TransferProof => 'public',
-        };
+        return 'public';
     }
 
     public function allowedExtensions(): array
     {
         return match ($this) {
             self::Avatar, self::Poster, self::ItemImage => ['jpg', 'jpeg', 'png', 'webp'],
-            self::Ktp, self::UsageReport, self::TransferProof => ['jpg', 'jpeg', 'png', 'webp', 'pdf'],
+            self::UsageReport, self::TransferProof => ['jpg', 'jpeg', 'png', 'webp', 'pdf'],
         };
     }
 
@@ -50,7 +45,7 @@ enum UploadType: string
     {
         return $user->isActive() && match ($this) {
             self::Poster, self::UsageReport => $user->isFundraiser(),
-            self::Avatar, self::Ktp, self::ItemImage => true,
+            self::Avatar, self::ItemImage => true,
             self::TransferProof => $user->isAdmin(),
         };
     }
