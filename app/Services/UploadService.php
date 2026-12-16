@@ -20,9 +20,7 @@ class UploadService
         return [
             'type' => $type->value,
             'path' => $path,
-            'url' => $visibility === 'private'
-                ? null
-                : $this->fileStorage->url($path, $visibility),
+            'url' => $this->fileStorage->url($path, $visibility),
             'visibility' => $visibility,
         ];
     }

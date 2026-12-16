@@ -58,7 +58,7 @@ Login dan Google exchange mengembalikan `token`, `token_type`, `expires_at`, `re
 | PUT | `/profile/notification-preferences` | Auth; perbarui preferensi notifikasi pengguna |
 | GET | `/notifications` | Auth; daftar notifikasi milik user (`unread_count` & paginasi) |
 | PUT | `/notifications/{id}/read` | Auth; tandai notifikasi telah dibaca |
-| POST | `/uploads` | Auth; upload file (`type`: `ktp` privat `url: null`, serta `poster`, `item_image`, `avatar`, `usage_report`, `transfer_proof` publik) |
+| POST | `/uploads` | Auth; upload file (`type`: `poster`, `item_image`, `usage_report`, `transfer_proof`, `avatar`) |
 | GET | `/bookmarks` | Auth; daftar campaign aktif yang di-bookmark user (paginasi) |
 | POST | `/bookmarks` | Auth; simpan bookmark campaign (`{ "campaign_id": 12 }`, idempotent) |
 | DELETE | `/bookmarks/{campaignId}` | Auth; hapus bookmark campaign (idempotent) |
@@ -682,9 +682,9 @@ Response `data`: array laporan penggunaan dana & barang dari campaign `active`/`
 
 #### `POST /uploads` (`multipart/form-data`)
 
-Request: `file` (binary), `type` (`ktp`, `poster`, `item_image`, `avatar`, `usage_report`, `transfer_proof`)
+Request: `file` (binary), `type` (`poster`, `item_image`, `usage_report`, `transfer_proof`, `avatar`)
 
-Maksimal ukuran: `5120 KB` (5 MB) untuk seluruh tipe (`ktp`, `poster`, `item_image`, `avatar`, `usage_report`, `transfer_proof`).
+Maksimal ukuran: `5120 KB` (5 MB) untuk seluruh tipe (`poster`, `item_image`, `usage_report`, `transfer_proof`, `avatar`).
 
 Response `data` (contoh `type=poster`):
 ```json
@@ -693,16 +693,6 @@ Response `data` (contoh `type=poster`):
     "path": "posters/1/abc123.jpg",
     "url": "https://example.com/storage/posters/1/abc123.jpg",
     "visibility": "public"
-}
-```
-
-Response `data` (contoh `type=ktp`):
-```json
-{
-    "type": "ktp",
-    "path": "ktp/1/ktp.jpg",
-    "url": null,
-    "visibility": "private"
 }
 ```
 
