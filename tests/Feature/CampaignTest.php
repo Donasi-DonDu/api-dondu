@@ -81,22 +81,22 @@ class CampaignTest extends TestCase
 
     public function test_my_campaigns_requires_authentication_and_approved_fundraiser_role(): void
     {
-        $this->getJson('/api/my-campaigns')
+        $this->getJson('/api/my/campaigns')
             ->assertUnauthorized()
             ->assertJsonPath('meta.status', 'error');
 
-        $this->postJson('/api/my-campaigns', [])
+        $this->postJson('/api/my/campaigns', [])
             ->assertUnauthorized()
             ->assertJsonPath('meta.status', 'error');
 
         $regularUser = User::factory()->create();
         Sanctum::actingAs($regularUser);
 
-        $this->getJson('/api/my-campaigns')
+        $this->getJson('/api/my/campaigns')
             ->assertForbidden()
             ->assertJsonPath('meta.status', 'error');
 
-        $this->postJson('/api/my-campaigns', [])
+        $this->postJson('/api/my/campaigns', [])
             ->assertForbidden()
             ->assertJsonPath('meta.status', 'error');
     }
@@ -108,7 +108,7 @@ class CampaignTest extends TestCase
 
         Sanctum::actingAs($fundraiser);
 
-        $createResponse = $this->postJson('/api/my-campaigns', [
+        $createResponse = $this->postJson('/api/my/campaigns', [
             'category_id' => $category->id,
             'title' => 'Renovasi Perpustakaan Desa',
             'description' => 'Penggalangan dana untuk renovasi atap dan rak buku.',
@@ -128,22 +128,22 @@ class CampaignTest extends TestCase
 
         $campaignId = (int) $createResponse->json('data.id');
 
-        $this->getJson('/api/my-campaigns')
+        $this->getJson('/api/my/campaigns')
             ->assertOk()
             ->assertJsonPath('meta.status', 'success')
             ->assertJsonCount(1, 'data');
 
-        $this->getJson("/api/my-campaigns/{$campaignId}")
+        $this->getJson("/api/my/campaigns/{$campaignId}")
             ->assertOk()
             ->assertJsonPath('meta.status', 'success')
             ->assertJsonPath('data.id', $campaignId);
 
-        $this->getJson("/api/my-campaigns/{$campaignId}/preview")
+        $this->getJson("/api/my/campaigns/{$campaignId}/preview")
             ->assertOk()
             ->assertJsonPath('meta.status', 'success')
             ->assertJsonPath('data.id', $campaignId);
 
-        $this->putJson("/api/my-campaigns/{$campaignId}", [
+        $this->putJson("/api/my/campaigns/{$campaignId}", [
             'title' => 'Renovasi Perpustakaan Desa Tahap 1',
             'target_amount' => 20000000,
         ])
@@ -151,7 +151,7 @@ class CampaignTest extends TestCase
             ->assertJsonPath('meta.status', 'success')
             ->assertJsonPath('data.title', 'Renovasi Perpustakaan Desa Tahap 1');
 
-        $this->postJson("/api/my-campaigns/{$campaignId}/submit")
+        $this->postJson("/api/my/campaigns/{$campaignId}/submit")
             ->assertOk()
             ->assertJsonPath('meta.status', 'success')
             ->assertJsonPath('data.status', CampaignStatus::PENDING_VERIFICATION->value);
@@ -162,7 +162,7 @@ class CampaignTest extends TestCase
             'status' => CampaignStatus::DRAFT->value,
         ]);
 
-        $this->deleteJson("/api/my-campaigns/{$draftToDelete->id}")
+        $this->deleteJson("/api/my/campaigns/{$draftToDelete->id}")
             ->assertOk()
             ->assertJsonPath('meta.status', 'success');
 
@@ -178,7 +178,7 @@ class CampaignTest extends TestCase
 
         Sanctum::actingAs($fundraiser);
 
-        $this->postJson('/api/my-campaigns', [])
+        $this->postJson('/api/my/campaigns', [])
             ->assertStatus(422)
             ->assertJsonPath('meta.status', 'error')
             ->assertJsonValidationErrors(
@@ -192,19 +192,19 @@ class CampaignTest extends TestCase
             'status' => CampaignStatus::ACTIVE->value,
         ]);
 
-        $this->putJson("/api/my-campaigns/{$activeCampaign->id}", [
+        $this->putJson("/api/my/campaigns/{$activeCampaign->id}", [
             'title' => 'Attempted Edit On Active Campaign',
         ])
             ->assertStatus(422)
             ->assertJsonPath('meta.status', 'error')
             ->assertJsonValidationErrors(['campaign'], 'meta.errors');
 
-        $this->postJson("/api/my-campaigns/{$activeCampaign->id}/submit")
+        $this->postJson("/api/my/campaigns/{$activeCampaign->id}/submit")
             ->assertStatus(422)
             ->assertJsonPath('meta.status', 'error')
             ->assertJsonValidationErrors(['campaign'], 'meta.errors');
 
-        $this->deleteJson("/api/my-campaigns/{$activeCampaign->id}")
+        $this->deleteJson("/api/my/campaigns/{$activeCampaign->id}")
             ->assertStatus(422)
             ->assertJsonPath('meta.status', 'error')
             ->assertJsonValidationErrors(['campaign'], 'meta.errors');
@@ -224,25 +224,25 @@ class CampaignTest extends TestCase
 
         Sanctum::actingAs($otherFundraiser);
 
-        $this->getJson("/api/my-campaigns/{$campaign->id}")
+        $this->getJson("/api/my/campaigns/{$campaign->id}")
             ->assertForbidden()
             ->assertJsonPath('meta.status', 'error');
 
-        $this->getJson("/api/my-campaigns/{$campaign->id}/preview")
+        $this->getJson("/api/my/campaigns/{$campaign->id}/preview")
             ->assertForbidden()
             ->assertJsonPath('meta.status', 'error');
 
-        $this->putJson("/api/my-campaigns/{$campaign->id}", [
+        $this->putJson("/api/my/campaigns/{$campaign->id}", [
             'title' => 'Unauthorized Update',
         ])
             ->assertForbidden()
             ->assertJsonPath('meta.status', 'error');
 
-        $this->postJson("/api/my-campaigns/{$campaign->id}/submit")
+        $this->postJson("/api/my/campaigns/{$campaign->id}/submit")
             ->assertForbidden()
             ->assertJsonPath('meta.status', 'error');
 
-        $this->deleteJson("/api/my-campaigns/{$campaign->id}")
+        $this->deleteJson("/api/my/campaigns/{$campaign->id}")
             ->assertForbidden()
             ->assertJsonPath('meta.status', 'error');
     }
