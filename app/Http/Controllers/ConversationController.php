@@ -57,6 +57,21 @@ class ConversationController extends Controller
         }
     }
 
+    public function startFromItemDonation(Request $request, int $itemDonationId): JsonResponse
+    {
+        try {
+            $conversation = $this->conversationService->startFromItemDonation($itemDonationId, $request->user());
+
+            return ResponseHelper::success(new ConversationResource($conversation), trans('chat.opened'), 201);
+        } catch (HttpExceptionInterface $exception) {
+            return ResponseHelper::error(null, $exception->getMessage(), $exception->getStatusCode());
+        } catch (Throwable $throwable) {
+            Log::error('Failed to open item donation conversation.', ['item_donation_id' => $itemDonationId, 'exception' => $throwable]);
+
+            return ResponseHelper::error(null, trans('chat.open_failed'), 500);
+        }
+    }
+
     public function messages(IndexConversationMessageRequest $request, int $id): JsonResponse
     {
         try {

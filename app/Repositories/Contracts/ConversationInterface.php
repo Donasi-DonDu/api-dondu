@@ -10,6 +10,8 @@ interface ConversationInterface
 {
     public function findOrCreate(int $campaignId, int $donorId, int $fundraiserId): Conversation;
 
+    public function findOrCreateForItemDonation(int $itemDonationId, int $donorId, int $fundraiserId): Conversation;
+
     public function findForParticipant(int $id, int $userId): ?Conversation;
 
     public function listForParticipant(int $userId, bool $isFundraiser, string $filter, int $perPage): LengthAwarePaginator;

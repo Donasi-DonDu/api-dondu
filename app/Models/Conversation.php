@@ -12,7 +12,7 @@ class Conversation extends Model
     use HasFactory;
 
     protected $fillable = [
-        'campaign_id', 'donor_id', 'fundraiser_id', 'donor_favorite_at',
+        'campaign_id', 'item_donation_id', 'donor_id', 'fundraiser_id', 'donor_favorite_at',
         'fundraiser_favorite_at', 'donor_archived_at', 'fundraiser_archived_at', 'last_message_at',
     ];
 
@@ -30,6 +30,11 @@ class Conversation extends Model
     public function campaign(): BelongsTo
     {
         return $this->belongsTo(Campaign::class);
+    }
+
+    public function itemDonation(): BelongsTo
+    {
+        return $this->belongsTo(ItemDonation::class);
     }
 
     public function donor(): BelongsTo

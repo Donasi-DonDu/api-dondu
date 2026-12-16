@@ -5081,7 +5081,7 @@ collection:
               created: 1796742000000
               modified: 1796742000000
               sortKey: -1795699986800
-              description: "Chat privat donatur dengan penggalang dana kampanye. Gunakan campaign_id dan conversation_id dari environment."
+              description: "Chat privat untuk kampanye dan donasi barang P2P. Gunakan campaign_id, item_donation_id, dan conversation_id dari environment."
             children:
               - url: "{{ _['url-local'] }}/api/campaigns/{{ _.campaign_id }}/conversations"
                 name: start or continue conversation
@@ -5092,6 +5092,32 @@ collection:
                   isPrivate: false
                   description: "Buat chat baru atau lanjutkan chat yang sudah ada untuk campaign dan donatur yang sama."
                   sortKey: -1795699986790
+                method: POST
+                authentication:
+                  type: bearer
+                  disabled: false
+                  token: "{{ _.token_user }}"
+                  prefix: ""
+                headers:
+                  - name: Accept
+                    value: application/json
+                settings:
+                  renderRequestBody: true
+                  encodeUrl: true
+                  followRedirects: global
+                  cookies:
+                    send: true
+                    store: true
+                  rebuildPath: true
+              - url: "{{ _['url-local'] }}/api/item-donations/{{ _.item_donation_id }}/conversations"
+                name: start or continue item donation conversation
+                meta:
+                  id: req_31dd1b7c9db64ad8a7ca25f2e1814002
+                  created: 1796742000000
+                  modified: 1796742000000
+                  isPrivate: false
+                  description: "Buat atau lanjutkan chat P2P dengan pemilik postingan donasi barang yang tersedia. Pengguna tidak dapat memulai chat dengan postingannya sendiri."
+                  sortKey: -1795699986785
                 method: POST
                 authentication:
                   type: bearer

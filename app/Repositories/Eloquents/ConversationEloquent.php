@@ -25,9 +25,22 @@ class ConversationEloquent implements ConversationInterface
         ]);
     }
 
+    public function findOrCreateForItemDonation(int $itemDonationId, int $donorId, int $fundraiserId): Conversation
+    {
+        return Conversation::firstOrCreate(
+            ['item_donation_id' => $itemDonationId, 'donor_id' => $donorId],
+            ['fundraiser_id' => $fundraiserId],
+        )->load([
+            'itemDonation:id,title,user_id',
+            'donor:id,name,avatar',
+            'fundraiser:id,name,avatar',
+            'messages' => fn ($query) => $query->latest()->limit(1)->with('sender:id,name'),
+        ]);
+    }
+
     public function findForParticipant(int $id, int $userId): ?Conversation
     {
-        return Conversation::with(['campaign:id,title,poster_url', 'donor:id,name,avatar', 'fundraiser:id,name,avatar'])
+        return Conversation::with(['campaign:id,title,poster_url', 'itemDonation:id,title,user_id', 'donor:id,name,avatar', 'fundraiser:id,name,avatar'])
             ->whereKey($id)
             ->where(fn ($query) => $query->where('donor_id', $userId)->orWhere('fundraiser_id', $userId))
             ->first();
@@ -39,6 +52,7 @@ class ConversationEloquent implements ConversationInterface
 
         return Conversation::with([
             'campaign:id,title,poster_url',
+            'itemDonation:id,title,user_id',
             'donor:id,name,avatar',
             'fundraiser:id,name,avatar',
             'messages' => fn ($query) => $query->latest()->limit(1)->with('sender:id,name'),

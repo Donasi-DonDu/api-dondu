@@ -125,6 +125,7 @@ Route::middleware(['auth:sanctum', 'access.token'])->group(function () {
         Route::delete('/comments/{id}', [CampaignCommentController::class, 'destroy'])->whereNumber('id');
 
         Route::post('/campaigns/{campaignId}/conversations', [ConversationController::class, 'start'])->whereNumber('campaignId');
+        Route::post('/item-donations/{itemDonationId}/conversations', [ConversationController::class, 'startFromItemDonation'])->whereNumber('itemDonationId');
         Route::prefix('conversations')->controller(ConversationController::class)->group(function () {
             Route::get('/', 'index');
             Route::get('/{id}/messages', 'messages')->whereNumber('id');
