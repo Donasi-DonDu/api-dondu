@@ -21,9 +21,6 @@ class BookmarkService
         return $this->bookmarkRepo->getBookmarkedCampaigns($userId, $perPage);
     }
 
-    /**
-     * @return array{campaign_id: int, is_bookmarked: bool}
-     */
     public function store(int $userId, int $campaignId): array
     {
         $campaign = $this->campaignRepo->findById($campaignId);
@@ -46,9 +43,6 @@ class BookmarkService
         ];
     }
 
-    /**
-     * @return array{campaign_id: int, is_bookmarked: bool}
-     */
     public function destroy(int $userId, int $campaignId): array
     {
         $this->bookmarkRepo->deleteBookmark($userId, $campaignId);

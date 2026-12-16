@@ -24,9 +24,6 @@ class OtpEloquent implements OtpInterface
         return $otp;
     }
 
-    /**
-     * @param  Otp  $otp
-     */
     public function update($otp, array $data): Otp
     {
         $otp->update($data);
@@ -34,9 +31,6 @@ class OtpEloquent implements OtpInterface
         return $otp;
     }
 
-    /**
-     * @param  Otp  $otp
-     */
     public function incrementAttempts($otp): int
     {
         $otp->increment('attempts');

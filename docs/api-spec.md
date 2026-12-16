@@ -117,9 +117,11 @@ Callback yang valid mencatat `payment_logs`, mengubah `payment_status` menjadi `
 
 ### Fundraiser
 
-- **Alur 7-step KYC Fundraiser** mencakup dua grup endpoint:
-  - `/fundraiser-verification/*` (OTP & manual): `GET /fundraiser-verification/status`, `POST /fundraiser-verification/send-otp`, `POST /fundraiser-verification/resend-otp`, `POST /fundraiser-verification/verify-otp`, dan `POST /fundraiser-verification` (mengirim path KTP privat hasil `POST /uploads`).
-  - `/fundraiser-verifications/*` (Automated KYC via `https://kyc.dondu.co-id.id`): `POST /fundraiser-verifications` (`multipart/form-data`: `full_name`, `ktp_image`, `selfie_image`; NIK diekstrak otomatis via OCR KTP) dan `GET /fundraiser-verifications/me` (status & hasil KYC pengajuan terakhir).
+- **Alur Terpadu 7-Step KYC Fundraiser** (`/fundraiser-verification/*`):
+  - Step 2 (Email OTP): `POST /fundraiser-verification/send-otp`, `POST /fundraiser-verification/resend-otp`, `POST /fundraiser-verification/verify-otp`.
+  - Step 3–4 (Automated KYC KTP & Wajah via `https://kyc.dondu.co-id.id`): `POST /fundraiser-verification/kyc` (`multipart/form-data`: `ktp_image`, `selfie_image`; menyimpan `FundraiserApplication` berstatus `draft` dan mengembalikan `extracted_nik` untuk auto-fill).
+  - Step 5–6 (Data Diri, Rekening Bank & Submit Akhir): `POST /fundraiser-verification/submit` (mengubah status `draft` → `pending`, menghasilkan `application_number` `PG-000001`).
+  - Step 7 & Tracking Status: `GET /fundraiser-verification/status` (status, `application_number`, ringkasan dengan NIK di-mask, hasil KYC, dan `checklist`).
 - `GET /my-campaigns` membaca dan membuat campaign milik fundraiser terverifikasi (`approved`).
 - `GET/PUT/DELETE /my-campaigns/{id}`, `GET /my-campaigns/{id}/preview`, `POST /my-campaigns/{id}/submit` mengelola, mem-preview, merevisi, dan mengajukan campaign.
 - `GET /fundraiser/campaigns/{id}/donations` memonitor progress donasi uang masuk.

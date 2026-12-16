@@ -25,9 +25,6 @@ class StoreCampaignRequest extends FormRequest
         $this->merge(['donation_type' => DonationType::MONEY->value]);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function rules(): array
     {
         return [
@@ -45,9 +42,6 @@ class StoreCampaignRequest extends FormRequest
         ];
     }
 
-    /**
-     * @return array<string, string>
-     */
     public function messages(): array
     {
         return [

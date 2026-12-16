@@ -24,11 +24,6 @@ class FundraiserVerificationOtpService
         private readonly TransactionManagerInterface $transactionManager,
     ) {}
 
-    /**
-     * @return array{email: string, otp_expires_at: string}
-     *
-     * @throws TooManyRequestsHttpException
-     */
     public function send(User $user): array
     {
         $email = strtolower(trim($user->email));
@@ -67,10 +62,6 @@ class FundraiserVerificationOtpService
         });
     }
 
-    /**
-     * @throws ValidationException
-     * @throws TooManyRequestsHttpException
-     */
     public function verify(User $user, string $otp): void
     {
         $email = strtolower(trim($user->email));

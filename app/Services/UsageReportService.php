@@ -6,7 +6,6 @@ use App\Contracts\CacheManagerInterface;
 use App\Enums\CampaignStatus;
 use App\Enums\UsageReportType;
 use App\Enums\WithdrawalStatus;
-use App\Models\UsageReport;
 use App\Repositories\Contracts\CampaignInterface;
 use App\Repositories\Contracts\UsageReportInterface;
 use App\Repositories\Contracts\WithdrawalInterface;
@@ -39,10 +38,6 @@ class UsageReportService
         return $this->usageReportRepo->getByCampaignId($campaign->id, $perPage);
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     * @return array{usage_report: UsageReport}
-     */
     public function create(int $campaignId, int $fundraiserId, array $data): array
     {
         $campaign = $this->campaignRepo->findById($campaignId);

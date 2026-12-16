@@ -11,9 +11,6 @@ class PasswordChangedNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    /**
-     * @return array<int, string>
-     */
     public function via(object $notifiable): array
     {
         return ['mail'];

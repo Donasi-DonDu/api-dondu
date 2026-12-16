@@ -8,9 +8,6 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class DonationHistoryResource extends JsonResource
 {
-    /**
-     * @return array<string, mixed>
-     */
     public function toArray(Request $request): array
     {
         $type = $this->type ?? 'money';

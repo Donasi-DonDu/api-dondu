@@ -11,9 +11,6 @@ interface CampaignCommentInterface
 
     public function findById(int $id): ?CampaignComment;
 
-    /**
-     * @param  array<string, mixed>  $data
-     */
     public function create(array $data): CampaignComment;
 
     public function delete(CampaignComment $comment): bool;

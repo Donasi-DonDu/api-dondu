@@ -4,18 +4,11 @@ namespace Database\Factories;
 
 use App\Enums\ItemCategoryType;
 use App\Enums\ItemCondition;
-use App\Models\ItemCategory;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
-/**
- * @extends Factory<ItemCategory>
- */
 class ItemCategoryFactory extends Factory
 {
-    /**
-     * @return array<string, mixed>
-     */
     public function definition(): array
     {
         $name = fake()->unique()->words(2, true);

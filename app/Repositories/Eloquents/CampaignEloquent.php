@@ -11,9 +11,6 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class CampaignEloquent implements CampaignInterface
 {
-    /**
-     * @param  array<string, mixed>  $data
-     */
     public function create(array $data): Campaign
     {
         $campaign = Campaign::create($data);
@@ -73,9 +70,6 @@ class CampaignEloquent implements CampaignInterface
 
     private const MAX_PER_PAGE = 50;
 
-    /**
-     * @param  array<string, mixed>  $filters
-     */
     public function getAll(array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
         $perPage = max(1, min($perPage, self::MAX_PER_PAGE));
@@ -93,9 +87,6 @@ class CampaignEloquent implements CampaignInterface
         return $query->paginate($perPage);
     }
 
-    /**
-     * @param  array<string, mixed>  $filters
-     */
     public function getPublic(array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
         $perPage = max(1, min($perPage, self::MAX_PER_PAGE));
@@ -125,9 +116,6 @@ class CampaignEloquent implements CampaignInterface
         return $query->paginate($perPage);
     }
 
-    /**
-     * @param  array<string, mixed>  $filters
-     */
     public function getByUserId(int $userId, array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
         $perPage = max(1, min($perPage, self::MAX_PER_PAGE));
@@ -146,9 +134,6 @@ class CampaignEloquent implements CampaignInterface
         return $query->paginate($perPage);
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     */
     public function update(Campaign $campaign, array $data): Campaign
     {
         $campaign->update($data);

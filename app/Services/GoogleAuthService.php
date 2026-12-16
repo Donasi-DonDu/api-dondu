@@ -11,7 +11,6 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Socialite\Contracts\Factory as SocialiteFactory;
-use Laravel\Socialite\Two\AbstractProvider;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 
 class GoogleAuthService
@@ -31,7 +30,7 @@ class GoogleAuthService
 
     public function redirect(): RedirectResponse
     {
-        /** @var AbstractProvider $provider */
+
         $provider = $this->socialite->driver('google');
 
         $state = Str::random(40);
@@ -40,16 +39,6 @@ class GoogleAuthService
         return $provider->stateless()->with(['state' => $state])->redirect();
     }
 
-    /**
-     * @return array{
-     *     user: User,
-     *     token: string,
-     *     token_type: string,
-     *     expires_at: string,
-     *     refresh_token: string,
-     *     refresh_expires_at: string,
-     * }
-     */
     public function authenticate(?string $state): array
     {
         $user = $this->authenticateUser($state);
@@ -60,9 +49,6 @@ class GoogleAuthService
         ];
     }
 
-    /**
-     * @return array{code: string}
-     */
     public function buildCallbackRedirectQuery(?string $state): array
     {
         $user = $this->authenticateUser($state);
@@ -79,18 +65,6 @@ class GoogleAuthService
         ];
     }
 
-    /**
-     * @return array{
-     *     user: User,
-     *     token: string,
-     *     token_type: string,
-     *     expires_at: string,
-     *     refresh_token: string,
-     *     refresh_expires_at: string,
-     * }
-     *
-     * @throws ValidationException
-     */
     public function exchangeCode(string $code): array
     {
         $userId = Cache::pull($this->exchangeCodeCacheKey($code));
@@ -125,7 +99,6 @@ class GoogleAuthService
             abort(400, trans('auth.google_invalid_state'));
         }
 
-        /** @var AbstractProvider $provider */
         $provider = $this->socialite->driver('google');
         $googleUser = $provider->stateless()->user();
 

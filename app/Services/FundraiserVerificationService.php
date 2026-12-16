@@ -32,8 +32,7 @@ class FundraiserVerificationService implements FundraiserVerificationServiceInte
         private readonly CacheManagerInterface $cacheManager,
     ) {}
 
-    /** @param array<string, mixed> $data */
-    public function submitAutomated(User $user, array $data): FundraiserApplication
+    public function verifyKyc(User $user, array $data): FundraiserApplication
     {
         if ($user->isAdmin()) {
             throw new AccessDeniedHttpException(trans('fundraiser.admin_cannot_submit'));
@@ -43,42 +42,75 @@ class FundraiserVerificationService implements FundraiserVerificationServiceInte
             throw new ConflictHttpException(trans('fundraiser.already_submitted'));
         }
 
+        $otpRecord = $this->otpRepository->findByUserId($user->id);
+        $existingLatest = $this->applicationRepository->findLatestByUserId($user->id);
+
+        if (($otpRecord === null || $otpRecord->verified_at === null) && $existingLatest?->email_verified_at === null) {
+            throw ValidationException::withMessages([
+                'otp' => trans('fundraiser.otp_not_verified'),
+            ]);
+        }
+
         $kyc = $this->kycVerificationService->verify($data['ktp_image'], $data['selfie_image']);
         $this->validateKycResult($kyc);
         $ktpPath = $this->fileStorage->store($data['ktp_image'], 'fundraiser/ktp/'.$user->id, 'private');
         $selfiePath = $this->fileStorage->store($data['selfie_image'], 'fundraiser/selfie/'.$user->id, 'private');
+        $oldPaths = [];
 
         try {
-            $application = $this->transactionManager->run(function () use ($user, $data, $kyc, $ktpPath, $selfiePath): FundraiserApplication {
+            $application = $this->transactionManager->run(function () use ($user, $kyc, $ktpPath, $selfiePath, &$oldPaths): FundraiserApplication {
                 $lockedUser = $this->userRepository->findByIdForUpdate($user->id) ?? $user;
 
                 if ($this->applicationRepository->findPendingOrApprovedByUserId($lockedUser->id)) {
                     throw new ConflictHttpException(trans('fundraiser.already_submitted'));
                 }
 
+                $otpRecord = $this->otpRepository->findByUserId($lockedUser->id);
+                $existing = $this->applicationRepository->findLatestByUserId($lockedUser->id);
                 $extractedNik = $kyc['extracted_nik'] ?? null;
 
-                $application = $this->applicationRepository->create([
-                    'user_id' => $lockedUser->id,
-                    'full_name' => $data['full_name'],
-                    'nik' => $extractedNik,
+                $payload = [
                     'ktp_number' => $extractedNik,
                     'ktp_image_path' => $ktpPath,
                     'ktp_image_url' => $ktpPath,
                     'selfie_image_path' => $selfiePath,
-                    'agreed_terms' => true,
                     'extracted_nik' => $extractedNik,
                     'face_detected_in_ktp' => $kyc['face_detected_in_ktp'] ?? false,
                     'face_detected_in_selfie' => $kyc['face_detected_in_selfie'] ?? false,
                     'face_similarity_score' => $kyc['similarity_score'] ?? null,
                     'face_matched' => $kyc['is_matched'] ?? false,
                     'kyc_notes' => $kyc['kyc_notes'] ?? null,
-                    'status' => FundraiserStatus::Pending->value,
+                    'email_verified_at' => $existing?->email_verified_at ?? $otpRecord?->verified_at ?? now(),
+                    'status' => FundraiserStatus::DRAFT->value,
+                ];
+
+                if ($existing !== null && in_array($existing->status, [
+                    FundraiserStatus::DRAFT,
+                    FundraiserStatus::REVISION_NEEDED,
+                    FundraiserStatus::REJECTED,
+                ], true)) {
+                    if ($existing->ktp_image_path !== null && $existing->ktp_image_path !== $ktpPath) {
+                        $oldPaths[] = $existing->ktp_image_path;
+                    }
+                    if ($existing->selfie_image_path !== null && $existing->selfie_image_path !== $selfiePath) {
+                        $oldPaths[] = $existing->selfie_image_path;
+                    }
+
+                    if (in_array($existing->status, [FundraiserStatus::REVISION_NEEDED, FundraiserStatus::REJECTED], true)) {
+                        $payload['admin_notes'] = null;
+                        $payload['rejection_reason'] = null;
+                        $payload['reviewed_by'] = null;
+                        $payload['reviewed_at'] = null;
+                    }
+
+                    return $this->applicationRepository->update($existing, $payload);
+                }
+
+                return $this->applicationRepository->create([
+                    ...$payload,
+                    'user_id' => $lockedUser->id,
+                    'agreed_terms' => false,
                 ]);
-
-                $this->userRepository->updateFundraiserStatus($lockedUser, FundraiserStatus::PENDING_VERIFICATION->value);
-
-                return $application;
             });
         } catch (\Throwable $e) {
             $this->fileStorage->delete($ktpPath, 'private');
@@ -87,12 +119,13 @@ class FundraiserVerificationService implements FundraiserVerificationServiceInte
             throw $e;
         }
 
-        $this->cacheManager->forget(AdminDashboardService::CACHE_KEY);
+        foreach ($oldPaths as $oldPath) {
+            $this->fileStorage->delete($oldPath, 'private');
+        }
 
         return $application;
     }
 
-    /** @param array<string, mixed>|null $kyc */
     private function validateKycResult(?array $kyc): void
     {
         if ($kyc === null || ! array_key_exists('face_detected_in_ktp', $kyc) || ! array_key_exists('face_detected_in_selfie', $kyc) || ! array_key_exists('is_matched', $kyc)) {
@@ -117,70 +150,80 @@ class FundraiserVerificationService implements FundraiserVerificationServiceInte
         return $this->applicationRepository->findLatestByUserId($user->id);
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     */
+    public function isEmailOtpVerified(User $user, ?FundraiserApplication $application = null): bool
+    {
+        if ($application?->email_verified_at !== null) {
+            return true;
+        }
+
+        $otpRecord = $this->otpRepository->findByUserId($user->id);
+
+        return $otpRecord !== null && $otpRecord->verified_at !== null;
+    }
+
     public function submit(User $user, array $data): FundraiserApplication
     {
         if ($user->isAdmin()) {
-            throw ValidationException::withMessages([
-                'fundraiser' => trans('fundraiser.admin_cannot_submit'),
-            ]);
+            throw new AccessDeniedHttpException(trans('fundraiser.admin_cannot_submit'));
         }
 
         $application = $this->transactionManager->run(function () use ($user, $data): FundraiserApplication {
             $lockedUser = $this->userRepository->findByIdForUpdate($user->id) ?? $user;
 
-            if ($lockedUser->fundraiser_status === FundraiserStatus::APPROVED) {
-                throw ValidationException::withMessages([
-                    'fundraiser' => trans('fundraiser.already_approved'),
-                ]);
+            if ($this->applicationRepository->findPendingOrApprovedByUserId($lockedUser->id) !== null) {
+                throw new ConflictHttpException(trans('fundraiser.already_submitted'));
             }
 
+            $application = $this->applicationRepository->findLatestByUserId($lockedUser->id);
+
             if (
-                in_array($lockedUser->fundraiser_status, [FundraiserStatus::PENDING_VERIFICATION, FundraiserStatus::Pending], true)
-                || $this->applicationRepository->findPendingOrApprovedByUserId($lockedUser->id) !== null
+                $application === null
+                || ! in_array($application->status, [FundraiserStatus::DRAFT, FundraiserStatus::REVISION_NEEDED], true)
+                || empty($application->ktp_image_path)
+                || empty($application->selfie_image_path)
+                || $application->face_matched !== true
             ) {
                 throw ValidationException::withMessages([
-                    'fundraiser' => trans('fundraiser.already_submitted'),
+                    'kyc' => trans('fundraiser.kyc_not_completed'),
                 ]);
             }
 
             $otpRecord = $this->otpRepository->findByUserId($lockedUser->id);
 
-            if ($otpRecord === null || $otpRecord->verified_at === null) {
+            if ($application->email_verified_at === null && ($otpRecord === null || $otpRecord->verified_at === null)) {
                 throw ValidationException::withMessages([
                     'otp' => trans('fundraiser.otp_not_verified'),
                 ]);
             }
 
-            $userData = array_intersect_key($data, array_flip(['name', 'phone', 'address']));
-            $applicationData = array_diff_key($data, array_flip(['name', 'phone', 'address']));
-            $application = $this->applicationRepository->findLatestByUserId($lockedUser->id);
+            $applicationNumber = $application->application_number
+                ?? 'PG-'.str_pad((string) $application->id, 6, '0', STR_PAD_LEFT);
 
-            if (in_array($application?->status, [FundraiserStatus::REJECTED, FundraiserStatus::REVISION_NEEDED], true)) {
-                $application = $this->applicationRepository->update($application, [
-                    ...$applicationData,
-                    'status' => FundraiserStatus::PENDING_VERIFICATION->value,
-                    'admin_notes' => null,
-                    'rejection_reason' => null,
-                    'reviewed_by' => null,
-                    'reviewed_at' => null,
-                ]);
-            } else {
-                $application = $this->applicationRepository->create([
-                    ...$applicationData,
-                    'user_id' => $lockedUser->id,
-                    'status' => FundraiserStatus::PENDING_VERIFICATION->value,
-                ]);
-            }
+            $application = $this->applicationRepository->update($application, [
+                'application_number' => $applicationNumber,
+                'full_name' => $data['full_name'],
+                'nik' => $data['nik'],
+                'ktp_number' => $data['nik'],
+                'birth_place' => $data['birth_place'],
+                'birth_date' => $data['birth_date'],
+                'phone' => $data['phone'],
+                'ktp_address' => $data['ktp_address'],
+                'gender' => $data['gender'],
+                'bank_name' => $data['bank_name'],
+                'bank_account_number' => $data['bank_account_number'],
+                'bank_account_holder' => $data['bank_account_holder'],
+                'bank_account_name' => $data['bank_account_holder'],
+                'agreed_terms' => true,
+                'email_verified_at' => $application->email_verified_at ?? $otpRecord?->verified_at ?? now(),
+                'submitted_at' => now(),
+                'status' => FundraiserStatus::Pending->value,
+                'admin_notes' => null,
+                'rejection_reason' => null,
+                'reviewed_by' => null,
+                'reviewed_at' => null,
+            ]);
 
             $this->otpRepository->deleteByUserId($lockedUser->id);
-
-            if ($userData !== []) {
-                $this->userRepository->updateProfile($lockedUser, $userData);
-            }
-
             $this->userRepository->updateFundraiserStatus($lockedUser, FundraiserStatus::PENDING_VERIFICATION->value);
 
             return $application;

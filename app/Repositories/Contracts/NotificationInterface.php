@@ -10,7 +10,6 @@ interface NotificationInterface
 {
     public function getAllPaginated(int $perPage = 15): LengthAwarePaginator;
 
-    /** @param array<string, mixed> $data */
     public function create(array $data): Notification;
 
     public function getForUserPaginated(User $user, int $perPage = 15): LengthAwarePaginator;

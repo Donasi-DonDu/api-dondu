@@ -9,9 +9,6 @@ class CampaignCollection extends ResourceCollection
 {
     public $collects = CampaignResource::class;
 
-    /**
-     * @return array<int|string, mixed>
-     */
     public function toArray(Request $request): array
     {
         return CampaignResource::collection($this->collection)->resolve($request);

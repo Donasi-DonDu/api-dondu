@@ -11,9 +11,6 @@ class UsageReportEloquent implements UsageReportInterface
 {
     private const MAX_PER_PAGE = 50;
 
-    /**
-     * @param  array<string, mixed>  $data
-     */
     public function create(array $data): UsageReport
     {
         $report = UsageReport::create($data);

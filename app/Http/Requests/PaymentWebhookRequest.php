@@ -8,12 +8,6 @@ use Illuminate\Validation\Rule;
 
 class PaymentWebhookRequest extends FormRequest
 {
-    /**
-     * Normalisasi payload Midtrans agar kompatibel dengan kontrak internal.
-     * - `order_id` dari Midtrans di-map ke `transaction_code`.
-     * - `transaction_id` di-map ke `gateway_reference`.
-     * - `payment_type` dari Midtrans di-normalisasi sesuai enum internal.
-     */
     protected function prepareForValidation(): void
     {
         $body = $this->isJson() ? $this->json()->all() : $this->post();
@@ -40,9 +34,6 @@ class PaymentWebhookRequest extends FormRequest
         }
     }
 
-    /**
-     * @param  array<string, mixed>  $body
-     */
     private function normalizeMidtransPaymentType(array $body): ?string
     {
         $method = mb_strtolower((string) $body['payment_type']);
@@ -104,9 +95,6 @@ class PaymentWebhookRequest extends FormRequest
         return true;
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function rules(): array
     {
         return [

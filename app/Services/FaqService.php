@@ -22,9 +22,6 @@ class FaqService
         private readonly CacheManagerInterface $cacheManager,
     ) {}
 
-    /**
-     * @return Collection<int, Faq>
-     */
     public function getPublic(?string $search = null): Collection
     {
         $normalizedSearch = $search !== null ? strtolower(trim($search)) : '';
@@ -38,9 +35,6 @@ class FaqService
         );
     }
 
-    /**
-     * @return Collection<int, Faq>
-     */
     public function getAll(?string $search = null): Collection
     {
         return $this->faqRepository->getAll($search);
@@ -57,9 +51,6 @@ class FaqService
         return $faq;
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     */
     public function create(array $data, int $adminId): Faq
     {
         $faq = $this->transactionManager->run(function () use ($data, $adminId): Faq {
@@ -91,9 +82,6 @@ class FaqService
         return $faq;
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     */
     public function update(int $id, array $data, int $adminId): Faq
     {
         $updated = $this->transactionManager->run(function () use ($id, $data, $adminId): Faq {

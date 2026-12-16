@@ -14,7 +14,9 @@ class FundraiserApplication extends Model
 
     protected $fillable = [
         'user_id',
-        'full_name', 'nik', 'ktp_image_path', 'selfie_image_path', 'extracted_nik',
+        'application_number',
+        'full_name', 'nik', 'birth_place', 'birth_date', 'phone', 'ktp_address', 'gender',
+        'ktp_image_path', 'selfie_image_path', 'extracted_nik',
         'face_detected_in_ktp', 'face_detected_in_selfie', 'face_similarity_score',
         'face_matched', 'kyc_notes', 'reviewed_by', 'rejection_reason',
         'ktp_number',
@@ -22,7 +24,10 @@ class FundraiserApplication extends Model
         'bank_name',
         'bank_account_number',
         'bank_account_name',
+        'bank_account_holder',
         'agreed_terms',
+        'email_verified_at',
+        'submitted_at',
         'status',
         'admin_notes',
         'reviewed_at',
@@ -32,6 +37,9 @@ class FundraiserApplication extends Model
     {
         return [
             'agreed_terms' => 'boolean',
+            'birth_date' => 'date',
+            'email_verified_at' => 'datetime',
+            'submitted_at' => 'datetime',
             'face_detected_in_ktp' => 'boolean',
             'face_detected_in_selfie' => 'boolean',
             'face_matched' => 'boolean',

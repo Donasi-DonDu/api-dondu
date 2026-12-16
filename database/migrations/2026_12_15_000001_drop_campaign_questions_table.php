@@ -6,17 +6,11 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::dropIfExists('campaign_questions');
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         if (! Schema::hasTable('campaign_questions')) {

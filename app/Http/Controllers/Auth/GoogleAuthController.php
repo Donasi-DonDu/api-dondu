@@ -67,9 +67,6 @@ class GoogleAuthController extends Controller
         }
     }
 
-    /**
-     * @param  array<string, string>  $query
-     */
     private function redirectToFrontend(array $query): RedirectResponse
     {
         $frontendUrl = rtrim((string) config('services.frontend.url'), '/');

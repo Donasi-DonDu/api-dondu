@@ -24,26 +24,16 @@ class WithdrawalService
         private readonly CacheManagerInterface $cacheManager,
     ) {}
 
-    /**
-     * @param  array<string, mixed>  $filters
-     */
     public function getByUserId(int $userId, array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
         return $this->withdrawalRepo->getByUserId($userId, $filters, $perPage);
     }
 
-    /**
-     * @param  array<string, mixed>  $filters
-     */
     public function getAll(array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
         return $this->withdrawalRepo->getAll($filters, $perPage);
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     * @return array{withdrawal: Withdrawal}
-     */
     public function create(User $fundraiser, array $data): array
     {
         return $this->transactionManager->run(function () use ($fundraiser, $data): array {
@@ -111,10 +101,6 @@ class WithdrawalService
         });
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     * @return array{withdrawal: Withdrawal}
-     */
     public function verify(int $id, User $admin, array $data): array
     {
         $result = $this->transactionManager->run(function () use ($id, $admin, $data): array {

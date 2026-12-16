@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Contracts\TransactionManagerInterface;
 use App\Models\Conversation;
-use App\Models\Message;
 use App\Models\User;
 use App\Repositories\Contracts\CampaignInterface;
 use App\Repositories\Contracts\ConversationInterface;
@@ -53,10 +52,6 @@ class ConversationService
         return $this->conversationRepo->paginateMessages($conversation, $perPage);
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     * @return array{message: Message}
-     */
     public function send(int $conversationId, User $user, array $data): array
     {
         $conversation = $this->getParticipantConversation($conversationId, $user);

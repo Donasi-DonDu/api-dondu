@@ -33,12 +33,6 @@ class RegisterService
         private readonly TransactionManagerInterface $transactionManager,
     ) {}
 
-    /**
-     * Generate dan kirim OTP pendaftaran ke email.
-     *
-     * @throws ValidationException
-     * @throws TooManyRequestsHttpException
-     */
     public function sendOtp(string $email): array
     {
         return $this->transactionManager->run(function () use ($email) {
@@ -62,7 +56,6 @@ class RegisterService
                 'verified_at' => null,
             ]);
 
-            // Kirim via Notification system
             Notification::route('mail', $email)
                 ->notify(new RegisterOtpNotification($otp, self::OTP_TTL_MINUTES));
 
@@ -73,12 +66,6 @@ class RegisterService
         });
     }
 
-    /**
-     * Verifikasi kode OTP pendaftaran dan terbitkan token registrasi sementara.
-     *
-     * @throws ValidationException
-     * @throws TooManyRequestsHttpException
-     */
     public function verifyOtp(string $email, string $otp): array
     {
         $email = strtolower(trim($email));
@@ -122,11 +109,6 @@ class RegisterService
         });
     }
 
-    /**
-     * Registrasi user baru menggunakan token registrasi sementara.
-     *
-     * @throws ValidationException
-     */
     public function register(array $data): array
     {
         return $this->transactionManager->run(function () use ($data) {

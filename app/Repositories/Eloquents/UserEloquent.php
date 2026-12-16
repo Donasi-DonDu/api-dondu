@@ -42,9 +42,6 @@ class UserEloquent implements UserInterface
         return User::create($data);
     }
 
-    /**
-     * @param  User  $user
-     */
     public function revokeCurrentToken($user): bool
     {
         $tokenId = $user->currentAccessToken()?->id;
@@ -56,9 +53,6 @@ class UserEloquent implements UserInterface
         return false;
     }
 
-    /**
-     * @param  User  $user
-     */
     public function updatePassword($user, string $hashedPassword): bool
     {
         return $user->update(['password' => $hashedPassword]);
@@ -66,8 +60,7 @@ class UserEloquent implements UserInterface
 
     public function updateProfile(User $user, array $data): User
     {
-        // Only allow specific profile fields to be updated (defensive: protects against mass assignment)
-        // Email changes require OTP verification via separate flow
+
         $allowedFields = ['name', 'phone', 'address', 'avatar'];
         $user->update(array_intersect_key($data, array_flip($allowedFields)));
 
@@ -81,25 +74,16 @@ class UserEloquent implements UserInterface
         return $user->refresh();
     }
 
-    /**
-     * @param  User  $user
-     */
     public function revokeAllTokens($user): int
     {
         return $user->tokens()->delete();
     }
 
-    /**
-     * @param  User  $user
-     */
     public function revokeAllSessions($user): int
     {
         return DB::table('sessions')->where('user_id', $user->getKey())->delete();
     }
 
-    /**
-     * @param  array<int, string>  $abilities
-     */
     public function createToken(User $user, string $name, ?DateTimeInterface $expiresAt = null, array $abilities = ['*']): string
     {
         return $user->createToken($name, $abilities, $expiresAt)->plainTextToken;

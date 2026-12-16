@@ -29,9 +29,6 @@ class OtpService
         private readonly TransactionManagerInterface $transactionManager,
     ) {}
 
-    /**
-     * Generate dan kirim OTP ke email untuk forgot password.
-     */
     public function generateAndSend(string $email): array
     {
         return $this->transactionManager->run(function () use ($email) {
@@ -71,12 +68,6 @@ class OtpService
         });
     }
 
-    /**
-     * Verifikasi OTP untuk reset password.
-     *
-     * @throws ValidationException
-     * @throws TooManyRequestsHttpException
-     */
     public function verify(string $email, string $otp): array
     {
         $email = strtolower(trim($email));

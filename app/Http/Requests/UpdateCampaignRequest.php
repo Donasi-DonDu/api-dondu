@@ -21,9 +21,6 @@ class UpdateCampaignRequest extends FormRequest
         $this->merge(['donation_type' => DonationType::MONEY->value]);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function rules(): array
     {
         $endDateRules = ['sometimes', 'date'];
@@ -47,9 +44,6 @@ class UpdateCampaignRequest extends FormRequest
         ];
     }
 
-    /**
-     * @return array<string, string>
-     */
     public function messages(): array
     {
         return [

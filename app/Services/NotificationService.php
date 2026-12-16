@@ -18,7 +18,6 @@ class NotificationService
         return $this->notificationRepo->getAllPaginated($perPage);
     }
 
-    /** @param array<string, mixed> $data */
     public function create(array $data): Notification
     {
         return $this->notificationRepo->create([
@@ -29,9 +28,6 @@ class NotificationService
         ]);
     }
 
-    /**
-     * @return array{notifications: LengthAwarePaginator, unread_count: int}
-     */
     public function getForUser(User $user, int $perPage = 15): array
     {
         return [

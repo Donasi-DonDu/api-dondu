@@ -9,9 +9,6 @@ class ItemDonationCollection extends ResourceCollection
 {
     public $collects = ItemDonationResource::class;
 
-    /**
-     * @return array<int|string, mixed>
-     */
     public function toArray(Request $request): array
     {
         return ItemDonationResource::collection($this->collection)->resolve($request);

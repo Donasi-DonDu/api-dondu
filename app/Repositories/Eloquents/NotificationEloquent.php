@@ -108,9 +108,6 @@ class NotificationEloquent implements NotificationInterface
         });
     }
 
-    /**
-     * @return array<int, string>
-     */
     private function allowedRolesForUser(User $user): array
     {
         return array_values(array_filter([

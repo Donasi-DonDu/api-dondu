@@ -9,10 +9,6 @@ class AuditLogService
 {
     public function __construct(private readonly AuditLogInterface $auditLogRepo) {}
 
-    /**
-     * @param  array<string, mixed>|null  $oldValues
-     * @param  array<string, mixed>|null  $newValues
-     */
     public function record(
         ?int $userId,
         string $action,

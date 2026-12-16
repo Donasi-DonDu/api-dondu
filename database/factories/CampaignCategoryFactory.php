@@ -2,18 +2,11 @@
 
 namespace Database\Factories;
 
-use App\Models\CampaignCategory;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
-/**
- * @extends Factory<CampaignCategory>
- */
 class CampaignCategoryFactory extends Factory
 {
-    /**
-     * @return array<string, mixed>
-     */
     public function definition(): array
     {
         $name = fake()->unique()->words(2, true);

@@ -18,17 +18,11 @@ class AdminUserService
         private readonly TransactionManagerInterface $transactionManager,
     ) {}
 
-    /**
-     * @param  array<string, mixed>  $filters
-     */
     public function getPaginated(array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
         return $this->adminUserRepo->getPaginated($filters, $perPage);
     }
 
-    /**
-     * @return array{user: User}
-     */
     public function findDetail(int $id): array
     {
         $user = $this->adminUserRepo->findByIdWithCounts($id);
@@ -40,9 +34,6 @@ class AdminUserService
         return ['user' => $user];
     }
 
-    /**
-     * @return array{user: User}
-     */
     public function updateStatus(int $id, string $newStatus, User $admin): array
     {
         return $this->transactionManager->run(function () use ($id, $newStatus, $admin): array {

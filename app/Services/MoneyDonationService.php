@@ -8,7 +8,6 @@ use App\Contracts\TransactionManagerInterface;
 use App\Enums\CampaignStatus;
 use App\Enums\DonationType;
 use App\Enums\MoneyDonationStatus;
-use App\Models\MoneyDonation;
 use App\Models\User;
 use App\Repositories\Contracts\CampaignInterface;
 use App\Repositories\Contracts\MoneyDonationInterface;
@@ -30,10 +29,6 @@ class MoneyDonationService
         private readonly CacheManagerInterface $cacheManager,
     ) {}
 
-    /**
-     * @param  array<string, mixed>  $data
-     * @return array{money_donation: MoneyDonation}
-     */
     public function create(User $user, array $data): array
     {
         $campaign = $this->campaignRepo->findById((int) $data['campaign_id']);
@@ -87,13 +82,6 @@ class MoneyDonationService
         return $this->moneyDonationRepo->getByUserId($userId, $perPage);
     }
 
-    /**
-     * @param  array<string, mixed>  $filters
-     * @return array{
-     *     money_summary: array{target_amount: float, collected_amount: float, donor_count: int},
-     *     money_donations: LengthAwarePaginator
-     * }
-     */
     public function getFundraiserCampaignDonations(int $campaignId, int $fundraiserId, array $filters = [], int $perPage = 15): array
     {
         $campaign = $this->campaignRepo->findById($campaignId);
@@ -116,9 +104,6 @@ class MoneyDonationService
         ];
     }
 
-    /**
-     * @return array{money_donation: MoneyDonation}
-     */
     public function findDetail(int $id, User $user): array
     {
         $donation = $this->moneyDonationRepo->findByIdWithRelations($id);
@@ -137,10 +122,6 @@ class MoneyDonationService
         return ['money_donation' => $donation];
     }
 
-    /**
-     * @param  array<string, mixed>  $payload
-     * @return array{payment_log_id: int, transaction_code: string, updated_payment_status: string}
-     */
     public function handleWebhook(array $payload): array
     {
         $amountMismatch = false;
@@ -162,7 +143,6 @@ class MoneyDonationService
                 'received_at' => now(),
             ]);
 
-            // Validasi nominal menggunakan perbandingan sen (integer)
             $grossAmountCents = (int) round((float) $payload['gross_amount'] * 100);
             $donationAmountCents = (int) round((float) $donation->amount * 100);
 
@@ -187,7 +167,7 @@ class MoneyDonationService
             $webhookStatus = $payload['transaction_status'];
 
             if (in_array($webhookStatus, ['settlement', 'capture'], true)) {
-                // Untuk Midtrans, pastikan hanya dianggap paid bila fraud_status kosong atau 'accept'
+
                 $fraudStatus = $payload['fraud_status'] ?? '';
 
                 if (empty($fraudStatus) || $fraudStatus === 'accept') {

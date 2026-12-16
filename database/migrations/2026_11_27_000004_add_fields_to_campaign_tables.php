@@ -6,9 +6,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         if (Schema::hasTable('campaigns')) {
@@ -42,7 +39,6 @@ return new class extends Migration
 
         Schema::dropIfExists('catalog_comments');
 
-        // Update item_categories table - add unit column
         if (Schema::hasTable('item_categories')) {
             Schema::table('item_categories', function (Blueprint $table) {
                 if (! Schema::hasColumn('item_categories', 'unit')) {
@@ -51,7 +47,6 @@ return new class extends Migration
             });
         }
 
-        // Update item_donations table - add requirement_id column
         if (Schema::hasTable('item_donations')) {
             Schema::table('item_donations', function (Blueprint $table) {
                 if (! Schema::hasColumn('item_donations', 'donation_code')) {
@@ -66,7 +61,6 @@ return new class extends Migration
             });
         }
 
-        // Update withdrawals table - add bank_account_name, reviewed_at, and transfer_reference columns
         if (Schema::hasTable('withdrawals')) {
             Schema::table('withdrawals', function (Blueprint $table) {
                 if (! Schema::hasColumn('withdrawals', 'bank_account_name')) {
@@ -81,7 +75,6 @@ return new class extends Migration
             });
         }
 
-        // Update usage_reports table - add withdrawal_id, report_type, and items_distributed columns
         if (Schema::hasTable('usage_reports')) {
             Schema::table('usage_reports', function (Blueprint $table) {
                 if (! Schema::hasColumn('usage_reports', 'withdrawal_id')) {
@@ -96,7 +89,6 @@ return new class extends Migration
             });
         }
 
-        // Update money_donations table - add payment_method, payment_url, paid_at, expired_at columns
         if (Schema::hasTable('money_donations')) {
             Schema::table('money_donations', function (Blueprint $table) {
                 if (! Schema::hasColumn('money_donations', 'payment_code')) {
@@ -118,9 +110,6 @@ return new class extends Migration
         }
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::table('campaigns', function (Blueprint $table) {

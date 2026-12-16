@@ -3,9 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Helpers\ResponseHelper;
-use App\Http\Requests\StoreFundraiserApplicationRequest;
-use App\Http\Requests\StoreFundraiserVerificationRequest;
-use App\Http\Resources\FundraiserApplicationResource;
+use App\Http\Requests\SubmitFundraiserVerificationRequest;
+use App\Http\Requests\VerifyFundraiserKycRequest;
 use App\Http\Resources\FundraiserVerificationResource;
 use App\Services\FundraiserVerificationService;
 use Illuminate\Http\JsonResponse;
@@ -23,20 +22,45 @@ class FundraiserVerificationController extends Controller
     {
         $user = $request->user();
         $application = $this->verificationService->getStatus($user);
+        $emailVerified = $this->verificationService->isEmailOtpVerified($user, $application);
 
         return ResponseHelper::success(
-            new FundraiserVerificationResource(['user' => $user, 'application' => $application]),
+            new FundraiserVerificationResource([
+                'user' => $user,
+                'application' => $application,
+                'email_verified' => $emailVerified,
+            ]),
             trans('fundraiser.status_retrieved')
         );
     }
 
-    public function store(StoreFundraiserApplicationRequest $request): JsonResponse
+    public function verifyKyc(VerifyFundraiserKycRequest $request): JsonResponse
+    {
+        try {
+            $application = $this->verificationService->verifyKyc($request->user(), $request->validated());
+
+            return ResponseHelper::success(
+                new FundraiserVerificationResource($application),
+                trans('fundraiser.kyc_verified')
+            );
+        } catch (ValidationException $e) {
+            return ResponseHelper::error(null, $e->getMessage(), 422, $e->errors());
+        } catch (HttpExceptionInterface $e) {
+            return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
+        } catch (Throwable $th) {
+            Log::error('Failed to verify fundraiser KYC.', ['exception' => $th]);
+
+            return ResponseHelper::error(null, trans('fundraiser.kyc_failed'), 500);
+        }
+    }
+
+    public function submit(SubmitFundraiserVerificationRequest $request): JsonResponse
     {
         try {
             $application = $this->verificationService->submit($request->user(), $request->validated());
 
             return ResponseHelper::success(
-                new FundraiserApplicationResource($application),
+                new FundraiserVerificationResource($application),
                 trans('fundraiser.submitted'),
                 201
             );
@@ -49,32 +73,5 @@ class FundraiserVerificationController extends Controller
 
             return ResponseHelper::error(null, trans('fundraiser.submit_failed'), 500);
         }
-    }
-
-    public function storeAutomated(StoreFundraiserVerificationRequest $request): JsonResponse
-    {
-        try {
-            $application = $this->verificationService->submitAutomated($request->user(), $request->validated());
-
-            return ResponseHelper::success(new FundraiserVerificationResource($application), trans('fundraiser.submitted'), 201);
-        } catch (ValidationException $e) {
-            return ResponseHelper::error(null, $e->getMessage(), 422, $e->errors());
-        } catch (HttpExceptionInterface $e) {
-            return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
-        } catch (Throwable $th) {
-            Log::error('Failed to submit automated fundraiser verification.', ['exception' => $th]);
-
-            return ResponseHelper::error(null, trans('fundraiser.submit_failed'), 500);
-        }
-    }
-
-    public function me(Request $request): JsonResponse
-    {
-        $application = $this->verificationService->getStatus($request->user());
-
-        return ResponseHelper::success(
-            $application ? new FundraiserVerificationResource($application) : null,
-            trans('fundraiser.status_retrieved')
-        );
     }
 }

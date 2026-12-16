@@ -7,9 +7,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         foreach ($this->columns() as $definition) {
@@ -43,19 +40,8 @@ return new class extends Migration
         }
     }
 
-    /**
-     * Reverse the migrations.
-     */
-    public function down(): void
-    {
-        // Columns stay as strings: restoring ENUM types is not portable between MySQL and PostgreSQL.
-    }
+    public function down(): void {}
 
-    /**
-     * Former ENUM columns with their target string definition and legacy value mapping.
-     *
-     * @return array<int, array{table: string, column: string, length: int, nullable: bool, default?: string, map: array<string, string>}>
-     */
     private function columns(): array
     {
         $verification = [

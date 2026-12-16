@@ -16,9 +16,6 @@ class RegisterOtpNotification extends Notification implements ShouldQueue
         public readonly int $expiresInMinutes,
     ) {}
 
-    /**
-     * @return array<int, string>
-     */
     public function via(object $notifiable): array
     {
         return ['mail'];

@@ -14,16 +14,11 @@ class SettingService
         private readonly TransactionManagerInterface $transactionManager,
     ) {}
 
-    /** @return array<string, string|null> */
     public function getAll(): array
     {
         return $this->settingRepo->getAllAsMap();
     }
 
-    /**
-     * @param  array<string, string|null>  $settings
-     * @return array<string, string|null>
-     */
     public function updateMany(array $settings, int $adminId): array
     {
         return $this->transactionManager->run(function () use ($settings, $adminId): array {

@@ -14,17 +14,6 @@ class AuthService
         private readonly TransactionManagerInterface $transactionManager,
     ) {}
 
-    /**
-     * Issue a Sanctum access and refresh token pair for the given user.
-     *
-     * @return array{
-     *     token: string,
-     *     token_type: string,
-     *     expires_at: string,
-     *     refresh_token: string,
-     *     refresh_expires_at: string,
-     * }
-     */
     public function issueTokenPair(User $user, string $deviceName = 'auth_token'): array
     {
         $accessTtl = max(1, (int) config('sanctum.access_token_ttl', 60));
@@ -56,19 +45,6 @@ class AuthService
         ];
     }
 
-    /**
-     * Validate a refresh token, rotate it, and issue a new token pair.
-     *
-     * @return array{
-     *     token: string,
-     *     token_type: string,
-     *     expires_at: string,
-     *     refresh_token: string,
-     *     refresh_expires_at: string,
-     * }
-     *
-     * @throws AuthenticationException
-     */
     public function refreshToken(string $plainRefreshToken): array
     {
         $token = $this->userRepo->findPersonalAccessToken($plainRefreshToken);

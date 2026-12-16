@@ -77,21 +77,20 @@ Login dan Google exchange mengembalikan `token`, `token_type`, `expires_at`, `re
 
 ---
 
-## Verifikasi Penggalang Dana (7-Step KYC Flow)
+## Verifikasi Penggalang Dana (Unified 7-Step KYC Flow)
 
-Mendukung alur 7-step KYC melalui dua grup endpoint: automated KYC (`/fundraiser-verifications/*` ke `https://kyc.dondu.co-id.id`) dan OTP/manual (`/fundraiser-verification/*`).
+Alur 7-step KYC terpadu di bawah prefix `/fundraiser-verification/*`:
 
 | Method | Endpoint | Keterangan |
 |---|---|---|
-| POST | `/fundraiser-verifications` | Auth; submit automated KYC dengan `multipart/form-data`: `full_name`, `ktp_image`, `selfie_image` (NIK diambil otomatis dari hasil OCR KTP `extracted_nik`). Service KYC dipanggil sebelum application disimpan. Jika wajah tidak terdeteksi/tidak cocok, response `422` dan tidak ada application `pending` yang dibuat. |
-| GET | `/fundraiser-verifications/me` | Auth; status dan hasil KYC pengajuan terakhir user |
-| GET | `/fundraiser-verification/status` | Auth; status pengajuan sendiri |
-| POST | `/fundraiser-verification/send-otp` | Auth; kirim OTP verifikasi fundraiser ke email user |
-| POST | `/fundraiser-verification/resend-otp` | Auth; kirim ulang OTP verifikasi fundraiser |
-| POST | `/fundraiser-verification/verify-otp` | Auth; verifikasi OTP (`otp`: 6 digit) |
-| POST | `/fundraiser-verification` | Auth; ajukan verifikasi KYC (mengirim path KTP privat hasil `POST /uploads`) |
+| GET | `/fundraiser-verification/status` | Auth; Step 7 & Tracking Status (`application_number`, `status`, `submitted_at`, ringkasan NIK ter-mask, hasil KYC, `rejection_reason`, dan `checklist`) |
+| POST | `/fundraiser-verification/send-otp` | Auth; Step 2 — kirim OTP verifikasi fundraiser ke email user |
+| POST | `/fundraiser-verification/resend-otp` | Auth; Step 2 — kirim ulang OTP verifikasi fundraiser (cooldown 60 detik) |
+| POST | `/fundraiser-verification/verify-otp` | Auth; Step 2 — verifikasi OTP (`otp`: 6 digit) |
+| POST | `/fundraiser-verification/kyc` | Auth; Step 3–4 — automated KYC (`multipart/form-data`: `ktp_image`, `selfie_image`); wajib lolos OTP; menyimpan/memperbarui record `draft` dan mengembalikan `extracted_nik` untuk auto-fill Step 5 |
+| POST | `/fundraiser-verification/submit` | Auth; Step 5–6 — lengkapi data diri (`full_name`, `nik`, `birth_place`, `birth_date`, `phone`, `ktp_address`, `gender`) & rekening bank (`bank_name`, `bank_account_number`, `bank_account_holder`, `agreed_terms`); mengubah `draft` → `pending` dan generate `application_number` (`PG-000001`) |
 
-> Endpoint automated KYC menggunakan `KYC_SERVICE_URL` dan `KYC_SERVICE_API_KEY`. Status duplicate hanya memblokir application aktif dengan status `pending` atau `approved`; application `rejected`, legacy `pending_verification`, atau soft-deleted dapat mengajukan ulang.
+> Endpoint automated KYC menggunakan `KYC_SERVICE_URL` (`https://kyc.dondu.co-id.id`) dan `KYC_SERVICE_API_KEY`. Status duplicate memblokir application aktif dengan status `pending` atau `approved`; application `draft`, `revision_needed`, atau `rejected` dapat memperbarui KYC/mengajukan ulang.
 
 ---
 
@@ -900,17 +899,44 @@ Mengarsipkan percakapan untuk user saat ini (`data: null`).
 
 ---
 
-### Fundraiser Verification (OTP Legacy)
+### Fundraiser Verification (Unified 7-Step Wizard)
 
 #### `GET /fundraiser-verification/status`
 
 Response:
 ```json
 {
-    "meta": { "code": 200, "status": "success", "message": "Berhasil" },
+    "meta": { "code": 200, "status": "success", "message": "Status verifikasi penggalang berhasil diambil." },
     "data": {
-        "fundraiser_status": "none",
-        "application": null
+        "fundraiser_status": "pending_verification",
+        "application_number": "PG-000001",
+        "status": "pending",
+        "submitted_at": "2026-12-16T10:05:00Z",
+        "rejection_reason": null,
+        "admin_notes": null,
+        "reviewed_at": null,
+        "checklist": {
+            "email_verified": true,
+            "ktp_verified": true,
+            "face_verified": true,
+            "personal_data_completed": true,
+            "bank_account_completed": true
+        },
+        "kyc": {
+            "extracted_nik": "3171********0123",
+            "face_detected_in_ktp": true,
+            "face_detected_in_selfie": true,
+            "face_similarity_score": "0.9200",
+            "face_matched": true,
+            "kyc_notes": null
+        },
+        "application": {
+            "id": 1,
+            "application_number": "PG-000001",
+            "full_name": "Budi Santoso",
+            "nik": "3171********0123",
+            "status": "pending"
+        }
     },
     "success": true
 }
@@ -918,13 +944,11 @@ Response:
 
 #### `POST /fundraiser-verification/send-otp`
 
-Request: `{ "email": "user@example.com" }`
-
 Response:
 ```json
 {
-    "meta": { "code": 200, "status": "success", "message": "OTP terkirim ke email" },
-    "data": null,
+    "meta": { "code": 200, "status": "success", "message": "Kode OTP verifikasi penggalang telah dikirim ke email Anda." },
+    "data": { "email": "user@example.com", "otp_expires_at": "2026-12-16T10:05:00Z" },
     "success": true
 }
 ```
@@ -933,81 +957,38 @@ Response:
 
 #### `POST /fundraiser-verification/verify-otp`
 
-Request: `{ "email": "user@example.com", "otp": "123456" }`
+Request: `{ "otp": "123456" }`
 
 Response:
 ```json
 {
-    "meta": { "code": 200, "status": "success", "message": "OTP valid" },
-    "data": { "email": "user@example.com", "verification_token": "...", "expires_at": "..." },
+    "meta": { "code": 200, "status": "success", "message": "Email pengajuan penggalang berhasil diverifikasi." },
+    "data": null,
     "success": true
 }
 ```
 
-#### `POST /fundraiser-verification`
-
-Request:
-```json
-{
-    "ktp_number": "3171234567890123",
-    "ktp_image_url": "ktp/1/ktp.jpg",
-    "agreed_terms": true
-}
-```
-
-Response:
-```json
-{
-    "meta": { "code": 201, "status": "success", "message": "Pengajuan verifikasi dikirim" },
-    "data": {
-        "id": 1,
-        "full_name": "Budi Santoso",
-        "nik": "3171234567890123",
-        "status": "pending_verification",
-        "extracted_nik": null,
-        "face_detected_in_ktp": null,
-        "face_detected_in_selfie": null,
-        "face_similarity_score": null,
-        "face_matched": null,
-        "kyc_notes": null,
-        "rejection_reason": null,
-        "reviewed_at": null,
-        "created_at": "2026-12-01T10:00:00Z"
-    },
-    "success": true
-}
-```
-
----
-
-### Fundraiser Verification (Automated KYC)
-
-#### `POST /fundraiser-verifications` (`multipart/form-data`)
+#### `POST /fundraiser-verification/kyc` (`multipart/form-data`)
 
 Request:
 ```text
-full_name: Budi Santoso
 ktp_image: [file KTP]
 selfie_image: [file selfie]
 ```
-*(NIK tidak diinput manual — `nik` dan `ktp_number` diisi otomatis dari `extracted_nik` hasil OCR KTP).*
 
-Response `data` (jika wajah cocok `is_matched=true`):
+Response `data` (status `draft`, mengembalikan `extracted_nik` untuk auto-fill Step 5):
 ```json
 {
     "id": 1,
-    "full_name": "Budi Santoso",
-    "nik": "3171234567890123",
-    "status": "pending",
+    "application_number": null,
+    "status": "draft",
     "extracted_nik": "3171234567890123",
     "face_detected_in_ktp": true,
     "face_detected_in_selfie": true,
-    "face_similarity_score": 0.92,
+    "face_similarity_score": "0.9200",
     "face_matched": true,
     "kyc_notes": null,
-    "rejection_reason": null,
-    "reviewed_at": null,
-    "created_at": "2026-12-01T10:00:00Z"
+    "created_at": "2026-12-16T10:00:00Z"
 }
 ```
 
@@ -1025,34 +1006,36 @@ Error KYC (response `422`):
 }
 ```
 
-Pesan kegagalan KYC:
-- `Wajah pada foto KTP tidak terdeteksi. Silakan foto ulang KTP dengan jelas.`
-- `Wajah pada foto selfie tidak terdeteksi. Silakan ambil ulang foto selfie.`
-- `Wajah pada selfie tidak cocok dengan foto KTP.`
+#### `POST /fundraiser-verification/submit`
 
-#### `GET /fundraiser-verifications/me`
-
-Response:
+Request:
 ```json
 {
-    "meta": { "code": 200, "status": "success", "message": "Berhasil" },
+    "full_name": "Budi Santoso",
+    "nik": "3171234567890123",
+    "birth_place": "Jakarta",
+    "birth_date": "1995-05-15",
+    "phone": "081234567890",
+    "ktp_address": "Jl. Merdeka No. 10, Jakarta Pusat",
+    "gender": "male",
+    "bank_name": "BCA",
+    "bank_account_number": "1234567890",
+    "bank_account_holder": "Budi Santoso",
+    "agreed_terms": true
+}
+```
+
+Response `201`:
+```json
+{
+    "meta": { "code": 201, "status": "success", "message": "Data verifikasi berhasil dikirim dan sedang ditinjau Admin." },
     "data": {
-        "fundraiser_status": "approved",
-        "application": {
-            "id": 1,
-            "full_name": "Budi Santoso",
-            "nik": "3171234567890123",
-            "status": "approved",
-            "extracted_nik": "3171234567890123",
-            "face_detected_in_ktp": true,
-            "face_detected_in_selfie": true,
-            "face_similarity_score": 0.92,
-            "face_matched": true,
-            "kyc_notes": null,
-            "rejection_reason": null,
-            "reviewed_at": "2026-12-01T12:00:00Z",
-            "created_at": "2026-12-01T10:00:00Z"
-        }
+        "id": 1,
+        "application_number": "PG-000001",
+        "full_name": "Budi Santoso",
+        "nik": "3171234567890123",
+        "status": "pending",
+        "submitted_at": "2026-12-16T10:05:00Z"
     },
     "success": true
 }

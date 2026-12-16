@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Contracts\CacheManagerInterface;
-use App\Models\CampaignComment;
 use App\Models\User;
 use App\Repositories\Contracts\CampaignCommentInterface;
 use App\Repositories\Contracts\CampaignInterface;
@@ -31,10 +30,6 @@ class CampaignCommentService
         return $this->commentRepo->getPublicByCampaignId($campaignId, $perPage);
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     * @return array{comment: CampaignComment}
-     */
     public function create(int $campaignId, int $userId, array $data): array
     {
         $campaign = $this->campaignRepo->findPublicById($campaignId);

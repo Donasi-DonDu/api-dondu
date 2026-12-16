@@ -29,17 +29,11 @@ class ItemDonationService
         private readonly NotificationInterface $notificationRepo,
     ) {}
 
-    /**
-     * @param  array<string, mixed>  $filters
-     */
     public function getPublic(array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
         return $this->itemDonationRepo->getPublicPaginated($filters, $perPage);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function getFilterOptions(): array
     {
         $metadata = $this->itemDonationRepo->getFilterMetadata();
@@ -72,17 +66,11 @@ class ItemDonationService
         ];
     }
 
-    /**
-     * @param  array<string, mixed>  $filters
-     */
     public function getMine(int $userId, array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
         return $this->itemDonationRepo->getByUserIdPaginated($userId, $filters, $perPage);
     }
 
-    /**
-     * @return array{item_donation: ItemDonation}
-     */
     public function findDetail(int $id, ?User $viewer = null): array
     {
         $donation = $this->itemDonationRepo->findByIdWithRelations($id);
@@ -108,10 +96,6 @@ class ItemDonationService
         return ['item_donation' => $donation];
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     * @return array{item_donation: ItemDonation}
-     */
     public function create(User $user, array $data): array
     {
         $this->ensureKycVerified($user);
@@ -142,10 +126,6 @@ class ItemDonationService
         return ['item_donation' => $donation];
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     * @return array{item_donation: ItemDonation}
-     */
     public function update(int $id, User $user, array $data): array
     {
         $this->ensureKycVerified($user);
@@ -191,11 +171,6 @@ class ItemDonationService
         return ['item_donation' => $updated];
     }
 
-    /**
-     * Publish a saved draft or resubmit a rejected item donation for admin moderation.
-     *
-     * @return array{item_donation: ItemDonation}
-     */
     public function submit(int $id, User $user): array
     {
         $this->ensureKycVerified($user);
@@ -227,9 +202,6 @@ class ItemDonationService
         return ['item_donation' => $updated];
     }
 
-    /**
-     * @return array{item_donation: ItemDonation}
-     */
     public function updateStatus(int $id, User $user, string $status): array
     {
         $donation = $this->findOwnedDonation($id, $user->id);
@@ -247,11 +219,6 @@ class ItemDonationService
         return ['item_donation' => $updated];
     }
 
-    /**
-     * Moderate a pending item donation (approve -> available, reject -> rejected).
-     *
-     * @return array{item_donation: ItemDonation}
-     */
     public function moderate(int $id, User $admin, string $status, ?string $rejectionReason = null): array
     {
         if (! in_array($status, [
@@ -366,10 +333,6 @@ class ItemDonationService
         return $category;
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     * @return array<string, mixed>
-     */
     private function normalizeMarketplaceFields(array $data, ?ItemDonation $existing): array
     {
         $normalized = $data;
@@ -406,10 +369,6 @@ class ItemDonationService
         return $normalized;
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     * @return array<string, mixed>
-     */
     private function mergeWithExistingForValidation(ItemDonation $donation, array $data): array
     {
         return [
@@ -423,9 +382,6 @@ class ItemDonationService
         ];
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     */
     private function ensurePublishableFieldsPresent(array $data, ?ItemCategory $category): void
     {
         $errors = [];
@@ -455,9 +411,6 @@ class ItemDonationService
         }
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     */
     private function validateCategoryRules(ItemCategory $category, array $data): void
     {
         $condition = (string) ($data['condition'] ?? '');
@@ -497,10 +450,6 @@ class ItemDonationService
         }
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     * @return list<string>|null
-     */
     private function extractImagePaths(array $data): ?array
     {
         if (array_key_exists('image_paths', $data)) {
@@ -514,10 +463,6 @@ class ItemDonationService
         return null;
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     * @return array<string, mixed>
-     */
     private function buildPayload(
         int $userId,
         ?ItemCategory $category,

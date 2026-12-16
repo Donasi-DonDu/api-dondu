@@ -15,9 +15,6 @@ class WithdrawalEloquent implements WithdrawalInterface
 {
     private const MAX_PER_PAGE = 50;
 
-    /**
-     * @param  array<string, mixed>  $data
-     */
     public function create(array $data): Withdrawal
     {
         $withdrawal = Withdrawal::create($data);
@@ -40,9 +37,6 @@ class WithdrawalEloquent implements WithdrawalInterface
             ->first();
     }
 
-    /**
-     * @param  array<string, mixed>  $filters
-     */
     public function getByUserId(int $userId, array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
         $perPage = max(1, min($perPage, self::MAX_PER_PAGE));
@@ -57,9 +51,6 @@ class WithdrawalEloquent implements WithdrawalInterface
             ->paginate($perPage);
     }
 
-    /**
-     * @param  array<string, mixed>  $filters
-     */
     public function getAll(array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
         $perPage = max(1, min($perPage, self::MAX_PER_PAGE));
@@ -73,9 +64,6 @@ class WithdrawalEloquent implements WithdrawalInterface
             ->paginate($perPage);
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     */
     public function update(Withdrawal $withdrawal, array $data): Withdrawal
     {
         $withdrawal->update($data);

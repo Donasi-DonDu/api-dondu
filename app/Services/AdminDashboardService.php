@@ -16,9 +16,6 @@ class AdminDashboardService
         private readonly CacheManagerInterface $cacheManager,
     ) {}
 
-    /**
-     * @return array<string, mixed>
-     */
     public function getDashboardData(): array
     {
         return $this->cacheManager->remember(self::CACHE_KEY, self::CACHE_TTL_SECONDS, fn (): array => [

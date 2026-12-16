@@ -10,11 +10,6 @@ use Symfony\Component\HttpFoundation\Response;
 
 class EnsureAccessToken
 {
-    /**
-     * Handle an incoming request.
-     *
-     * @param  Closure(Request): (Response)  $next
-     */
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
@@ -28,8 +23,6 @@ class EnsureAccessToken
             );
         }
 
-        // Sanctum::actingAs($user) without abilities uses shouldIgnoreMissing(false),
-        // so both can('access') and can('refresh') return false on the mock token.
         $isActingAsWithoutAbilities = $token instanceof MockInterface && ! $token->can('refresh');
 
         if (! $isActingAsWithoutAbilities && ! $token->can('access')) {

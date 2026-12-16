@@ -6,9 +6,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         if (Schema::hasTable('campaigns')) {
@@ -64,9 +61,6 @@ return new class extends Migration
         Schema::dropIfExists('catalog_comments');
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         if (Schema::hasTable('campaigns') && Schema::hasColumn('campaigns', 'donor_count')) {

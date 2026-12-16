@@ -142,24 +142,20 @@ class ItemDonationFilterTest extends TestCase
             'status' => ItemDonationStatus::Available->value,
         ]);
 
-        // Filter by single category_slug (sidebar click)
         $this->getJson("/api/item-donations?category_slug={$clothesCategory->slug}")
             ->assertStatus(200)
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $clothesItem->id);
 
-        // Filter by comma-separated category_ids
         $this->getJson("/api/item-donations?category_ids={$clothesCategory->id},{$foodCategory->id}")
             ->assertStatus(200)
             ->assertJsonCount(2, 'data');
 
-        // Filter by category_ids combined with category_type=food
         $this->getJson("/api/item-donations?category_ids={$clothesCategory->id},{$foodCategory->id}&category_type=food")
             ->assertStatus(200)
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $foodItem->id);
 
-        // Search also matches category name
         $this->getJson("/api/item-donations?search=Pakaian+{$suffix}")
             ->assertStatus(200)
             ->assertJsonCount(1, 'data')
@@ -209,26 +205,22 @@ class ItemDonationFilterTest extends TestCase
             'created_at' => now()->subHours(2),
         ]);
 
-        // Multi-condition + min/max quantity
         $this->getJson("/api/item-donations?category_slug={$category->slug}&conditions=new,sealed&min_quantity=4&max_quantity=10")
             ->assertStatus(200)
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $recentSmallItem->id);
 
-        // Posted within 24h excludes 12-day-old item
         $this->getJson("/api/item-donations?category_slug={$category->slug}&posted_within=24h&sort=quantity_desc")
             ->assertStatus(200)
             ->assertJsonCount(2, 'data')
             ->assertJsonPath('data.0.id', $recentLargeItem->id)
             ->assertJsonPath('data.1.id', $recentSmallItem->id);
 
-        // Sort oldest puts oldItem first
         $this->getJson("/api/item-donations?category_slug={$category->slug}&sort=oldest")
             ->assertStatus(200)
             ->assertJsonCount(3, 'data')
             ->assertJsonPath('data.0.id', $oldItem->id);
 
-        // Sort quantity_asc puts smallest quantity first
         $this->getJson("/api/item-donations?category_slug={$category->slug}&sort=quantity_asc")
             ->assertStatus(200)
             ->assertJsonPath('data.0.id', $oldItem->id)
@@ -237,12 +229,11 @@ class ItemDonationFilterTest extends TestCase
 
     public function test_sort_nearest_and_radius_filtering_validates_coordinates(): void
     {
-        // Reject sort=nearest without coordinates
+
         $this->getJson('/api/item-donations?sort=nearest')
             ->assertStatus(422)
             ->assertJsonValidationErrors(['lat', 'lng'], 'meta.errors');
 
-        // Reject invalid sort, posted_within, and max_quantity < min_quantity
         $this->getJson('/api/item-donations?sort=unknown&posted_within=99d&min_quantity=10&max_quantity=5')
             ->assertStatus(422)
             ->assertJsonValidationErrors(['sort', 'posted_within', 'max_quantity'], 'meta.errors');
@@ -284,7 +275,6 @@ class ItemDonationFilterTest extends TestCase
             ->assertJsonPath('data.0.id', $nearItem->id)
             ->assertJsonPath('data.1.id', $fartherItem->id);
 
-        // Radius filter with sort=quantity_desc respects explicit sort
         $this->getJson("/api/item-donations?category_slug={$category->slug}&lat=-7.98&lng=112.63&radius_km=25&sort=quantity_desc")
             ->assertStatus(200)
             ->assertJsonCount(2, 'data')

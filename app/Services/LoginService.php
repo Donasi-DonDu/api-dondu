@@ -14,20 +14,6 @@ class LoginService
         private readonly AuthService $authService,
     ) {}
 
-    /**
-     * @param  array{email: string, password: string}  $credentials
-     * @return array{
-     *     user: mixed,
-     *     token: string,
-     *     token_type: string,
-     *     expires_at: string,
-     *     refresh_token: string,
-     *     refresh_expires_at: string,
-     * }
-     *
-     * @throws AuthenticationException
-     * @throws AccessDeniedHttpException
-     */
     public function login(array $credentials): array
     {
         $user = $this->userRepo->findByEmail($credentials['email']);

@@ -22,9 +22,6 @@ class StoreMoneyDonationRequest extends FormRequest
         }
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function rules(): array
     {
         $minAmount = $this->minAmountForMethod();
@@ -50,9 +47,6 @@ class StoreMoneyDonationRequest extends FormRequest
         ];
     }
 
-    /**
-     * @return array<string, string>
-     */
     public function messages(): array
     {
         $formattedMin = number_format($this->minAmountForMethod(), 0, ',', '.');

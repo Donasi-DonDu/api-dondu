@@ -8,9 +8,6 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class MasterDataResource extends JsonResource
 {
-    /**
-     * @return array<string, mixed>
-     */
     public function toArray(Request $request): array
     {
         return [
@@ -26,9 +23,6 @@ class MasterDataResource extends JsonResource
         ];
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     private function formatItemCategory(ItemCategory $category): array
     {
         $formatted = [

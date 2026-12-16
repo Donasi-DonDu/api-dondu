@@ -5,19 +5,12 @@ namespace Database\Factories;
 use App\Enums\MoneyDonationStatus;
 use App\Enums\PaymentMethod;
 use App\Models\Campaign;
-use App\Models\MoneyDonation;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
-/**
- * @extends Factory<MoneyDonation>
- */
 class MoneyDonationFactory extends Factory
 {
-    /**
-     * @return array<string, mixed>
-     */
     public function definition(): array
     {
         return [

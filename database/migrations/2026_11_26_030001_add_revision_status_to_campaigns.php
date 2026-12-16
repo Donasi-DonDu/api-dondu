@@ -17,8 +17,5 @@ return new class extends Migration
         }
     }
 
-    public function down(): void
-    {
-        // PostgreSQL enum values cannot be removed safely without recreating the type.
-    }
+    public function down(): void {}
 };

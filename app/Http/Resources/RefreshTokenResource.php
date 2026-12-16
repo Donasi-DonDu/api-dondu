@@ -7,23 +7,11 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class RefreshTokenResource extends JsonResource
 {
-    /**
-     * @param  array{
-     *     token: string,
-     *     token_type: string,
-     *     expires_at: string,
-     *     refresh_token: string,
-     *     refresh_expires_at: string,
-     * }  $tokenData
-     */
     public function __construct(private readonly array $tokenData)
     {
         parent::__construct($tokenData);
     }
 
-    /**
-     * @return array<string, string>
-     */
     public function toArray(Request $request): array
     {
         return [

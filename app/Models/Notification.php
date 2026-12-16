@@ -28,25 +28,16 @@ class Notification extends Model
         ];
     }
 
-    /**
-     * Get the user that owns the notification (for identity).
-     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
-    /**
-     * Get per-user read receipts for broadcast notifications.
-     */
     public function reads(): HasMany
     {
         return $this->hasMany(NotificationRead::class);
     }
 
-    /**
-     * Get thelaravel native notifications synced from this record.
-     */
     public function notifications(): MorphMany
     {
         return $this->morphMany(DatabaseNotification::class, 'notifiable');

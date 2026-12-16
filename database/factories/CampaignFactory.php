@@ -4,19 +4,12 @@ namespace Database\Factories;
 
 use App\Enums\CampaignStatus;
 use App\Enums\DonationType;
-use App\Models\Campaign;
 use App\Models\CampaignCategory;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
-/**
- * @extends Factory<Campaign>
- */
 class CampaignFactory extends Factory
 {
-    /**
-     * @return array<string, mixed>
-     */
     public function definition(): array
     {
         $targetAmount = fake()->numberBetween(5, 50) * 1000000;
