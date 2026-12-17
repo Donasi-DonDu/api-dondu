@@ -21,7 +21,7 @@ class ConversationEloquent implements ConversationInterface
             'campaign:id,title,poster_url',
             'donor:id,name,avatar',
             'fundraiser:id,name,avatar',
-            'messages' => fn ($query) => $query->latest()->limit(1)->with('sender:id,name'),
+            'latestMessage' => fn ($query) => $query->with('sender:id,name'),
         ]);
     }
 
@@ -34,7 +34,7 @@ class ConversationEloquent implements ConversationInterface
             'itemDonation:id,title,user_id',
             'donor:id,name,avatar',
             'fundraiser:id,name,avatar',
-            'messages' => fn ($query) => $query->latest()->limit(1)->with('sender:id,name'),
+            'latestMessage' => fn ($query) => $query->with('sender:id,name'),
         ]);
     }
 
@@ -55,7 +55,7 @@ class ConversationEloquent implements ConversationInterface
             'itemDonation:id,title,user_id',
             'donor:id,name,avatar',
             'fundraiser:id,name,avatar',
-            'messages' => fn ($query) => $query->latest()->limit(1)->with('sender:id,name'),
+            'latestMessage' => fn ($query) => $query->with('sender:id,name'),
         ])
             ->withCount(['messages as unread_count' => fn ($query) => $query->whereNull('read_at')->where('sender_id', '!=', $userId)])
             ->where(fn ($query) => $query->where('donor_id', $userId)
