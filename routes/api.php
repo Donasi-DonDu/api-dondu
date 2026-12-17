@@ -199,16 +199,16 @@ Route::middleware(['auth:sanctum', 'access.token'])->group(function () {
     |--------------------------------------------------------------------------
     */
     Route::prefix('fundraiser-verification')->middleware('account.active')->group(function () {
-        Route::controller(FundraiserVerificationController::class)->group(function () {
-            Route::get('/status', 'status');
-            Route::post('/kyc', 'verifyKyc');
-            Route::post('/submit', 'submit');
-        });
-
         Route::controller(FundraiserVerificationOtpController::class)->group(function () {
             Route::post('/send-otp', 'send');
             Route::post('/resend-otp', 'send');
             Route::post('/verify-otp', 'verify');
+        });
+
+        Route::controller(FundraiserVerificationController::class)->group(function () {
+            Route::get('/status', 'status');
+            Route::post('/kyc', 'verifyKyc');
+            Route::post('/submit', 'submit');
         });
     });
 
