@@ -29,4 +29,6 @@ interface ItemDonationInterface
     public function updateStatus(ItemDonation $itemDonation, string $status): ItemDonation;
 
     public function delete(ItemDonation $itemDonation): bool;
+
+    public function deactivateAvailableByUserId(int $userId): int;
 }

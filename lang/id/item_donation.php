@@ -63,5 +63,7 @@ return [
     'posted_within_invalid' => 'Filter waktu posting tidak valid (24h, 7d, 30d).',
     'lat_required_for_nearest' => 'Koordinat latitude wajib diisi saat mengurutkan berdasarkan jarak terdekat.',
     'lng_required_for_nearest' => 'Koordinat longitude wajib diisi saat mengurutkan berdasarkan jarak terdekat.',
+    'coordinates_required_together' => 'Koordinat latitude dan longitude harus diisi bersamaan.',
+    'radius_requires_coordinates' => 'Filter radius membutuhkan koordinat latitude dan longitude.',
     'max_quantity_gte' => 'Jumlah maksimal harus lebih besar atau sama dengan jumlah minimal.',
 ];

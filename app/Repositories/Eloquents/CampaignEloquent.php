@@ -164,4 +164,17 @@ class CampaignEloquent implements CampaignInterface
             'user',
         ]);
     }
+
+    public function hasOpenCampaignsForUser(int $userId): bool
+    {
+        return Campaign::query()
+            ->where('user_id', $userId)
+            ->whereIn('status', [
+                CampaignStatus::DRAFT->value,
+                CampaignStatus::PENDING_VERIFICATION->value,
+                CampaignStatus::REVISION_NEEDED->value,
+                CampaignStatus::ACTIVE->value,
+            ])
+            ->exists();
+    }
 }

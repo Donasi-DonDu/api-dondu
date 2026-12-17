@@ -63,6 +63,7 @@ Route::prefix('auth')->group(function () {
         Route::get('/redirect', 'redirect');
         Route::get('/callback', 'callback');
         Route::post('/exchange', 'exchange');
+        Route::post('/complete-registration', 'completeRegistration');
     });
 
     Route::prefix('forgot-password')->group(function () {
@@ -117,8 +118,13 @@ Route::middleware(['auth:sanctum', 'access.token'])->group(function () {
         Route::prefix('profile')->controller(ProfileController::class)->group(function () {
             Route::get('/', 'show');
             Route::put('/', 'update');
+            Route::delete('/', 'destroy');
+            Route::put('/bank-account', 'updateBankAccount');
             Route::get('/notification-preferences', 'showNotificationPreferences');
             Route::put('/notification-preferences', 'updateNotificationPreferences');
+            Route::put('/password', 'updatePassword');
+            Route::get('/sessions', 'sessions');
+            Route::delete('/sessions/{id}', 'deleteSession')->whereNumber('id');
         });
 
         Route::post('/campaigns/{id}/comments', [CampaignCommentController::class, 'store'])->whereNumber('id');
@@ -159,6 +165,7 @@ Route::middleware(['auth:sanctum', 'access.token'])->group(function () {
 
         Route::prefix('notifications')->controller(NotificationController::class)->group(function () {
             Route::get('/', 'index');
+            Route::put('/read-all', 'markAllAsRead');
             Route::put('/{id}/read', 'markAsRead')->whereNumber('id');
         });
     });
@@ -192,16 +199,16 @@ Route::middleware(['auth:sanctum', 'access.token'])->group(function () {
     |--------------------------------------------------------------------------
     */
     Route::prefix('fundraiser-verification')->middleware('account.active')->group(function () {
-        Route::controller(FundraiserVerificationController::class)->group(function () {
-            Route::get('/status', 'status');
-            Route::post('/kyc', 'verifyKyc');
-            Route::post('/submit', 'submit');
-        });
-
         Route::controller(FundraiserVerificationOtpController::class)->group(function () {
             Route::post('/send-otp', 'send');
             Route::post('/resend-otp', 'send');
             Route::post('/verify-otp', 'verify');
+        });
+
+        Route::controller(FundraiserVerificationController::class)->group(function () {
+            Route::get('/status', 'status');
+            Route::post('/kyc', 'verifyKyc');
+            Route::post('/submit', 'submit');
         });
     });
 

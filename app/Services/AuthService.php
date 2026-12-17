@@ -6,6 +6,7 @@ use App\Contracts\TransactionManagerInterface;
 use App\Models\User;
 use App\Repositories\Contracts\UserInterface;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Support\Str;
 
 class AuthService
 {
@@ -14,8 +15,11 @@ class AuthService
         private readonly TransactionManagerInterface $transactionManager,
     ) {}
 
-    public function issueTokenPair(User $user, string $deviceName = 'auth_token'): array
+    public function issueTokenPair(User $user, ?string $deviceName = null, ?string $sessionId = null): array
     {
+        $deviceName = trim((string) ($deviceName ?: request()->userAgent())) ?: 'Unknown device';
+        $deviceName = substr($deviceName, 0, 255);
+        $sessionId ??= (string) Str::uuid();
         $accessTtl = max(1, (int) config('sanctum.access_token_ttl', 60));
         $refreshTtl = max(1, (int) config('sanctum.refresh_token_ttl', 20160));
 
@@ -27,6 +31,7 @@ class AuthService
             $deviceName,
             $accessExpiresAt,
             ['access'],
+            $sessionId,
         );
 
         $refreshToken = $this->userRepo->createToken(
@@ -34,6 +39,7 @@ class AuthService
             $deviceName.'_refresh',
             $refreshExpiresAt,
             ['refresh'],
+            $sessionId,
         );
 
         return [
@@ -72,7 +78,9 @@ class AuthService
                 throw new AuthenticationException(trans('auth.refresh_invalid'));
             }
 
-            return $this->issueTokenPair($user);
+            $deviceName = str_ends_with($token->name, '_refresh') ? substr($token->name, 0, -8) : $token->name;
+
+            return $this->issueTokenPair($user, $deviceName, $token->session_id);
         });
     }
 }

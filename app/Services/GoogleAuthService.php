@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Contracts\TransactionManagerInterface;
 use App\Enums\AccountStatus;
-use App\Models\User;
 use App\Repositories\Contracts\UserInterface;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
@@ -19,7 +18,7 @@ class GoogleAuthService
 
     private const EXCHANGE_CODE_TTL_SECONDS = 60;
 
-    private const TOKEN_TTL_DAYS = 7;
+    private const REGISTRATION_TOKEN_TTL_MINUTES = 15;
 
     public function __construct(
         private readonly SocialiteFactory $socialite,
@@ -30,7 +29,6 @@ class GoogleAuthService
 
     public function redirect(): RedirectResponse
     {
-
         $provider = $this->socialite->driver('google');
 
         $state = Str::random(40);
@@ -39,24 +37,14 @@ class GoogleAuthService
         return $provider->stateless()->with(['state' => $state])->redirect();
     }
 
-    public function authenticate(?string $state): array
-    {
-        $user = $this->authenticateUser($state);
-
-        return [
-            'user' => $user,
-            ...$this->authService->issueTokenPair($user),
-        ];
-    }
-
     public function buildCallbackRedirectQuery(?string $state): array
     {
-        $user = $this->authenticateUser($state);
+        $payload = $this->resolveGooglePayload($state);
         $exchangeCode = Str::random(64);
 
         Cache::put(
             $this->exchangeCodeCacheKey($exchangeCode),
-            $user->id,
+            $payload,
             now()->addSeconds(self::EXCHANGE_CODE_TTL_SECONDS)
         );
 
@@ -67,33 +55,110 @@ class GoogleAuthService
 
     public function exchangeCode(string $code): array
     {
-        $userId = Cache::pull($this->exchangeCodeCacheKey($code));
+        $payload = Cache::pull($this->exchangeCodeCacheKey($code));
 
-        if (! is_int($userId) && ! is_numeric($userId)) {
+        if (! is_array($payload) || empty($payload['google_id']) || empty($payload['email'])) {
             throw ValidationException::withMessages([
                 'code' => [trans('auth.google_invalid_code')],
             ]);
         }
 
-        $user = $this->userRepo->findById((int) $userId);
+        return $this->transactionManager->run(function () use ($payload): array {
+            $googleId = (string) $payload['google_id'];
+            $email = strtolower((string) $payload['email']);
+            $name = (string) ($payload['name'] ?? $email);
 
-        if (! $user) {
-            throw ValidationException::withMessages([
-                'code' => [trans('auth.google_invalid_code')],
-            ]);
-        }
+            $userByGoogleId = $this->userRepo->findByGoogleId($googleId);
+            $userByEmail = $this->userRepo->findByEmail($email);
 
-        if ($user->account_status !== AccountStatus::ACTIVE) {
-            abort(403, trans('auth.account_inactive'));
-        }
+            if ($userByGoogleId && $userByEmail && $userByGoogleId->id !== $userByEmail->id) {
+                abort(409, trans('auth.google_account_conflict'));
+            }
 
-        return [
-            'user' => $user,
-            ...$this->authService->issueTokenPair($user),
-        ];
+            $user = $userByGoogleId ?? $userByEmail;
+
+            if ($user) {
+                if ($user->account_status !== AccountStatus::ACTIVE) {
+                    abort(403, trans('auth.account_inactive'));
+                }
+
+                if ($user->google_id === null) {
+                    $user = $this->userRepo->linkGoogleAccount($user, $googleId);
+                }
+
+                return [
+                    'requires_registration' => false,
+                    'user' => $user,
+                    ...$this->authService->issueTokenPair($user),
+                ];
+            }
+
+            $registrationToken = Str::random(64);
+
+            Cache::put(
+                $this->registrationCacheKey($registrationToken),
+                [
+                    'google_id' => $googleId,
+                    'email' => $email,
+                    'name' => $name,
+                ],
+                now()->addMinutes(self::REGISTRATION_TOKEN_TTL_MINUTES)
+            );
+
+            return [
+                'requires_registration' => true,
+                'registration_token' => $registrationToken,
+                'email' => $email,
+                'name' => $name,
+            ];
+        });
     }
 
-    private function authenticateUser(?string $state): User
+    public function completeRegistration(array $data): array
+    {
+        $token = (string) $data['registration_token'];
+        $payload = Cache::get($this->registrationCacheKey($token));
+
+        if (! is_array($payload) || empty($payload['google_id']) || empty($payload['email'])) {
+            throw ValidationException::withMessages([
+                'registration_token' => [trans('auth.invalid_registration_token')],
+            ]);
+        }
+
+        return $this->transactionManager->run(function () use ($data, $payload, $token): array {
+            $email = strtolower((string) $payload['email']);
+            $googleId = (string) $payload['google_id'];
+
+            if ($this->userRepo->findByEmail($email)) {
+                Cache::forget($this->registrationCacheKey($token));
+
+                throw ValidationException::withMessages([
+                    'email' => [trans('auth.email_already_used')],
+                ]);
+            }
+
+            $user = $this->userRepo->create([
+                'name' => $data['name'],
+                'phone' => $data['phone'],
+                'email' => $email,
+                'google_id' => $googleId,
+                'password' => Hash::make(Str::random(32)),
+                'role' => 'user',
+                'email_verified_at' => now(),
+                'avatar' => null,
+            ]);
+
+            Cache::forget($this->registrationCacheKey($token));
+
+            return [
+                'requires_registration' => false,
+                'user' => $user,
+                ...$this->authService->issueTokenPair($user),
+            ];
+        });
+    }
+
+    private function resolveGooglePayload(?string $state): array
     {
         if (! is_string($state) || $state === '' || Cache::pull($this->stateCacheKey($state)) !== true) {
             abort(400, trans('auth.google_invalid_state'));
@@ -109,35 +174,11 @@ class GoogleAuthService
             abort(400, trans('auth.google_failed'));
         }
 
-        return $this->transactionManager->run(function () use ($googleUser, $email, $googleId): User {
-            $userByGoogleId = $this->userRepo->findByGoogleId($googleId);
-            $userByEmail = $this->userRepo->findByEmail($email);
-
-            if ($userByGoogleId && $userByEmail && $userByGoogleId->id !== $userByEmail->id) {
-                abort(409, trans('auth.google_account_conflict'));
-            }
-
-            $user = $userByGoogleId ?? $userByEmail;
-
-            if ($user) {
-                if ($user->account_status !== AccountStatus::ACTIVE) {
-                    abort(403, trans('auth.account_inactive'));
-                }
-
-                return $this->userRepo->linkGoogleAccount($user, $googleId);
-            }
-
-            return $this->userRepo->create([
-                'name' => $googleUser->getName() ?? $email,
-                'email' => $email,
-                'google_id' => $googleId,
-                'password' => Hash::make(Str::random(40)),
-                'phone' => null,
-                'role' => 'user',
-                'email_verified_at' => now(),
-                'avatar' => $googleUser->getAvatar(),
-            ]);
-        });
+        return [
+            'google_id' => $googleId,
+            'email' => $email,
+            'name' => (string) ($googleUser->getName() ?: $email),
+        ];
     }
 
     private function stateCacheKey(string $state): string
@@ -148,5 +189,10 @@ class GoogleAuthService
     private function exchangeCodeCacheKey(string $code): string
     {
         return 'google_oauth_code:'.hash('sha256', $code);
+    }
+
+    private function registrationCacheKey(string $token): string
+    {
+        return 'google_oauth_registration:'.hash('sha256', $token);
     }
 }

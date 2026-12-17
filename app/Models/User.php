@@ -6,13 +6,15 @@ use App\Enums\AccountStatus;
 use App\Enums\FundraiserStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
-    use HasApiTokens, HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
 
     protected $attributes = [
         'role' => 'user',
@@ -69,6 +71,13 @@ class User extends Authenticatable
     public function fundraiserApplications(): HasMany
     {
         return $this->hasMany(FundraiserApplication::class);
+    }
+
+    public function approvedFundraiserApplication(): HasOne
+    {
+        return $this->hasOne(FundraiserApplication::class)
+            ->where('status', FundraiserStatus::APPROVED->value)
+            ->latestOfMany();
     }
 
     public function campaigns(): HasMany

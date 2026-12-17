@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Repositories\Contracts\NotificationInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 class NotificationEloquent implements NotificationInterface
 {
@@ -93,6 +94,36 @@ class NotificationEloquent implements NotificationInterface
         $notification->setAttribute('read_at', $readRecord->read_at);
 
         return $notification;
+    }
+
+    public function markAllAsRead(User $user): int
+    {
+        $readAt = now();
+        $markedCount = Notification::query()
+            ->where('user_id', $user->id)
+            ->whereNull('read_at')
+            ->update(['read_at' => $readAt]);
+
+        $roles = $this->allowedRolesForUser($user);
+
+        Notification::query()
+            ->whereNull('user_id')
+            ->whereIn('target_role', $roles)
+            ->whereDoesntHave('reads', fn (Builder $query) => $query->where('user_id', $user->id))
+            ->select(['id'])
+            ->chunkById(500, function (Collection $notifications) use ($user, $readAt, &$markedCount): void {
+                $records = $notifications->map(fn (Notification $notification): array => [
+                    'notification_id' => $notification->id,
+                    'user_id' => $user->id,
+                    'read_at' => $readAt,
+                    'created_at' => $readAt,
+                    'updated_at' => $readAt,
+                ])->all();
+
+                $markedCount += NotificationRead::query()->insertOrIgnore($records);
+            });
+
+        return $markedCount;
     }
 
     private function scopeForUser(User $user): Builder

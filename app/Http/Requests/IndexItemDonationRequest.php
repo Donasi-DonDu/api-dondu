@@ -7,6 +7,7 @@ use App\Enums\ItemCondition;
 use App\Enums\ItemDonationStatus;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class IndexItemDonationRequest extends FormRequest
 {
@@ -85,6 +86,34 @@ class IndexItemDonationRequest extends FormRequest
             'search' => ['nullable', 'string', 'max:100'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
             'page' => ['nullable', 'integer', 'min:1'],
+        ];
+    }
+
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                if ($validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
+                $latFilled = $this->filled('lat');
+                $lngFilled = $this->filled('lng');
+
+                if ($latFilled !== $lngFilled) {
+                    $validator->errors()->add(
+                        $latFilled ? 'lng' : 'lat',
+                        trans('item_donation.coordinates_required_together')
+                    );
+                }
+
+                if ($this->filled('radius_km') && ! $latFilled && ! $lngFilled) {
+                    $validator->errors()->add(
+                        'radius_km',
+                        trans('item_donation.radius_requires_coordinates')
+                    );
+                }
+            },
         ];
     }
 
