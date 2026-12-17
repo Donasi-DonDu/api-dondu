@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Contracts\TransactionManagerInterface;
 use App\Models\Notification;
 use App\Models\User;
 use App\Repositories\Contracts\NotificationInterface;
@@ -11,7 +12,10 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class NotificationService
 {
-    public function __construct(private readonly NotificationInterface $notificationRepo) {}
+    public function __construct(
+        private readonly NotificationInterface $notificationRepo,
+        private readonly TransactionManagerInterface $transactionManager,
+    ) {}
 
     public function getAllPaginated(int $perPage = 15): LengthAwarePaginator
     {
@@ -49,6 +53,11 @@ class NotificationService
         }
 
         return $this->notificationRepo->markAsRead($notification, $user);
+    }
+
+    public function markAllAsRead(User $user): int
+    {
+        return $this->transactionManager->run(fn (): int => $this->notificationRepo->markAllAsRead($user));
     }
 
     private function isAccessibleByUser(Notification $notification, User $user): bool

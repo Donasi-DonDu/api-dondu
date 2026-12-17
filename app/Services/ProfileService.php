@@ -6,6 +6,7 @@ use App\Contracts\TransactionManagerInterface;
 use App\Models\User;
 use App\Repositories\Contracts\UserInterface;
 use Illuminate\Support\Facades\Hash;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class ProfileService
 {
@@ -55,6 +56,59 @@ class ProfileService
                 ? $this->userRepo->updateProfile($user, $profileData)
                 : $user->refresh();
         });
+    }
+
+    /** @return array<int, array{id: int, device_name: string, created_at: ?string, last_used_at: ?string, is_current: bool, token_type: string}> */
+    public function getSessions(User $user, ?int $currentTokenId): array
+    {
+        $sessions = [];
+
+        foreach ($this->userRepo->getActiveTokens($user) as $token) {
+            $key = $token->session_id !== null ? 'session:'.$token->session_id : 'token:'.$token->getKey();
+            $isRefresh = $token->can('refresh') && ! $token->can('access');
+            $session = $sessions[$key] ?? [
+                'id' => (int) $token->getKey(),
+                'device_name' => $this->deviceName($token->name, $isRefresh),
+                'created_at' => $token->created_at?->toISOString(),
+                'last_used_at' => null,
+                'is_current' => false,
+                'token_type' => $isRefresh ? 'refresh' : 'access',
+            ];
+
+            if (! $isRefresh) {
+                $session['id'] = (int) $token->getKey();
+                $session['device_name'] = $this->deviceName($token->name, false);
+                $session['token_type'] = 'access';
+            }
+
+            if ($token->last_used_at !== null && ($session['last_used_at'] === null || $token->last_used_at->greaterThan($session['last_used_at']))) {
+                $session['last_used_at'] = $token->last_used_at->toISOString();
+            }
+
+            if ($currentTokenId !== null && (int) $token->getKey() === $currentTokenId) {
+                $session['is_current'] = true;
+            }
+
+            $sessions[$key] = $session;
+        }
+
+        return array_values($sessions);
+    }
+
+    public function deleteSession(User $user, int $sessionId): void
+    {
+        if (! $this->userRepo->deleteTokenSession($user, $sessionId)) {
+            throw new NotFoundHttpException(trans('profile.session_not_found'));
+        }
+    }
+
+    private function deviceName(string $name, bool $isRefresh): string
+    {
+        if ($name === 'auth_token' || $name === 'auth_token_refresh' || $name === '') {
+            return 'Unknown device';
+        }
+
+        return $isRefresh && str_ends_with($name, '_refresh') ? substr($name, 0, -8) : $name;
     }
 
     public function getNotificationPreferences(User $user): array

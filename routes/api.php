@@ -120,6 +120,8 @@ Route::middleware(['auth:sanctum', 'access.token'])->group(function () {
             Route::get('/notification-preferences', 'showNotificationPreferences');
             Route::put('/notification-preferences', 'updateNotificationPreferences');
             Route::put('/password', 'updatePassword');
+            Route::get('/sessions', 'sessions');
+            Route::delete('/sessions/{id}', 'deleteSession')->whereNumber('id');
         });
 
         Route::post('/campaigns/{id}/comments', [CampaignCommentController::class, 'store'])->whereNumber('id');
@@ -160,6 +162,7 @@ Route::middleware(['auth:sanctum', 'access.token'])->group(function () {
 
         Route::prefix('notifications')->controller(NotificationController::class)->group(function () {
             Route::get('/', 'index');
+            Route::put('/read-all', 'markAllAsRead');
             Route::put('/{id}/read', 'markAsRead')->whereNumber('id');
         });
     });

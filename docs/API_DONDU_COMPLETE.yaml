@@ -356,6 +356,81 @@ collection:
                 send: true
                 store: true
               rebuildPath: true
+          - url: "{{ _['url-local'] }}/api/profile/sessions"
+            name: active sessions
+            meta:
+              id: req_57f42d908a324563a85c7a0c74bb42f9
+              created: 1795683142405
+              modified: 1795683142405
+              isPrivate: false
+              description: Menampilkan sesi aktif dan informasi perangkat tanpa mengembalikan token.
+              sortKey: -1795699999260
+            method: GET
+            authentication:
+              type: bearer
+              disabled: false
+              token: "{{ _.token_user }}"
+              prefix: ""
+            scripts:
+              afterResponse: |
+                const response = insomnia.response.json();
+
+                insomnia.test('HTTP status code is 200', () => {
+                  insomnia.expect(insomnia.response.code).to.equal(200);
+                });
+
+                insomnia.test('Validates active session payload', () => {
+                  insomnia.expect(response.success).to.equal(true);
+                  insomnia.expect(response.data).to.be.an('array');
+                  if (response.data.length > 0) {
+                    insomnia.expect(response.data[0]).to.include.keys('id', 'device_name', 'created_at', 'last_used_at', 'is_current', 'token_type');
+                    insomnia.expect(response.data[0]).not.to.have.property('token');
+                    insomnia.environment.set('session_id', String(response.data[0].id));
+                  }
+                });
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _['url-local'] }}/api/profile/sessions/{{ _.session_id }}"
+            name: revoke session
+            meta:
+              id: req_72f389d2fcb8475e959118502db9a723
+              created: 1795683142405
+              modified: 1795683142405
+              isPrivate: false
+              description: Mencabut sesi yang dimiliki pengguna beserta token refresh pasangannya.
+              sortKey: -1795699999255
+            method: DELETE
+            authentication:
+              type: bearer
+              disabled: false
+              token: "{{ _.token_user }}"
+              prefix: ""
+            scripts:
+              afterResponse: |
+                const response = insomnia.response.json();
+
+                insomnia.test('HTTP status code is 200', () => {
+                  insomnia.expect(insomnia.response.code).to.equal(200);
+                });
+
+                insomnia.test('Validates session revocation response', () => {
+                  insomnia.expect(response.success).to.equal(true);
+                  insomnia.expect(response.data).to.equal(null);
+                });
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
           - url: "{{ _['url-local'] }}/api/profile/notification-preferences"
             name: notification preferences
             meta:
@@ -5361,6 +5436,48 @@ collection:
                     send: true
                     store: true
                   rebuildPath: true
+              - url: "{{ _['url-local'] }}/api/notifications/read-all"
+                name: mark all as read
+                meta:
+                  id: req_85c2dbe7dab84d228830bb860f10e5c1
+                  created: 1795683142405
+                  modified: 1795683142405
+                  isPrivate: false
+                  description: Menandai semua notifikasi yang dapat diakses pengguna sebagai telah dibaca.
+                  sortKey: -1795699986550
+                method: PUT
+                body:
+                  mimeType: application/json
+                  text: "{}"
+                headers:
+                  - name: Content-Type
+                    value: application/json
+                authentication:
+                  type: bearer
+                  disabled: false
+                  token: "{{ _.token_user }}"
+                  prefix: ""
+                scripts:
+                  afterResponse: |
+                    const response = insomnia.response.json();
+
+                    insomnia.test('HTTP status code is 200', () => {
+                      insomnia.expect(insomnia.response.code).to.equal(200);
+                    });
+
+                    insomnia.test('Validates mark-all-read response', () => {
+                      insomnia.expect(response.success).to.equal(true);
+                      insomnia.expect(response.data).to.include.keys('marked_count');
+                      insomnia.expect(response.data.marked_count).to.be.a('number');
+                    });
+                settings:
+                  renderRequestBody: true
+                  encodeUrl: true
+                  followRedirects: global
+                  cookies:
+                    send: true
+                    store: true
+                  rebuildPath: true
               - url: "{{ _['url-local'] }}/api/notifications/{{ _.notification_id }}/read"
                 name: mark as read
                 meta:
@@ -5682,6 +5799,7 @@ environments:
     money_donation_id: '1'
     transaction_code: DONDU-20261201-000001
     notification_id: '1'
+    session_id: '1'
     withdrawal_id: '1'
     usage_report_id: '1'
     fundraiser_application_id: '1'

@@ -8,6 +8,7 @@ use App\Http\Requests\UpdateNotificationPreferencesRequest;
 use App\Http\Requests\UpdatePasswordRequest;
 use App\Http\Requests\UpdateProfileRequest;
 use App\Http\Resources\ProfileResource;
+use App\Http\Resources\ProfileSessionResource;
 use App\Services\ProfileService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -51,5 +52,20 @@ class ProfileController extends Controller
         $this->profileService->updatePassword($request->user(), (string) $request->validated('password'));
 
         return ResponseHelper::success(null, trans('profile.password_updated'));
+    }
+
+    public function sessions(Request $request): JsonResponse
+    {
+        $tokenId = $request->user()->currentAccessToken()?->getKey();
+        $sessions = $this->profileService->getSessions($request->user(), $tokenId === null ? null : (int) $tokenId);
+
+        return ResponseHelper::success(ProfileSessionResource::collection($sessions), trans('profile.sessions_retrieved'));
+    }
+
+    public function deleteSession(Request $request, int $id): JsonResponse
+    {
+        $this->profileService->deleteSession($request->user(), $id);
+
+        return ResponseHelper::success(null, trans('profile.session_deleted'));
     }
 }

@@ -40,4 +40,14 @@ class NotificationController extends Controller
             trans('admin.notification_marked_read')
         );
     }
+
+    public function markAllAsRead(Request $request): JsonResponse
+    {
+        $markedCount = $this->notificationService->markAllAsRead($request->user());
+
+        return ResponseHelper::success(
+            ['marked_count' => $markedCount],
+            trans('admin.notifications_marked_read')
+        );
+    }
 }
