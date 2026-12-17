@@ -74,4 +74,13 @@ class ProfileService
             return $this->getNotificationPreferences($user->refresh());
         });
     }
+
+    public function updatePassword(User $user, string $newPassword): void
+    {
+        $this->transactionManager->run(function () use ($user, $newPassword): void {
+            $this->userRepo->updatePassword($user, Hash::make((string) $newPassword));
+            $this->userRepo->revokeAllTokens($user);
+            $this->userRepo->revokeAllSessions($user);
+        });
+    }
 }

@@ -111,9 +111,11 @@ class ItemDonationEloquent implements ItemDonationInterface
         $availableStatus = ItemDonationStatus::Available->value;
 
         $categories = ItemCategory::query()
+            ->where('is_active', true)
             ->withCount([
                 'itemDonations as available_items_count' => static fn (Builder $query): Builder => $query->where('status', $availableStatus),
             ])
+            ->orderBy('sort_order')
             ->orderBy('name')
             ->get();
 

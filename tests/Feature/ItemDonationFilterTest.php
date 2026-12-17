@@ -27,12 +27,24 @@ class ItemDonationFilterTest extends TestCase
         $province = 'Provinsi Uji '.$uniqueSuffix;
         $city = 'Kota Uji '.$uniqueSuffix;
 
+        $inactiveSlug = 'nonaktif-'.$uniqueSuffix;
+
         $category = ItemCategory::factory()->create([
             'name' => 'Elektronik '.$uniqueSuffix,
             'slug' => $slug,
             'type' => ItemCategoryType::GOODS->value,
             'default_unit' => 'pcs',
             'icon' => 'laptop',
+            'sort_order' => 10,
+            'is_active' => true,
+        ]);
+
+        ItemCategory::factory()->create([
+            'name' => 'Kategori Nonaktif '.$uniqueSuffix,
+            'slug' => $inactiveSlug,
+            'type' => ItemCategoryType::GOODS->value,
+            'sort_order' => 1,
+            'is_active' => false,
         ]);
 
         ItemDonation::factory()->count(2)->create([
@@ -95,6 +107,7 @@ class ItemDonationFilterTest extends TestCase
         $this->assertNotNull($matchedCategory);
         $this->assertSame(2, $matchedCategory['available_items_count']);
         $this->assertSame('laptop', $matchedCategory['icon']);
+        $this->assertNull($categories->firstWhere('slug', $inactiveSlug));
 
         $provinces = collect($response->json('data.locations.provinces'));
         $matchedProvince = $provinces->firstWhere('name', $province);

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateNotificationPreferencesRequest;
+use App\Http\Requests\UpdatePasswordRequest;
 use App\Http\Requests\UpdateProfileRequest;
 use App\Http\Resources\ProfileResource;
 use App\Services\ProfileService;
@@ -43,5 +44,12 @@ class ProfileController extends Controller
         $preferences = $this->profileService->updateNotificationPreferences($request->user(), $request->validated());
 
         return ResponseHelper::success($preferences, trans('profile.preferences_updated'));
+    }
+
+    public function updatePassword(UpdatePasswordRequest $request): JsonResponse
+    {
+        $this->profileService->updatePassword($request->user(), (string) $request->validated('password'));
+
+        return ResponseHelper::success(null, trans('profile.password_updated'));
     }
 }

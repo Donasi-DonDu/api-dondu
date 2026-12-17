@@ -119,6 +119,7 @@ Route::middleware(['auth:sanctum', 'access.token'])->group(function () {
             Route::put('/', 'update');
             Route::get('/notification-preferences', 'showNotificationPreferences');
             Route::put('/notification-preferences', 'updateNotificationPreferences');
+            Route::put('/password', 'updatePassword');
         });
 
         Route::post('/campaigns/{id}/comments', [CampaignCommentController::class, 'store'])->whereNumber('id');
