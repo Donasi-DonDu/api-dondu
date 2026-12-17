@@ -35,6 +35,7 @@ return [
     'notification_not_found' => 'Notifikasi tidak ditemukan.',
     'notification_unauthorized' => 'Anda tidak memiliki akses ke notifikasi ini.',
     'notification_marked_read' => 'Notifikasi berhasil ditandai telah dibaca.',
+    'notifications_marked_read' => 'Semua notifikasi berhasil ditandai telah dibaca.',
     'settings_list_success' => 'Pengaturan platform berhasil diambil.',
     'settings_updated' => 'Pengaturan platform berhasil diperbarui.',
     'settings_invalid_key' => 'Kunci pengaturan yang dikirim tidak diizinkan.',

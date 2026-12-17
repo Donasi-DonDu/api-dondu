@@ -5,6 +5,8 @@ namespace App\Repositories\Eloquents;
 use App\Models\User;
 use App\Repositories\Contracts\UserInterface;
 use DateTimeInterface;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\PersonalAccessToken;
 
@@ -84,9 +86,42 @@ class UserEloquent implements UserInterface
         return DB::table('sessions')->where('user_id', $user->getKey())->delete();
     }
 
-    public function createToken(User $user, string $name, ?DateTimeInterface $expiresAt = null, array $abilities = ['*']): string
+    /** @return Collection<int, PersonalAccessToken> */
+    public function getActiveTokens(User $user): Collection
     {
-        return $user->createToken($name, $abilities, $expiresAt)->plainTextToken;
+        return $user->tokens()
+            ->where(function (Builder $query): void {
+                $query->whereNull('expires_at')->orWhere('expires_at', '>', now());
+            })
+            ->select(['id', 'tokenable_type', 'tokenable_id', 'name', 'abilities', 'expires_at', 'session_id', 'created_at', 'last_used_at'])
+            ->orderByDesc('created_at')
+            ->get();
+    }
+
+    public function deleteTokenSession(User $user, int $tokenId): bool
+    {
+        $token = $user->tokens()->whereKey($tokenId)->first();
+
+        if (! $token) {
+            return false;
+        }
+
+        if ($token->session_id !== null) {
+            return $user->tokens()->where('session_id', $token->session_id)->delete() > 0;
+        }
+
+        return (bool) $token->delete();
+    }
+
+    public function createToken(User $user, string $name, ?DateTimeInterface $expiresAt = null, array $abilities = ['*'], ?string $sessionId = null): string
+    {
+        $newToken = $user->createToken($name, $abilities, $expiresAt);
+
+        if ($sessionId !== null) {
+            $newToken->accessToken->forceFill(['session_id' => $sessionId])->save();
+        }
+
+        return $newToken->plainTextToken;
     }
 
     public function findPersonalAccessToken(string $plainTextToken): ?PersonalAccessToken
