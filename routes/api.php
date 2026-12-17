@@ -63,6 +63,7 @@ Route::prefix('auth')->group(function () {
         Route::get('/redirect', 'redirect');
         Route::get('/callback', 'callback');
         Route::post('/exchange', 'exchange');
+        Route::post('/complete-registration', 'completeRegistration');
     });
 
     Route::prefix('forgot-password')->group(function () {
@@ -117,6 +118,8 @@ Route::middleware(['auth:sanctum', 'access.token'])->group(function () {
         Route::prefix('profile')->controller(ProfileController::class)->group(function () {
             Route::get('/', 'show');
             Route::put('/', 'update');
+            Route::delete('/', 'destroy');
+            Route::put('/bank-account', 'updateBankAccount');
             Route::get('/notification-preferences', 'showNotificationPreferences');
             Route::put('/notification-preferences', 'updateNotificationPreferences');
             Route::put('/password', 'updatePassword');

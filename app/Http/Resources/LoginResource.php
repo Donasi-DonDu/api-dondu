@@ -35,6 +35,7 @@ class LoginResource extends JsonResource
             'role' => $this->role,
             'fundraiser_status' => $this->fundraiser_status?->value ?? $this->fundraiser_status,
             'is_fundraiser' => $this->isFundraiser(),
+            'requires_registration' => is_array($this->tokenData) ? (bool) ($this->tokenData['requires_registration'] ?? false) : false,
             ...$tokens,
         ];
     }

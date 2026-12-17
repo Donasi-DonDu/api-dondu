@@ -4,9 +4,12 @@ namespace App\Http\Controllers\Auth;
 
 use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\DeleteAccountRequest;
+use App\Http\Requests\UpdateBankAccountRequest;
 use App\Http\Requests\UpdateNotificationPreferencesRequest;
 use App\Http\Requests\UpdatePasswordRequest;
 use App\Http\Requests\UpdateProfileRequest;
+use App\Http\Resources\BankAccountResource;
 use App\Http\Resources\ProfileResource;
 use App\Http\Resources\ProfileSessionResource;
 use App\Services\ProfileService;
@@ -31,6 +34,21 @@ class ProfileController extends Controller
         $data = new ProfileResource($updatedUser);
 
         return ResponseHelper::success($data, trans('profile.updated'));
+    }
+
+    public function updateBankAccount(UpdateBankAccountRequest $request): JsonResponse
+    {
+        $application = $this->profileService->updateBankAccount($request->user(), $request->validated());
+        $data = ['bank_account' => (new BankAccountResource($application))->resolve()];
+
+        return ResponseHelper::success($data, trans('profile.bank_account_updated'));
+    }
+
+    public function destroy(DeleteAccountRequest $request): JsonResponse
+    {
+        $this->profileService->deleteAccount($request->user());
+
+        return ResponseHelper::success(null, trans('profile.deleted'));
     }
 
     public function showNotificationPreferences(Request $request): JsonResponse

@@ -87,6 +87,14 @@ class WithdrawalEloquent implements WithdrawalInterface
             ->exists();
     }
 
+    public function hasPendingForUser(int $userId): bool
+    {
+        return Withdrawal::query()
+            ->where('user_id', $userId)
+            ->where('status', WithdrawalStatus::Pending->value)
+            ->exists();
+    }
+
     public function sumPaidMoneyDonationsForCampaign(int $campaignId): float
     {
         return (float) MoneyDonation::query()

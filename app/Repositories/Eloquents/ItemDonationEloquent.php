@@ -251,6 +251,14 @@ class ItemDonationEloquent implements ItemDonationInterface
         return (bool) $itemDonation->delete();
     }
 
+    public function deactivateAvailableByUserId(int $userId): int
+    {
+        return ItemDonation::query()
+            ->where('user_id', $userId)
+            ->where('status', ItemDonationStatus::Available->value)
+            ->update(['status' => ItemDonationStatus::Unavailable->value]);
+    }
+
     private function syncImages(ItemDonation $donation, array $imagePaths): void
     {
         foreach (array_values($imagePaths) as $index => $path) {
@@ -308,12 +316,12 @@ class ItemDonationEloquent implements ItemDonationInterface
             ->map(function (ItemDonation $item) use ($lat, $lng): ItemDonation {
                 $item->setAttribute(
                     'distance_km',
-                    round($this->haversineDistance($lat, $lng, (float) $item->pickup_latitude, (float) $item->pickup_longitude), 1)
+                    $this->haversineDistance($lat, $lng, (float) $item->pickup_latitude, (float) $item->pickup_longitude)
                 );
 
                 return $item;
             })
-            ->filter(fn (ItemDonation $item): bool => (float) $item->getAttribute('distance_km') <= $radiusKm);
+            ->filter(fn (ItemDonation $item): bool => (float) $item->getAttribute('distance_km') < $radiusKm);
 
         $sorted = match ($sort) {
             'latest' => $filtered->sortByDesc(static fn (ItemDonation $item): array => [
@@ -337,6 +345,10 @@ class ItemDonationEloquent implements ItemDonationInterface
                 -$item->id,
             ]),
         };
+
+        $sorted->each(static function (ItemDonation $item): void {
+            $item->setAttribute('distance_km', round((float) $item->getAttribute('distance_km'), 1));
+        });
 
         $sorted = $sorted->values();
 

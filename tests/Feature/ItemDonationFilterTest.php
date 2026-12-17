@@ -247,6 +247,28 @@ class ItemDonationFilterTest extends TestCase
             ->assertStatus(422)
             ->assertJsonValidationErrors(['lat', 'lng'], 'meta.errors');
 
+        $this->getJson('/api/item-donations?lat=-7.98')
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['lng'], 'meta.errors')
+            ->assertJsonMissingValidationErrors(['lat'], 'meta.errors');
+
+        $this->getJson('/api/item-donations?lng=112.63')
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['lat'], 'meta.errors')
+            ->assertJsonMissingValidationErrors(['lng'], 'meta.errors');
+
+        $this->getJson('/api/item-donations?latitude=-7.98')
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['lng'], 'meta.errors');
+
+        $this->getJson('/api/item-donations?longitude=112.63')
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['lat'], 'meta.errors');
+
+        $this->getJson('/api/item-donations?radius_km=10')
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['radius_km'], 'meta.errors');
+
         $this->getJson('/api/item-donations?sort=unknown&posted_within=99d&min_quantity=10&max_quantity=5')
             ->assertStatus(422)
             ->assertJsonValidationErrors(['sort', 'posted_within', 'max_quantity'], 'meta.errors');
@@ -292,6 +314,27 @@ class ItemDonationFilterTest extends TestCase
             ->assertStatus(200)
             ->assertJsonCount(2, 'data')
             ->assertJsonPath('data.0.id', $fartherItem->id)
+            ->assertJsonPath('data.1.id', $nearItem->id);
+
+        $boundaryItem = ItemDonation::factory()->create([
+            'user_id' => $donor->id,
+            'item_category_id' => $category->id,
+            'title' => 'Sepeda Batas Radius',
+            'pickup_latitude' => -7.9706,
+            'pickup_longitude' => 112.63,
+            'quantity' => 1,
+            'status' => ItemDonationStatus::Available->value,
+        ]);
+
+        // Jarak asli sekitar 1.045 km: dibulatkan tampil 1.0 km, tetapi tetap di luar radius 1 km.
+        $this->getJson("/api/item-donations?category_slug={$category->slug}&lat=-7.98&lng=112.63&radius_km=1&sort=nearest")
+            ->assertStatus(200)
+            ->assertJsonCount(0, 'data');
+
+        $this->getJson("/api/item-donations?category_slug={$category->slug}&lat=-7.98&lng=112.63&radius_km=2&sort=nearest")
+            ->assertStatus(200)
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.id', $boundaryItem->id)
             ->assertJsonPath('data.1.id', $nearItem->id);
     }
 }

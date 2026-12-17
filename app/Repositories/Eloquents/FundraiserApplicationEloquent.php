@@ -30,6 +30,14 @@ class FundraiserApplicationEloquent implements FundraiserApplicationInterface, F
         return FundraiserApplication::where('user_id', $userId)->latest()->first();
     }
 
+    public function findApprovedByUserId(int $userId): ?FundraiserApplication
+    {
+        return FundraiserApplication::where('user_id', $userId)
+            ->where('status', FundraiserStatus::APPROVED->value)
+            ->latest('id')
+            ->first();
+    }
+
     public function findPendingOrApprovedByUserId(int $userId): ?FundraiserApplication
     {
         return FundraiserApplication::where('user_id', $userId)

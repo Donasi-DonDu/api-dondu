@@ -3,9 +3,16 @@
 namespace App\Services;
 
 use App\Contracts\TransactionManagerInterface;
+use App\Models\FundraiserApplication;
 use App\Models\User;
+use App\Repositories\Contracts\CampaignInterface;
+use App\Repositories\Contracts\FundraiserApplicationInterface;
+use App\Repositories\Contracts\ItemDonationInterface;
 use App\Repositories\Contracts\UserInterface;
+use App\Repositories\Contracts\WithdrawalInterface;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class ProfileService
@@ -33,17 +40,21 @@ class ProfileService
 
     public function __construct(
         private readonly UserInterface $userRepo,
+        private readonly FundraiserApplicationInterface $fundraiserApplicationRepo,
+        private readonly WithdrawalInterface $withdrawalRepo,
+        private readonly CampaignInterface $campaignRepo,
+        private readonly ItemDonationInterface $itemDonationRepo,
         private readonly TransactionManagerInterface $transactionManager,
     ) {}
 
     public function getProfile(User $user): User
     {
-        return $user;
+        return $this->userRepo->loadProfile($user);
     }
 
     public function updateProfile(User $user, array $validated): User
     {
-        return $this->transactionManager->run(function () use ($user, $validated): User {
+        $updated = $this->transactionManager->run(function () use ($user, $validated): User {
             if (! empty($validated['new_password'])) {
                 $this->userRepo->updatePassword($user, Hash::make((string) $validated['new_password']));
                 $this->userRepo->revokeAllTokens($user);
@@ -55,6 +66,53 @@ class ProfileService
             return $profileData !== []
                 ? $this->userRepo->updateProfile($user, $profileData)
                 : $user->refresh();
+        });
+
+        return $this->userRepo->loadProfile($updated);
+    }
+
+    public function updateBankAccount(User $user, array $validated): FundraiserApplication
+    {
+        return $this->transactionManager->run(function () use ($user, $validated): FundraiserApplication {
+            $application = $this->fundraiserApplicationRepo->findApprovedByUserId($user->id);
+
+            if (! $application) {
+                throw new AccessDeniedHttpException(trans('profile.bank_account_forbidden'));
+            }
+
+            if ($this->withdrawalRepo->hasPendingForUser($user->id)) {
+                throw ValidationException::withMessages([
+                    'bank_account' => [trans('profile.bank_account_pending_withdrawal')],
+                ]);
+            }
+
+            return $this->fundraiserApplicationRepo->update($application, [
+                'bank_name' => $validated['bank_name'],
+                'bank_account_number' => $validated['bank_account_number'],
+                'bank_account_holder' => $validated['bank_account_holder'],
+                'bank_account_name' => $validated['bank_account_holder'],
+            ]);
+        });
+    }
+
+    public function deleteAccount(User $user): void
+    {
+        $this->transactionManager->run(function () use ($user): void {
+            if ($this->campaignRepo->hasOpenCampaignsForUser($user->id)) {
+                throw ValidationException::withMessages([
+                    'account' => [trans('profile.delete_blocked_campaign')],
+                ]);
+            }
+
+            if ($this->withdrawalRepo->hasPendingForUser($user->id)) {
+                throw ValidationException::withMessages([
+                    'account' => [trans('profile.delete_blocked_withdrawal')],
+                ]);
+            }
+
+            $this->itemDonationRepo->deactivateAvailableByUserId($user->id);
+            $this->userRepo->revokeAllTokens($user);
+            $this->userRepo->softDelete($user);
         });
     }
 

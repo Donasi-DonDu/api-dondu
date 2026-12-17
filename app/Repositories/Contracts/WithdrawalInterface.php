@@ -24,6 +24,8 @@ interface WithdrawalInterface
 
     public function hasPendingForCampaign(int $campaignId): bool;
 
+    public function hasPendingForUser(int $userId): bool;
+
     public function sumPaidMoneyDonationsForCampaign(int $campaignId): float;
 
     public function sumReservedWithdrawalsForCampaign(int $campaignId): float;

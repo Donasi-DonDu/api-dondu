@@ -47,4 +47,8 @@ interface UserInterface
     public function revokeTokenByPlainText(User $user, string $plainTextToken): bool;
 
     public function updateNotificationPreferences(User $user, array $preferences): User;
+
+    public function loadProfile(User $user): User;
+
+    public function softDelete(User $user): bool;
 }

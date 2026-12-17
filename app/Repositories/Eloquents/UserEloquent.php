@@ -151,4 +151,14 @@ class UserEloquent implements UserInterface
 
         return $user->refresh();
     }
+
+    public function loadProfile(User $user): User
+    {
+        return $user->load('approvedFundraiserApplication');
+    }
+
+    public function softDelete(User $user): bool
+    {
+        return (bool) $user->delete();
+    }
 }

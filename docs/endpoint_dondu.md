@@ -25,7 +25,8 @@ Login dan Google exchange mengembalikan `token`, `token_type`, `expires_at`, `re
 | POST | `/auth/refresh` | Publik; body wajib `{ "refresh_token": "..." }`, merotasi refresh token dan mengembalikan pasangan token baru |
 | GET | `/auth/google/redirect` | Publik |
 | GET | `/auth/google/callback` | Publik/callback Google; redirect ke frontend dengan one-time `?code=...` atau `?error=...` |
-| POST | `/auth/google/exchange` | Publik; tukar one-time `code` dari callback Google menjadi pasangan access dan refresh token beserta data user |
+| POST | `/auth/google/exchange` | Publik; tukar one-time `code` dari callback Google. User lama: pasangan access dan refresh token beserta data user (`requires_registration: false`). User baru: `requires_registration: true`, `registration_token` (TTL 15 menit), `email`, `name` tanpa membuat baris `users` |
+| POST | `/auth/google/complete-registration` | Publik; body `registration_token`, `name`, `phone`; membuat user baru dari payload Google dan mengembalikan `201` dengan pasangan token (`requires_registration: false`) |
 | POST | `/auth/logout` | Auth; body opsional `{ "refresh_token": "..." }` untuk mencabut refresh token pasangan sesi |
 | POST | `/auth/forgot-password` | Publik |
 | POST | `/forgot-password/resend-otp` | Publik |
@@ -52,8 +53,10 @@ Login dan Google exchange mengembalikan `token`, `token_type`, `expires_at`, `re
 
 | Method | Endpoint | Akses |
 |---|---|---|
-| GET | `/profile` | Auth |
+| GET | `/profile` | Auth; menyertakan `is_google_account`, `verified_identity`, dan `bank_account` (null jika belum fundraiser approved) |
 | PUT | `/profile` | Auth |
+| PUT | `/profile/bank-account` | Auth; ubah rekening bank utama fundraiser `approved` (`bank_name`, `bank_account_number`, `bank_account_holder`); `403` non-fundraiser, `422` jika ada withdrawal `pending` |
+| DELETE | `/profile` | Auth; hapus akun permanen (soft delete). Akun manual: `password`; akun Google: `confirmation: "HAPUS"`; `422` jika ada campaign terbuka atau withdrawal `pending` |
 | GET | `/profile/notification-preferences` | Auth; ambil preferensi notifikasi pengguna |
 | PUT | `/profile/notification-preferences` | Auth; perbarui preferensi notifikasi pengguna |
 | GET | `/notifications` | Auth; daftar notifikasi milik user (`unread_count` & paginasi) |
@@ -358,7 +361,7 @@ Callback dari Google. Backend menerbitkan one-time exchange code dan redirect ke
 
 #### `POST /auth/google/exchange`
 
-Menukar one-time authorization `code` dari callback Google menjadi pasangan access dan refresh token beserta data user.
+Menukar one-time authorization `code` dari callback Google. Jika user sudah ada (berdasarkan `google_id` atau `email`), backend login dan menautkan `google_id` bila belum terisi. Jika user belum ada, backend tidak membuat baris `users`.
 
 Request:
 ```json
@@ -367,7 +370,30 @@ Request:
 }
 ```
 
-Response `data`: sama seperti `POST /login` (data user dan pasangan token).
+Response user lama (`data`): sama seperti `POST /login` ditambah `requires_registration: false`.
+
+Response user baru `200` (`data`):
+```json
+{
+    "requires_registration": true,
+    "registration_token": "64-character-random-token",
+    "email": "user@example.com",
+    "name": "Nama dari Google"
+}
+```
+
+#### `POST /auth/google/complete-registration`
+
+Request:
+```json
+{
+    "registration_token": "64-character-random-token",
+    "name": "Nama Pengguna",
+    "phone": "081234567890"
+}
+```
+
+Response `201` (`data`): sama seperti `POST /login` dengan `requires_registration: false`. Token berlaku 15 menit dan sekali pakai; token tidak valid atau kedaluwarsa menghasilkan `422`.
 
 #### `POST /auth/refresh`
 
@@ -487,12 +513,27 @@ Response:
         "role": "user",
         "fundraiser_status": "approved",
         "account_status": "active",
+        "is_google_account": false,
+        "verified_identity": {
+            "full_name": "Ahmad Coba",
+            "nik_masked": "3171********0123",
+            "birth_place": "Jakarta",
+            "birth_date": "1995-05-15",
+            "registration_number": "PG-000001"
+        },
+        "bank_account": {
+            "bank_name": "BCA",
+            "bank_account_holder": "Ahmad Coba",
+            "account_number_masked": "**** **** 7890"
+        },
         "email_verified_at": "2026-01-15T10:00:00Z",
         "created_at": "2026-01-10T08:00:00Z"
     },
     "success": true
 }
 ```
+
+Jika user belum fundraiser `approved`, `verified_identity` dan `bank_account` bernilai `null`.
 
 #### `PUT /profile`
 
@@ -506,6 +547,44 @@ Request (field opsional):
 ```
 
 Response: sama seperti `GET /profile` dengan data terbaru.
+
+#### `PUT /profile/bank-account`
+
+Request:
+```json
+{
+    "bank_name": "BCA",
+    "bank_account_number": "1234567890",
+    "bank_account_holder": "Ahmad Coba"
+}
+```
+
+Response `data`:
+```json
+{
+    "bank_account": {
+        "bank_name": "BCA",
+        "bank_account_holder": "Ahmad Coba",
+        "account_number_masked": "**** **** 7890"
+    }
+}
+```
+
+Error: `403` jika user belum fundraiser `approved`; `422` jika masih ada withdrawal `pending`.
+
+#### `DELETE /profile`
+
+Request akun manual:
+```json
+{ "password": "password123" }
+```
+
+Request akun Google:
+```json
+{ "confirmation": "HAPUS" }
+```
+
+Response `200` (`data: null`). Error `422` jika masih ada campaign `draft`/`pending_verification`/`revision_needed`/`active` atau withdrawal `pending`.
 
 ---
 

@@ -26,4 +26,6 @@ interface CampaignInterface
     public function review(Campaign $campaign, string $status, ?string $adminNotes = null): Campaign;
 
     public function loadRelations(Campaign $campaign): Campaign;
+
+    public function hasOpenCampaignsForUser(int $userId): bool;
 }
