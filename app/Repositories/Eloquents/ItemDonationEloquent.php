@@ -33,7 +33,16 @@ class ItemDonationEloquent implements ItemDonationInterface
         ];
 
         $query = ItemDonation::query()
-            ->with(['itemCategory', 'images', 'user:id,name,avatar'])
+            ->with(['itemCategory', 'images', 'user:id,name,avatar']);
+
+        $userId = auth('sanctum')->id();
+        if ($userId !== null) {
+            $query->withExists([
+                'bookmarks as is_bookmarked' => fn (Builder $bookmarks): Builder => $bookmarks->where('user_id', $userId),
+            ]);
+        }
+
+        $query
             ->when(
                 $status === 'all',
                 fn (Builder $q): Builder => $q->whereIn('status', $publicStatuses),
@@ -208,9 +217,16 @@ class ItemDonationEloquent implements ItemDonationInterface
 
     public function findByIdWithRelations(int $id): ?ItemDonation
     {
-        return ItemDonation::query()
-            ->with(['itemCategory', 'images', 'user:id,name,avatar'])
-            ->find($id);
+        $query = ItemDonation::query()->with(['itemCategory', 'images', 'user:id,name,avatar']);
+        $userId = auth('sanctum')->id();
+
+        if ($userId !== null) {
+            $query->withExists([
+                'bookmarks as is_bookmarked' => fn (Builder $bookmarks): Builder => $bookmarks->where('user_id', $userId),
+            ]);
+        }
+
+        return $query->find($id);
     }
 
     public function findCategoryById(int $id): ?ItemCategory

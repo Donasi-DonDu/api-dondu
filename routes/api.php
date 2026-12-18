@@ -147,6 +147,12 @@ Route::middleware(['auth:sanctum', 'access.token'])->group(function () {
             Route::delete('/{campaignId}', 'destroy')->whereNumber('campaignId');
         });
 
+        Route::prefix('item-donations')->controller(BookmarkController::class)->group(function () {
+            Route::get('/bookmarks', 'itemDonationsIndex');
+            Route::post('/bookmarks', 'storeItemDonation');
+            Route::delete('/bookmarks/{itemDonationId}', 'destroyItemDonation')->whereNumber('itemDonationId');
+        });
+
         Route::prefix('item-donations')->controller(ItemDonationController::class)->group(function () {
             Route::post('/', 'store');
             Route::put('/{id}', 'update')->whereNumber('id');

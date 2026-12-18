@@ -79,6 +79,11 @@ class ItemDonation extends Model
         return $this->hasMany(ItemImage::class)->orderBy('sort_order')->orderBy('id');
     }
 
+    public function bookmarks(): HasMany
+    {
+        return $this->hasMany(Bookmark::class);
+    }
+
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');
