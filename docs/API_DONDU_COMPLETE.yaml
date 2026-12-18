@@ -396,6 +396,72 @@ collection:
                 send: true
                 store: true
               rebuildPath: true
+          - url: "{{ _['url-local'] }}/api/profile/bank-account"
+            name: update fundraiser bank account
+            meta:
+              id: req_8d9f6c647ed14712a0c735a77b80ac31
+              created: 1797550000000
+              modified: 1797550000000
+              isPrivate: false
+              description: Memperbarui rekening bank utama untuk fundraiser yang telah disetujui.
+              sortKey: -1795699999245
+            method: PUT
+            body:
+              mimeType: application/json
+              text: |-
+                {
+                  "bank_name": "BCA",
+                  "bank_account_number": "1234567890",
+                  "bank_account_holder": "Budi Santoso"
+                }
+            headers:
+              - name: Content-Type
+                value: application/json
+            authentication:
+              type: bearer
+              disabled: false
+              token: "{{ _.token_user }}"
+              prefix: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _['url-local'] }}/api/profile"
+            name: delete account
+            meta:
+              id: req_f48298553ee945c8b5f149c99cc03612
+              created: 1797550000000
+              modified: 1797550000000
+              isPrivate: false
+              description: Hapus akun manual dengan password saat ini atau akun Google dengan konfirmasi HAPUS.
+              sortKey: -1795699999240
+            method: DELETE
+            body:
+              mimeType: application/json
+              text: |-
+                {
+                  "password": "password"
+                }
+            headers:
+              - name: Content-Type
+                value: application/json
+            authentication:
+              type: bearer
+              disabled: false
+              token: "{{ _.token_user }}"
+              prefix: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
           - url: "{{ _['url-local'] }}/api/profile/sessions/{{ _.session_id }}"
             name: revoke session
             meta:
@@ -1147,6 +1213,54 @@ collection:
                     }
                     if (response.data && response.data.id) {
                       insomnia.environment.set('user_id', String(response.data.id));
+                    }
+                settings:
+                  renderRequestBody: true
+                  encodeUrl: true
+                  followRedirects: global
+                  cookies:
+                    send: true
+                    store: true
+                  rebuildPath: true
+              - url: "{{ _['url-local'] }}/api/auth/google/complete-registration"
+                name: complete google registration
+                meta:
+                  id: req_8e74cc9f26ba47e6b86582d369b883fd
+                  created: 1797550000000
+                  modified: 1797550000000
+                  isPrivate: false
+                  description: Membuat akun baru dari registration_token hasil Google exchange.
+                  sortKey: -1795699997940
+                method: POST
+                body:
+                  mimeType: application/json
+                  text: |-
+                    {
+                      "registration_token": "{{ _.registration_token }}",
+                      "name": "Budi Santoso",
+                      "phone": "081234567890"
+                    }
+                headers:
+                  - name: Content-Type
+                    value: application/json
+                scripts:
+                  afterResponse: |
+                    const response = insomnia.response.json();
+
+                    insomnia.test('HTTP status code is 201', () => {
+                      insomnia.expect(insomnia.response.code).to.equal(201);
+                    });
+
+                    insomnia.test('Validates completed Google registration', () => {
+                      insomnia.expect(response.success).to.equal(true);
+                      insomnia.expect(response.data).to.include.keys('id', 'name', 'email', 'role', 'token', 'token_type', 'expires_at', 'refresh_token', 'refresh_expires_at');
+                    });
+
+                    if (response.data && response.data.token) {
+                      insomnia.environment.set('token_user', response.data.token);
+                    }
+                    if (response.data && response.data.refresh_token) {
+                      insomnia.environment.set('refresh_token_user', response.data.refresh_token);
                     }
                 settings:
                   renderRequestBody: true
@@ -4052,8 +4166,8 @@ collection:
                     send: true
                     store: true
                   rebuildPath: true
-              - url: "{{ _['url-local'] }}/api/fundraiser-verification"
-                name: submission
+              - url: "{{ _['url-local'] }}/api/fundraiser-verification/submit"
+                name: submit application
                 meta:
                   id: req_49f22db175dd4075aa2a3bfbc7c699de
                   created: 1795663183111
@@ -4066,14 +4180,16 @@ collection:
                   mimeType: application/json
                   text: |-
                     {
-                      "name": "Budi Santoso",
+                      "full_name": "Budi Santoso",
                       "phone": "081234567890",
-                      "address": "Jl. Melati No. 12, Kota Bandung",
-                      "ktp_number": "3271234567890123",
-                      "ktp_image_url": "{{ _.ktp_path }}",
+                      "nik": "3271234567890123",
+                      "birth_place": "Bandung",
+                      "birth_date": "1990-01-15",
+                      "ktp_address": "Jl. Melati No. 12, Kota Bandung",
+                      "gender": "male",
                       "bank_name": "BCA",
                       "bank_account_number": "1234567890",
-                      "bank_account_name": "Budi Santoso",
+                      "bank_account_holder": "Budi Santoso",
                       "agreed_terms": true
                     }
                 headers:
@@ -4104,7 +4220,7 @@ collection:
                     });
 
                     insomnia.test('Validates response data payload structure', () => {
-                      insomnia.expect(response.data).to.include.keys('id', 'user_id', 'ktp_number', 'agreed_terms', 'status');
+                      insomnia.expect(response.data).to.include.keys('id', 'application_number', 'full_name', 'nik', 'status', 'bank_account_holder');
                     });
 
                     if (response.data && response.data.id) {
@@ -4250,8 +4366,8 @@ collection:
                     send: true
                     store: true
                   rebuildPath: true
-              - url: "{{ _['url-local'] }}/api/fundraiser-verifications"
-                name: automated kyc submission
+              - url: "{{ _['url-local'] }}/api/fundraiser-verification/kyc"
+                name: automated kyc verification
                 meta:
                   id: req_a7b8c9d0e1f243456789012345012345
                   created: 1795663183111
@@ -4263,54 +4379,12 @@ collection:
                 body:
                   mimeType: multipart/form-data
                   params:
-                    - name: full_name
-                      value: Budi Santoso
                     - name: ktp_image
                       type: file
                       fileName: ""
                     - name: selfie_image
                       type: file
                       fileName: ""
-                authentication:
-                  type: bearer
-                  disabled: false
-                  token: "{{ _.token_user }}"
-                  prefix: ""
-                scripts:
-                  afterResponse: |
-                    const response = insomnia.response.json();
-
-                    insomnia.test('HTTP status code is 200 or 201', () => {
-                      insomnia.expect(insomnia.response.code).to.be.oneOf([200, 201]);
-                    });
-
-                    insomnia.test('Validates DonDu JSON response envelope', () => {
-                      insomnia.expect(response).to.be.an('object');
-                      insomnia.expect(response).to.have.property('meta');
-                      insomnia.expect(response.meta).to.include.keys('code', 'status', 'message');
-                      insomnia.expect(response.meta.status).to.equal('success');
-                      insomnia.expect(response.meta.message).to.be.a('string');
-                      insomnia.expect(response).to.have.property('data');
-                      insomnia.expect(response).to.have.property('success', true);
-                    });
-                settings:
-                  renderRequestBody: true
-                  encodeUrl: true
-                  followRedirects: global
-                  cookies:
-                    send: true
-                    store: true
-                  rebuildPath: true
-              - url: "{{ _['url-local'] }}/api/fundraiser-verifications/me"
-                name: automated kyc me
-                meta:
-                  id: req_b8c9d0e1f2a344567890123456123456
-                  created: 1795663183111
-                  modified: 1795683142405
-                  isPrivate: false
-                  description: ""
-                  sortKey: -1795699988910
-                method: GET
                 authentication:
                   type: bearer
                   disabled: false
@@ -4328,11 +4402,13 @@ collection:
                       insomnia.expect(response).to.be.an('object');
                       insomnia.expect(response).to.have.property('meta');
                       insomnia.expect(response.meta).to.include.keys('code', 'status', 'message');
-                      insomnia.expect(response.meta.code).to.equal(200);
                       insomnia.expect(response.meta.status).to.equal('success');
                       insomnia.expect(response.meta.message).to.be.a('string');
                       insomnia.expect(response).to.have.property('data');
                       insomnia.expect(response).to.have.property('success', true);
+                    });
+                    insomnia.test('Validates automated KYC result', () => {
+                      insomnia.expect(response.data).to.include.keys('id', 'extracted_nik', 'face_detected_in_ktp', 'face_detected_in_selfie', 'face_matched');
                     });
                 settings:
                   renderRequestBody: true
