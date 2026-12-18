@@ -61,6 +61,7 @@ class ItemDonationResource extends JsonResource
             'unit' => $this->unit,
             'status' => $statusValue,
             'status_label' => $statusEnum?->label() ?? $statusValue,
+            'is_bookmarked' => (bool) ($this->is_bookmarked ?? false),
             'pickup_province' => $this->pickup_province,
             'pickup_city' => $this->pickup_city,
             'pickup_district' => $this->pickup_district,

@@ -13,4 +13,13 @@ return [
     'per_page_integer' => 'Jumlah data per halaman harus berupa angka.',
     'per_page_min' => 'Jumlah data per halaman minimal 1.',
     'per_page_max' => 'Jumlah data per halaman maksimal 50.',
+    'item_donation_list_success' => 'Daftar donasi barang yang di-bookmark berhasil diambil.',
+    'item_donation_list_failed' => 'Gagal mengambil daftar bookmark donasi barang.',
+    'item_donation_created' => 'Donasi barang berhasil ditambahkan ke bookmark.',
+    'item_donation_create_failed' => 'Gagal menambahkan bookmark donasi barang.',
+    'item_donation_deleted' => 'Bookmark donasi barang berhasil dihapus.',
+    'item_donation_delete_failed' => 'Gagal menghapus bookmark donasi barang.',
+    'item_donation_id_required' => 'ID donasi barang wajib diisi.',
+    'item_donation_id_integer' => 'ID donasi barang harus berupa angka.',
+    'item_donation_not_available' => 'Donasi barang tidak tersedia dan tidak dapat di-bookmark.',
 ];

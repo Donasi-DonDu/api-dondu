@@ -4788,6 +4788,132 @@ collection:
                     send: true
                     store: true
                   rebuildPath: true
+              - url: "{{ _['url-local'] }}/api/item-donations/bookmarks?per_page=15"
+                name: item donations list
+                meta:
+                  id: req_94a7c0d4e1b54826a9f06d2c3b7e8150
+                  created: 1797638400000
+                  modified: 1797638400000
+                  isPrivate: false
+                  description: "Daftar donasi barang berstatus available yang di-bookmark user, diurutkan dari bookmark terbaru."
+                  sortKey: -1795699987790
+                method: GET
+                authentication:
+                  type: bearer
+                  disabled: false
+                  token: "{{ _.token_user }}"
+                  prefix: ""
+                scripts:
+                  afterResponse: |
+                    const response = insomnia.response.json();
+
+                    insomnia.test('HTTP status code is 200', () => {
+                      insomnia.expect(insomnia.response.code).to.equal(200);
+                    });
+
+                    insomnia.test('Validates DonDu JSON response envelope and pagination', () => {
+                      insomnia.expect(response).to.have.property('success', true);
+                      insomnia.expect(response.meta).to.include.keys('code', 'status', 'message', 'pagination');
+                      insomnia.expect(response.meta.code).to.equal(200);
+                      insomnia.expect(response.meta.status).to.equal('success');
+                      insomnia.expect(response.data).to.be.an('array');
+                    });
+
+                    insomnia.test('Bookmarked item donations expose bookmark state', () => {
+                      if (response.data.length > 0) {
+                        insomnia.expect(response.data[0]).to.include.keys('id', 'title', 'status', 'is_bookmarked');
+                        insomnia.expect(response.data[0].is_bookmarked).to.equal(true);
+                      }
+                    });
+                settings:
+                  renderRequestBody: true
+                  encodeUrl: true
+                  followRedirects: global
+                  cookies:
+                    send: true
+                    store: true
+                  rebuildPath: true
+              - url: "{{ _['url-local'] }}/api/item-donations/bookmarks"
+                name: item donation store
+                meta:
+                  id: req_a1b8c0d4e1b54826a9f06d2c3b7e8151
+                  created: 1797638400000
+                  modified: 1797638400000
+                  isPrivate: false
+                  description: "Bookmark donasi barang yang harus berstatus available. Gunakan item_donation_id dari katalog."
+                  sortKey: -1795699987780
+                method: POST
+                body:
+                  mimeType: application/json
+                  text: |-
+                    {
+                      "item_donation_id": {{ _.item_donation_id }}
+                    }
+                headers:
+                  - name: Content-Type
+                    value: application/json
+                authentication:
+                  type: bearer
+                  disabled: false
+                  token: "{{ _.token_user }}"
+                  prefix: ""
+                scripts:
+                  afterResponse: |
+                    const response = insomnia.response.json();
+
+                    insomnia.test('HTTP status code is 200', () => {
+                      insomnia.expect(insomnia.response.code).to.equal(200);
+                    });
+
+                    insomnia.test('Validates bookmark response data', () => {
+                      insomnia.expect(response).to.have.property('success', true);
+                      insomnia.expect(response.data).to.include.keys('item_donation_id', 'is_bookmarked');
+                      insomnia.expect(response.data.is_bookmarked).to.equal(true);
+                    });
+                settings:
+                  renderRequestBody: true
+                  encodeUrl: true
+                  followRedirects: global
+                  cookies:
+                    send: true
+                    store: true
+                  rebuildPath: true
+              - url: "{{ _['url-local'] }}/api/item-donations/bookmarks/{{ _.item_donation_id }}"
+                name: item donation delete
+                meta:
+                  id: req_b2c9d0d4e1b54826a9f06d2c3b7e8152
+                  created: 1797638400000
+                  modified: 1797638400000
+                  isPrivate: false
+                  description: "Hapus bookmark donasi barang milik user."
+                  sortKey: -1795699987770
+                method: DELETE
+                authentication:
+                  type: bearer
+                  disabled: false
+                  token: "{{ _.token_user }}"
+                  prefix: ""
+                scripts:
+                  afterResponse: |
+                    const response = insomnia.response.json();
+
+                    insomnia.test('HTTP status code is 200', () => {
+                      insomnia.expect(insomnia.response.code).to.equal(200);
+                    });
+
+                    insomnia.test('Validates unbookmarked response data', () => {
+                      insomnia.expect(response).to.have.property('success', true);
+                      insomnia.expect(response.data).to.include.keys('item_donation_id', 'is_bookmarked');
+                      insomnia.expect(response.data.is_bookmarked).to.equal(false);
+                    });
+                settings:
+                  renderRequestBody: true
+                  encodeUrl: true
+                  followRedirects: global
+                  cookies:
+                    send: true
+                    store: true
+                  rebuildPath: true
           - name: donations
             meta:
               id: fld_2f743a4ddf25ce5136d14bb6e147384d

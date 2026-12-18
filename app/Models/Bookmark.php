@@ -14,6 +14,7 @@ class Bookmark extends Model
     protected $fillable = [
         'user_id',
         'campaign_id',
+        'item_donation_id',
     ];
 
     public function user(): BelongsTo
@@ -24,5 +25,10 @@ class Bookmark extends Model
     public function campaign(): BelongsTo
     {
         return $this->belongsTo(Campaign::class);
+    }
+
+    public function itemDonation(): BelongsTo
+    {
+        return $this->belongsTo(ItemDonation::class);
     }
 }
