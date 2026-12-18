@@ -534,6 +534,62 @@ collection:
                 send: true
                 store: true
               rebuildPath: true
+          - url: "{{ _['url-local'] }}/api/profile/password"
+            name: update password
+            meta:
+              id: req_f2a1c3d4e5b64789a0b1c2d3e4f50001
+              created: 1797550000000
+              modified: 1797550000000
+              isPrivate: false
+              description: "Ubah kata sandi akun yang sedang login (otomatis menghanguskan seluruh token & sesi lama)."
+              sortKey: -1795699999190
+            method: PUT
+            body:
+              mimeType: application/json
+              text: |-
+                {
+                  "current_password": "Password123!",
+                  "password": "NewPassword123!",
+                  "password_confirmation": "NewPassword123!"
+                }
+            headers:
+              - name: Content-Type
+                value: application/json
+            authentication:
+              type: bearer
+              disabled: false
+              token: "{{ _.token_user }}"
+              prefix: ""
+            scripts:
+              afterResponse: |
+                const response = insomnia.response.json();
+
+                insomnia.test('HTTP status code is 200', () => {
+                  insomnia.expect(insomnia.response.code).to.equal(200);
+                });
+
+                insomnia.test('Validates DonDu JSON response envelope', () => {
+                  insomnia.expect(response).to.be.an('object');
+                  insomnia.expect(response).to.have.property('meta');
+                  insomnia.expect(response.meta).to.include.keys('code', 'status', 'message');
+                  insomnia.expect(response.meta.code).to.equal(200);
+                  insomnia.expect(response.meta.status).to.equal('success');
+                  insomnia.expect(response.meta.message).to.be.a('string');
+                  insomnia.expect(response).to.have.property('data');
+                  insomnia.expect(response).to.have.property('success', true);
+                });
+
+                insomnia.test('Validates response data payload structure', () => {
+                  insomnia.expect(response.data).to.be.null;
+                });
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
           - name: reset pw
             meta:
               id: fld_21be51b1e6ab4107a79dfb7dc9b9b4df
@@ -2146,24 +2202,83 @@ collection:
                         send: true
                         store: true
                       rebuildPath: true
+                  - url: "{{ _['url-local'] }}/api/admin/item-categories/{{ _.item_category_id }}"
+                    name: by id
+                    meta:
+                      id: req_f2a1c3d4e5b64789a0b1c2d3e4f50002
+                      created: 1797550000000
+                      modified: 1797550000000
+                      isPrivate: false
+                      description: "Detail kategori barang beserta relasi parent dan children."
+                      sortKey: -1795699995250
+                    method: GET
+                    authentication:
+                      type: bearer
+                      disabled: false
+                      token: "{{ _.token_admin }}"
+                      prefix: ""
+                    scripts:
+                      afterResponse: |
+                        const response = insomnia.response.json();
+
+                        insomnia.test('HTTP status code is 200', () => {
+                          insomnia.expect(insomnia.response.code).to.equal(200);
+                        });
+
+                        insomnia.test('Validates DonDu JSON response envelope', () => {
+                          insomnia.expect(response).to.be.an('object');
+                          insomnia.expect(response).to.have.property('meta');
+                          insomnia.expect(response.meta).to.include.keys('code', 'status', 'message');
+                          insomnia.expect(response.meta.code).to.equal(200);
+                          insomnia.expect(response.meta.status).to.equal('success');
+                          insomnia.expect(response).to.have.property('data');
+                          insomnia.expect(response).to.have.property('success', true);
+                        });
+
+                        insomnia.test('Validates item category detail payload', () => {
+                          insomnia.expect(response.data).to.include.keys('id', 'name', 'slug', 'type', 'default_unit', 'allowed_conditions', 'is_active');
+                        });
+                    settings:
+                      renderRequestBody: true
+                      encodeUrl: true
+                      followRedirects: global
+                      cookies:
+                        send: true
+                        store: true
+                      rebuildPath: true
                   - url: "{{ _['url-local'] }}/api/admin/item-categories"
                     name: store
                     meta:
                       id: req_880444a256b7a23e7e3a8d251d3a513a
                       created: 1795663183111
-                      modified: 1795683142405
+                      modified: 1797550000000
                       isPrivate: false
-                      description: ""
+                      description: "Tambah kategori barang baru beserta metadata aturan validasi form Marketplace."
                       sortKey: -1795699995200
                     method: POST
                     body:
                       mimeType: application/json
                       text: |-
                         {
-                          "name": "Perlengkapan Bayi",
+                          "name": "Elektronik",
+                          "description": "Perangkat elektronik layak pakai untuk kebutuhan belajar dan rumah tangga.",
+                          "examples": "laptop, kipas angin, lampu belajar",
                           "type": "goods",
-                          "unit": "paket",
-                          "icon": "baby"
+                          "default_unit": "unit",
+                          "min_quantity": 1,
+                          "guidelines": [
+                            "Minimal 1 unit.",
+                            "Masih berfungsi normal dan aman digunakan."
+                          ],
+                          "allowed_conditions": [
+                            "new",
+                            "good_used"
+                          ],
+                          "requires_expiry": false,
+                          "min_expiry_days": 0,
+                          "icon": "laptop",
+                          "sort_order": 6,
+                          "is_active": true
                         }
                     headers:
                       - name: Content-Type
@@ -2962,6 +3077,223 @@ collection:
 
                     insomnia.test('Validates response data payload structure', () => {
                       insomnia.expect(response.data).to.be.an('object');
+                    });
+                settings:
+                  renderRequestBody: true
+                  encodeUrl: true
+                  followRedirects: global
+                  cookies:
+                    send: true
+                    store: true
+                  rebuildPath: true
+          - name: faqs
+            meta:
+              id: fld_f2a1c3d4e5b64789a0b1c2d3e4f50003
+              created: 1797550000000
+              modified: 1797550000000
+              sortKey: -1795699993050
+              description: "Manajemen FAQ halaman bantuan oleh Admin."
+            children:
+              - url: "{{ _['url-local'] }}/api/admin/faqs"
+                name: all
+                meta:
+                  id: req_f2a1c3d4e5b64789a0b1c2d3e4f50004
+                  created: 1797550000000
+                  modified: 1797550000000
+                  isPrivate: false
+                  description: "Daftar seluruh FAQ (aktif & nonaktif). Mendukung ?search=..."
+                  sortKey: -1795699993040
+                method: GET
+                authentication:
+                  type: bearer
+                  disabled: false
+                  token: "{{ _.token_admin }}"
+                  prefix: ""
+                scripts:
+                  afterResponse: |
+                    const response = insomnia.response.json();
+
+                    insomnia.test('HTTP status code is 200', () => {
+                      insomnia.expect(insomnia.response.code).to.equal(200);
+                    });
+
+                    insomnia.test('Validates DonDu JSON response envelope', () => {
+                      insomnia.expect(response).to.be.an('object');
+                      insomnia.expect(response).to.have.property('meta');
+                      insomnia.expect(response.meta).to.include.keys('code', 'status', 'message');
+                      insomnia.expect(response.meta.code).to.equal(200);
+                      insomnia.expect(response.meta.status).to.equal('success');
+                      insomnia.expect(response).to.have.property('data');
+                      insomnia.expect(response.data).to.be.an('array');
+                      insomnia.expect(response).to.have.property('success', true);
+                    });
+                settings:
+                  renderRequestBody: true
+                  encodeUrl: true
+                  followRedirects: global
+                  cookies:
+                    send: true
+                    store: true
+                  rebuildPath: true
+              - url: "{{ _['url-local'] }}/api/admin/faqs/{{ _.faq_id }}"
+                name: by id
+                meta:
+                  id: req_f2a1c3d4e5b64789a0b1c2d3e4f50005
+                  created: 1797550000000
+                  modified: 1797550000000
+                  isPrivate: false
+                  description: "Detail FAQ berdasarkan ID."
+                  sortKey: -1795699993030
+                method: GET
+                authentication:
+                  type: bearer
+                  disabled: false
+                  token: "{{ _.token_admin }}"
+                  prefix: ""
+                scripts:
+                  afterResponse: |
+                    const response = insomnia.response.json();
+
+                    insomnia.test('HTTP status code is 200', () => {
+                      insomnia.expect(insomnia.response.code).to.equal(200);
+                    });
+
+                    insomnia.test('Validates FAQ detail payload', () => {
+                      insomnia.expect(response).to.have.property('success', true);
+                      insomnia.expect(response.data).to.include.keys('id', 'question', 'answer', 'sort_order', 'is_active');
+                    });
+                settings:
+                  renderRequestBody: true
+                  encodeUrl: true
+                  followRedirects: global
+                  cookies:
+                    send: true
+                    store: true
+                  rebuildPath: true
+              - url: "{{ _['url-local'] }}/api/admin/faqs"
+                name: store
+                meta:
+                  id: req_f2a1c3d4e5b64789a0b1c2d3e4f50006
+                  created: 1797550000000
+                  modified: 1797550000000
+                  isPrivate: false
+                  description: "Buat FAQ baru."
+                  sortKey: -1795699993020
+                method: POST
+                body:
+                  mimeType: application/json
+                  text: |-
+                    {
+                      "question": "Bagaimana cara mendonasikan barang di DonDu?",
+                      "answer": "Buka menu Donasi Barang, isi detail barang beserta foto dan lokasi, lalu ajukan untuk moderasi Admin.",
+                      "sort_order": 1,
+                      "is_active": true
+                    }
+                headers:
+                  - name: Content-Type
+                    value: application/json
+                authentication:
+                  type: bearer
+                  disabled: false
+                  token: "{{ _.token_admin }}"
+                  prefix: ""
+                scripts:
+                  afterResponse: |
+                    const response = insomnia.response.json();
+
+                    insomnia.test('HTTP status code is 201', () => {
+                      insomnia.expect(insomnia.response.code).to.equal(201);
+                    });
+
+                    insomnia.test('Validates created FAQ payload', () => {
+                      insomnia.expect(response).to.have.property('success', true);
+                      insomnia.expect(response.data).to.include.keys('id', 'question', 'answer', 'sort_order', 'is_active');
+                    });
+
+                    if (response.data && response.data.id) {
+                      insomnia.environment.set('faq_id', String(response.data.id));
+                    }
+                settings:
+                  renderRequestBody: true
+                  encodeUrl: true
+                  followRedirects: global
+                  cookies:
+                    send: true
+                    store: true
+                  rebuildPath: true
+              - url: "{{ _['url-local'] }}/api/admin/faqs/{{ _.faq_id }}"
+                name: update
+                meta:
+                  id: req_f2a1c3d4e5b64789a0b1c2d3e4f50007
+                  created: 1797550000000
+                  modified: 1797550000000
+                  isPrivate: false
+                  description: "Perbarui FAQ berdasarkan ID."
+                  sortKey: -1795699993010
+                method: PUT
+                body:
+                  mimeType: application/json
+                  text: |-
+                    {
+                      "question": "Bagaimana cara mendonasikan barang bekas layak pakai?",
+                      "answer": "Pastikan barang bersih dan masih berfungsi baik, lalu unggah melalui menu Donasi Barang.",
+                      "sort_order": 1,
+                      "is_active": true
+                    }
+                headers:
+                  - name: Content-Type
+                    value: application/json
+                authentication:
+                  type: bearer
+                  disabled: false
+                  token: "{{ _.token_admin }}"
+                  prefix: ""
+                scripts:
+                  afterResponse: |
+                    const response = insomnia.response.json();
+
+                    insomnia.test('HTTP status code is 200', () => {
+                      insomnia.expect(insomnia.response.code).to.equal(200);
+                    });
+
+                    insomnia.test('Validates updated FAQ payload', () => {
+                      insomnia.expect(response).to.have.property('success', true);
+                      insomnia.expect(response.data).to.include.keys('id', 'question', 'answer', 'sort_order', 'is_active');
+                    });
+                settings:
+                  renderRequestBody: true
+                  encodeUrl: true
+                  followRedirects: global
+                  cookies:
+                    send: true
+                    store: true
+                  rebuildPath: true
+              - url: "{{ _['url-local'] }}/api/admin/faqs/{{ _.faq_id }}"
+                name: delete
+                meta:
+                  id: req_f2a1c3d4e5b64789a0b1c2d3e4f50008
+                  created: 1797550000000
+                  modified: 1797550000000
+                  isPrivate: false
+                  description: "Hapus FAQ berdasarkan ID."
+                  sortKey: -1795699993005
+                method: DELETE
+                authentication:
+                  type: bearer
+                  disabled: false
+                  token: "{{ _.token_admin }}"
+                  prefix: ""
+                scripts:
+                  afterResponse: |
+                    const response = insomnia.response.json();
+
+                    insomnia.test('HTTP status code is 200', () => {
+                      insomnia.expect(insomnia.response.code).to.equal(200);
+                    });
+
+                    insomnia.test('Validates delete FAQ response', () => {
+                      insomnia.expect(response).to.have.property('success', true);
+                      insomnia.expect(response.data).to.be.null;
                     });
                 settings:
                   renderRequestBody: true
@@ -4693,6 +5025,37 @@ collection:
                   sortKey: -1795699987200
                   description: "Katalog P2P Donasi Barang ala Facebook Marketplace (Geoly radius search, Simpan Draf, s/d 10 foto, tags, SKU privat, preferensi pertemuan, & moderasi Admin)."
                 children:
+                  - url: "{{ _['url-local'] }}/api/item-donations/filters"
+                    name: filter options (marketplace sidebar)
+                    meta:
+                      id: req_f2a1c3d4e5b64789a0b1c2d3e4f50009
+                      created: 1797550000000
+                      modified: 1797550000000
+                      isPrivate: false
+                      description: "Opsi filter sidebar Marketplace Donasi Barang (kategori aktif + jumlah barang tersedia, kondisi, provinsi/kota, posted_within, sort, dan radius)."
+                      sortKey: -1795699987195
+                    method: GET
+                    scripts:
+                      afterResponse: |
+                        const response = insomnia.response.json();
+
+                        insomnia.test('HTTP status code is 200', () => {
+                          insomnia.expect(insomnia.response.code).to.equal(200);
+                        });
+
+                        insomnia.test('Validates marketplace filter metadata structure', () => {
+                          insomnia.expect(response).to.have.property('success', true);
+                          insomnia.expect(response.data).to.include.keys('categories', 'conditions', 'locations', 'posted_within_options', 'sort_options', 'radius_options_km', 'total_available_items');
+                          insomnia.expect(response.data.categories).to.be.an('array');
+                        });
+                    settings:
+                      renderRequestBody: true
+                      encodeUrl: true
+                      followRedirects: global
+                      cookies:
+                        send: true
+                        store: true
+                      rebuildPath: true
                   - url: "{{ _['url-local'] }}/api/item-donations?per_page=15"
                     name: public catalog
                     meta:
@@ -5657,6 +6020,66 @@ collection:
                 send: true
                 store: true
               rebuildPath: true
+          - url: "{{ _['url-local'] }}/api/item-categories?tree=1"
+            name: item categories
+            meta:
+              id: req_f2a1c3d4e5b64789a0b1c2d3e4f50010
+              created: 1797550000000
+              modified: 1797550000000
+              isPrivate: false
+              description: "Daftar kategori donasi barang aktif beserta metadata form (?type=food|goods, ?tree=1, ?only_roots=1, ?search=...)."
+              sortKey: -1795699986050
+            method: GET
+            scripts:
+              afterResponse: |
+                const response = insomnia.response.json();
+
+                insomnia.test('HTTP status code is 200', () => {
+                  insomnia.expect(insomnia.response.code).to.equal(200);
+                });
+
+                insomnia.test('Validates item categories list payload', () => {
+                  insomnia.expect(response).to.have.property('success', true);
+                  insomnia.expect(response.data).to.be.an('array');
+                });
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _['url-local'] }}/api/faqs"
+            name: faqs
+            meta:
+              id: req_f2a1c3d4e5b64789a0b1c2d3e4f50011
+              created: 1797550000000
+              modified: 1797550000000
+              isPrivate: false
+              description: "Daftar FAQ aktif untuk halaman bantuan (mendukung ?search=...)."
+              sortKey: -1795699986025
+            method: GET
+            scripts:
+              afterResponse: |
+                const response = insomnia.response.json();
+
+                insomnia.test('HTTP status code is 200', () => {
+                  insomnia.expect(insomnia.response.code).to.equal(200);
+                });
+
+                insomnia.test('Validates public FAQs list payload', () => {
+                  insomnia.expect(response).to.have.property('success', true);
+                  insomnia.expect(response.data).to.be.an('array');
+                });
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
           - url: "{{ _['url-local'] }}/api/disbursements?per_page=15"
             name: disbursements
             meta:
@@ -5805,6 +6228,7 @@ environments:
     fundraiser_application_id: '1'
     campaign_category_id: '1'
     item_category_id: '1'
+    faq_id: '1'
     master_location_id: '1'
     otp: '123456'
     reset_token: sample-reset-token
