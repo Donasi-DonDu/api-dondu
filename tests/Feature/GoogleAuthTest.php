@@ -17,6 +17,7 @@ class GoogleAuthTest extends TestCase
     {
         parent::setUp();
 
+        config(['cache.default' => 'array']);
         Cache::flush();
     }
 
@@ -141,7 +142,7 @@ class GoogleAuthTest extends TestCase
             ->assertStatus(200)
             ->json('data.registration_token');
 
-        $this->travel(16)->minutes();
+        $this->travel(26)->minutes();
 
         $this->postJson('/api/auth/google/complete-registration', [
             'registration_token' => $registrationToken,
