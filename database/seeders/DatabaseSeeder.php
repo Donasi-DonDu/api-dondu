@@ -10,11 +10,23 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             UserSeeder::class,
+            FundraiserApplicationSeeder::class,
             CampaignCategorySeeder::class,
             ItemCategorySeeder::class,
             CampaignSeeder::class,
             MoneyDonationSeeder::class,
+            PaymentLogSeeder::class,
+            WithdrawalSeeder::class,
+            UsageReportSeeder::class,
+            CampaignCommentSeeder::class,
             ItemDonationSeeder::class,
+            ItemImageSeeder::class,
+            BookmarkSeeder::class,
+            ConversationSeeder::class,
+            NotificationSeeder::class,
+            FaqSeeder::class,
+            SettingSeeder::class,
+            AuditLogSeeder::class,
         ]);
     }
 }

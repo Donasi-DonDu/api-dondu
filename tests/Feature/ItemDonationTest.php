@@ -342,11 +342,25 @@ class ItemDonationTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         $this->seed(DatabaseSeeder::class);
 
-        $this->assertDatabaseCount('users', 6);
+        $this->assertDatabaseCount('users', 8);
+        $this->assertDatabaseCount('fundraiser_applications', 4);
         $this->assertDatabaseCount('campaign_categories', 5);
         $this->assertDatabaseCount('item_categories', 5);
-        $this->assertDatabaseCount('campaigns', 2);
-        $this->assertDatabaseCount('money_donations', 3);
-        $this->assertDatabaseCount('item_donations', 6);
+        $this->assertDatabaseCount('campaigns', 9);
+        $this->assertDatabaseCount('money_donations', 17);
+        $this->assertDatabaseCount('payment_logs', 16);
+        $this->assertDatabaseCount('withdrawals', 6);
+        $this->assertDatabaseCount('usage_reports', 4);
+        $this->assertDatabaseCount('campaign_comments', 6);
+        $this->assertDatabaseCount('item_donations', 9);
+        $this->assertDatabaseCount('item_images', 13);
+        $this->assertDatabaseCount('bookmarks', 8);
+        $this->assertDatabaseCount('conversations', 3);
+        $this->assertDatabaseCount('messages', 6);
+        $this->assertDatabaseCount('notifications', 6);
+        $this->assertDatabaseCount('notification_reads', 1);
+        $this->assertDatabaseCount('faqs', 6);
+        $this->assertDatabaseCount('settings', 5);
+        $this->assertDatabaseCount('audit_logs', 4);
     }
 }

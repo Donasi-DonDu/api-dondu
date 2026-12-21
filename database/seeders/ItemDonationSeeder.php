@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Enums\ItemAvailabilityType;
 use App\Enums\ItemCondition;
 use App\Enums\ItemDonationStatus;
+use App\Enums\ItemMeetupPreference;
 use App\Models\ItemCategory;
 use App\Models\ItemDonation;
 use App\Models\User;
@@ -14,8 +15,11 @@ class ItemDonationSeeder extends Seeder
 {
     public function run(): void
     {
+        $admin = User::where('email', 'admin@dondu.id')->firstOrFail();
         $budi = User::where('email', 'budi.verified@dondu.id')->firstOrFail();
         $siti = User::where('email', 'siti.verified@dondu.id')->firstOrFail();
+        $andi = User::where('email', 'andi.user@dondu.id')->firstOrFail();
+        $rina = User::where('email', 'rina.user@dondu.id')->firstOrFail();
 
         $categories = ItemCategory::all()->keyBy('slug');
 
@@ -24,7 +28,8 @@ class ItemDonationSeeder extends Seeder
                 'user_id' => $budi->id,
                 'item_category_id' => $categories['makanan-instan']->id,
                 'title' => 'Paket Mie Instan & Beras 5kg Tersegel',
-                'description' => '3 kardus mie instan dan beras kemasan 5kg masih tersegel pabrik.',
+                'description' => '3 kardus mie instan dan beras kemasan 5kg masih tersegel pabrik. Cocok untuk dapur umum atau keluarga yang membutuhkan.',
+                'tags' => ['sembako', 'beras', 'mie-instan', 'tersegel'],
                 'condition' => ItemCondition::Sealed,
                 'quantity' => 3,
                 'unit' => 'kardus',
@@ -36,13 +41,17 @@ class ItemDonationSeeder extends Seeder
                 'pickup_latitude' => -7.27,
                 'pickup_longitude' => 112.75,
                 'pickup_radius_km' => 3,
+                'meetup_preferences' => [ItemMeetupPreference::DoorPickup->value, ItemMeetupPreference::PublicMeetup->value],
                 'expired_at' => now()->addDays(90)->toDateString(),
+                'reviewed_by' => $admin->id,
+                'reviewed_at' => now()->subDays(5),
             ],
             [
                 'user_id' => $budi->id,
                 'item_category_id' => $categories['pakaian']->id,
                 'title' => 'Jaket & Kaos Dewasa Layak Pakai',
-                'description' => '10 pcs pakaian dewasa bersih sudah dicuci dan dilipat rapi.',
+                'description' => '10 pcs pakaian dewasa bersih sudah dicuci dan dilipat rapi. Ukuran bervariasi M hingga XL.',
+                'tags' => ['pakaian', 'jaket', 'kaos', 'dewasa'],
                 'condition' => ItemCondition::GoodUsed,
                 'quantity' => 10,
                 'unit' => 'pcs',
@@ -54,13 +63,17 @@ class ItemDonationSeeder extends Seeder
                 'pickup_latitude' => -7.36,
                 'pickup_longitude' => 112.73,
                 'pickup_radius_km' => 3,
+                'meetup_preferences' => [ItemMeetupPreference::PublicMeetup->value],
                 'expired_at' => null,
+                'reviewed_by' => $admin->id,
+                'reviewed_at' => now()->subDays(4),
             ],
             [
                 'user_id' => $siti->id,
                 'item_category_id' => $categories['perlengkapan-sekolah-buku']->id,
                 'title' => 'Tas Sekolah & Paket Buku Tulis Baru',
-                'description' => '5 paket tas sekolah beserta buku tulis dan alat tulis baru.',
+                'description' => '5 paket tas sekolah beserta buku tulis dan alat tulis baru untuk siswa SD/SMP.',
+                'tags' => ['sekolah', 'tas', 'buku-tulis', 'alat-tulis'],
                 'condition' => ItemCondition::New,
                 'quantity' => 5,
                 'unit' => 'pcs',
@@ -72,13 +85,17 @@ class ItemDonationSeeder extends Seeder
                 'pickup_latitude' => -7.94,
                 'pickup_longitude' => 112.61,
                 'pickup_radius_km' => 3,
+                'meetup_preferences' => [ItemMeetupPreference::DoorPickup->value, ItemMeetupPreference::DoorDelivery->value],
                 'expired_at' => null,
+                'reviewed_by' => $admin->id,
+                'reviewed_at' => now()->subDays(3),
             ],
             [
                 'user_id' => $siti->id,
                 'item_category_id' => $categories['perlengkapan-ibadah-kebersihan']->id,
                 'title' => 'Mukena & Sajadah Bersih Siap Pakai',
-                'description' => '4 set mukena dan sajadah dalam kondisi sangat baik.',
+                'description' => '4 set mukena dan sajadah dalam kondisi sangat baik, sudah dicuci wangi dan siap digunakan.',
+                'tags' => ['ibadah', 'mukena', 'sajadah'],
                 'condition' => ItemCondition::GoodUsed,
                 'quantity' => 4,
                 'unit' => 'pcs',
@@ -90,13 +107,17 @@ class ItemDonationSeeder extends Seeder
                 'pickup_latitude' => -7.98,
                 'pickup_longitude' => 112.63,
                 'pickup_radius_km' => 3,
+                'meetup_preferences' => [ItemMeetupPreference::PublicMeetup->value],
                 'expired_at' => null,
+                'reviewed_by' => $admin->id,
+                'reviewed_at' => now()->subDays(3),
             ],
             [
                 'user_id' => $budi->id,
                 'item_category_id' => $categories['peralatan-rumah-tangga-lainnya']->id,
                 'title' => 'Kipas Angin Berdiri Normal & Terawat',
-                'description' => '1 unit kipas angin berdiri masih berfungsi normal dengan 3 kecepatan.',
+                'description' => '1 unit kipas angin berdiri masih berfungsi normal dengan 3 kecepatan. Kabel utuh dan bersih.',
+                'tags' => ['elektronik', 'kipas-angin', 'rumah-tangga'],
                 'condition' => ItemCondition::GoodUsed,
                 'quantity' => 1,
                 'unit' => 'pcs',
@@ -108,13 +129,17 @@ class ItemDonationSeeder extends Seeder
                 'pickup_latitude' => -7.17,
                 'pickup_longitude' => 112.63,
                 'pickup_radius_km' => 3,
+                'meetup_preferences' => [ItemMeetupPreference::DoorPickup->value],
                 'expired_at' => null,
+                'reviewed_by' => $admin->id,
+                'reviewed_at' => now()->subDays(2),
             ],
             [
                 'user_id' => $siti->id,
                 'item_category_id' => $categories['pakaian']->id,
                 'title' => 'Seragam Sekolah SD Ukuran L (Sudah Habis)',
                 'description' => 'Seragam SD bersih layak pakai yang sudah selesai disalurkan.',
+                'tags' => ['seragam', 'sd', 'pakaian'],
                 'condition' => ItemCondition::GoodUsed,
                 'quantity' => 6,
                 'unit' => 'pcs',
@@ -126,19 +151,87 @@ class ItemDonationSeeder extends Seeder
                 'pickup_latitude' => -7.30,
                 'pickup_longitude' => 112.74,
                 'pickup_radius_km' => 3,
+                'meetup_preferences' => [ItemMeetupPreference::PublicMeetup->value],
                 'expired_at' => null,
+                'reviewed_by' => $admin->id,
+                'reviewed_at' => now()->subDays(7),
+            ],
+            [
+                'user_id' => $andi->id,
+                'item_category_id' => $categories['pakaian']->id,
+                'title' => 'Selimut Bayi & Perlengkapan Hangat',
+                'description' => '3 buah selimut bayi berbahan katun lembut, baru dicuci bersih. Menunggu moderasi admin.',
+                'tags' => ['bayi', 'selimut', 'hangat'],
+                'condition' => ItemCondition::GoodUsed,
+                'quantity' => 3,
+                'unit' => 'pcs',
+                'availability_type' => ItemAvailabilityType::InStock,
+                'status' => ItemDonationStatus::PendingModeration,
+                'pickup_province' => 'Jawa Timur',
+                'pickup_city' => 'Sidoarjo',
+                'pickup_district' => 'Waru',
+                'pickup_latitude' => -7.35,
+                'pickup_longitude' => 112.72,
+                'pickup_radius_km' => 5,
+                'meetup_preferences' => [ItemMeetupPreference::DoorPickup->value, ItemMeetupPreference::PublicMeetup->value],
+                'expired_at' => null,
+                'reviewed_by' => null,
+                'reviewed_at' => null,
+            ],
+            [
+                'user_id' => $rina->id,
+                'item_category_id' => $categories['peralatan-rumah-tangga-lainnya']->id,
+                'title' => 'Kompor Portable Gas Kaleng',
+                'description' => '1 unit kompor portable lengkap dengan koper penyimpanan, kondisi normal. Menunggu moderasi admin.',
+                'tags' => ['kompor', 'dapur', 'portable'],
+                'condition' => ItemCondition::GoodUsed,
+                'quantity' => 1,
+                'unit' => 'pcs',
+                'availability_type' => ItemAvailabilityType::SingleItem,
+                'status' => ItemDonationStatus::PendingModeration,
+                'pickup_province' => 'Jawa Timur',
+                'pickup_city' => 'Gresik',
+                'pickup_district' => 'Kebomas',
+                'pickup_latitude' => -7.16,
+                'pickup_longitude' => 112.64,
+                'pickup_radius_km' => 5,
+                'meetup_preferences' => [ItemMeetupPreference::PublicMeetup->value],
+                'expired_at' => null,
+                'reviewed_by' => null,
+                'reviewed_at' => null,
+            ],
+            [
+                'user_id' => $andi->id,
+                'item_category_id' => $categories['pakaian']->id,
+                'title' => 'Kemeja Kerja Bekas (Kondisi Sobek)',
+                'description' => 'Kemeja bekas dengan beberapa sobekan di bagian lengan.',
+                'tags' => ['kemeja'],
+                'condition' => ItemCondition::GoodUsed,
+                'quantity' => 2,
+                'unit' => 'pcs',
+                'availability_type' => ItemAvailabilityType::InStock,
+                'status' => ItemDonationStatus::Rejected,
+                'pickup_province' => 'Jawa Timur',
+                'pickup_city' => 'Sidoarjo',
+                'pickup_district' => 'Waru',
+                'pickup_latitude' => -7.35,
+                'pickup_longitude' => 112.72,
+                'pickup_radius_km' => 3,
+                'meetup_preferences' => [ItemMeetupPreference::PublicMeetup->value],
+                'expired_at' => null,
+                'rejection_reason' => 'Kondisi barang sobek dan tidak memenuhi standar kelayakan pakai.',
+                'reviewed_by' => $admin->id,
+                'reviewed_at' => now()->subDays(1),
             ],
         ];
 
         foreach ($items as $itemData) {
-            $attributes = ItemDonation::factory()->make($itemData)->toArray();
-
             ItemDonation::updateOrCreate(
                 [
                     'user_id' => $itemData['user_id'],
                     'title' => $itemData['title'],
                 ],
-                $attributes
+                $itemData
             );
         }
     }
