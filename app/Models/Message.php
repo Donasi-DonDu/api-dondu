@@ -10,7 +10,7 @@ class Message extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['conversation_id', 'sender_id', 'content', 'read_at'];
+    protected $fillable = ['conversation_id', 'sender_id', 'content', 'image_path', 'read_at'];
 
     protected function casts(): array
     {

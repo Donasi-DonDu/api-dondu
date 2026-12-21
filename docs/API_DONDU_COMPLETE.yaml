@@ -5861,6 +5861,40 @@ collection:
                     send: true
                     store: true
                   rebuildPath: true
+              - url: "{{ _['url-local'] }}/api/conversations/{{ _.conversation_id }}/messages"
+                name: send image message
+                meta:
+                  id: req_3d19522b6f2249fc8ec2c501fe529989
+                  created: 1796742000000
+                  modified: 1796742000000
+                  isPrivate: false
+                  description: "Kirim foto dari galeri atau hasil capture kamera sebagai pesan chat. Field content opsional; foto jpg, jpeg, png, atau webp maksimal 5 MB."
+                  sortKey: -1795699986755
+                method: POST
+                body:
+                  mimeType: multipart/form-data
+                  params:
+                    - name: content
+                      value: "Foto barang yang ingin saya tanyakan."
+                    - name: image
+                      type: file
+                      fileName: ""
+                authentication:
+                  type: bearer
+                  disabled: false
+                  token: "{{ _.token_user }}"
+                  prefix: ""
+                headers:
+                  - name: Accept
+                    value: application/json
+                settings:
+                  renderRequestBody: true
+                  encodeUrl: true
+                  followRedirects: global
+                  cookies:
+                    send: true
+                    store: true
+                  rebuildPath: true
               - url: "{{ _['url-local'] }}/api/conversations/{{ _.conversation_id }}/read"
                 name: mark conversation read
                 meta:

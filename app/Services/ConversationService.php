@@ -2,14 +2,17 @@
 
 namespace App\Services;
 
+use App\Contracts\FileStorageInterface;
 use App\Contracts\TransactionManagerInterface;
 use App\Enums\ItemDonationStatus;
+use App\Helpers\UploadType;
 use App\Models\Conversation;
 use App\Models\User;
 use App\Repositories\Contracts\CampaignInterface;
 use App\Repositories\Contracts\ConversationInterface;
 use App\Repositories\Contracts\ItemDonationInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -21,6 +24,7 @@ class ConversationService
         private readonly CampaignInterface $campaignRepo,
         private readonly ItemDonationInterface $itemDonationRepo,
         private readonly TransactionManagerInterface $transactionManager,
+        private readonly FileStorageInterface $fileStorage,
     ) {}
 
     public function list(User $user, string $filter, int $perPage): LengthAwarePaginator
@@ -73,12 +77,16 @@ class ConversationService
     public function send(int $conversationId, User $user, array $data): array
     {
         $conversation = $this->getParticipantConversation($conversationId, $user);
-        $content = $data['content'];
+        $content = $data['content'] ?? null;
+        $imagePath = isset($data['image']) && $data['image'] instanceof UploadedFile
+            ? $this->fileStorage->store($data['image'], UploadType::ChatImage->directory().'/'.$user->id, UploadType::ChatImage->visibility())
+            : null;
 
-        return $this->transactionManager->run(function () use ($conversation, $user, $content): array {
+        return $this->transactionManager->run(function () use ($conversation, $user, $content, $imagePath): array {
             $message = $this->conversationRepo->createMessage($conversation, [
                 'sender_id' => $user->id,
                 'content' => $content,
+                'image_path' => $imagePath,
             ]);
             $this->conversationRepo->updateConversation($conversation, [
                 'donor_archived_at' => null,

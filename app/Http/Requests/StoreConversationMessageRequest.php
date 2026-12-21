@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Helpers\UploadType;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreConversationMessageRequest extends FormRequest
@@ -20,6 +21,17 @@ class StoreConversationMessageRequest extends FormRequest
 
     public function rules(): array
     {
-        return ['content' => ['required', 'string', 'min:1', 'max:5000']];
+        $imageType = UploadType::ChatImage;
+
+        return [
+            'content' => ['nullable', 'string', 'min:1', 'max:5000', 'required_without:image'],
+            'image' => [
+                'nullable',
+                'file',
+                'mimes:'.implode(',', $imageType->allowedExtensions()),
+                'max:'.$imageType->maxSizeKb(),
+                'required_without:content',
+            ],
+        ];
     }
 }
