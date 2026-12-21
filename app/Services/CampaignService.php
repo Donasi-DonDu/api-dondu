@@ -218,6 +218,39 @@ class CampaignService
         return $result;
     }
 
+    public function deactivate(int $id, string $reason, int $adminId): array
+    {
+        $result = $this->transactionManager->run(function () use ($id, $reason, $adminId): array {
+            $campaign = $this->findById($id)['campaign'];
+
+            if ($campaign->status !== CampaignStatus::ACTIVE) {
+                throw ValidationException::withMessages([
+                    'campaign' => trans('campaign.not_active_deactivatable'),
+                ]);
+            }
+
+            $oldStatus = $campaign->status->value;
+            $deactivated = $this->campaignRepo->review($campaign, CampaignStatus::DEACTIVATED->value, $reason);
+
+            $this->auditLogService->record(
+                $adminId,
+                'deactivate',
+                Campaign::class,
+                $deactivated->id,
+                ['status' => $oldStatus],
+                ['status' => CampaignStatus::DEACTIVATED->value],
+                $reason
+            );
+
+            return ['campaign' => $deactivated];
+        });
+
+        $this->cacheManager->invalidateNamespace(self::PUBLIC_CACHE_NAMESPACE);
+        $this->cacheManager->forget(AdminDashboardService::CACHE_KEY);
+
+        return $result;
+    }
+
     public function delete(int $id, int $userId): array
     {
         return $this->transactionManager->run(function () use ($id, $userId): array {

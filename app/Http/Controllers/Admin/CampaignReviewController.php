@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\CampaignStatus;
 use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\DeactivateCampaignRequest;
 use App\Http\Requests\IndexAdminCampaignRequest;
 use App\Http\Requests\ReviewCampaignRequest;
 use App\Http\Resources\CampaignCollection;
@@ -59,6 +60,30 @@ class CampaignReviewController extends Controller
     public function revision(ReviewCampaignRequest $request, int $id): JsonResponse
     {
         return $this->review($request, $id, CampaignStatus::REVISION_NEEDED->value);
+    }
+
+    public function deactivate(DeactivateCampaignRequest $request, int $id): JsonResponse
+    {
+        try {
+            $result = $this->campaignService->deactivate(
+                $id,
+                $request->validated('admin_notes'),
+                $request->user()?->id
+            );
+
+            return ResponseHelper::success(
+                new CampaignResource($result['campaign']),
+                trans('campaign.deactivated_success')
+            );
+        } catch (ValidationException $e) {
+            return ResponseHelper::error(null, $e->getMessage(), 422, $e->errors());
+        } catch (HttpExceptionInterface $e) {
+            return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
+        } catch (Throwable $th) {
+            Log::error('Failed to deactivate campaign.', ['campaign_id' => $id, 'exception' => $th]);
+
+            return ResponseHelper::error(null, trans('campaign.deactivate_failed'), 500);
+        }
     }
 
     private function review(ReviewCampaignRequest $request, int $id, string $status): JsonResponse

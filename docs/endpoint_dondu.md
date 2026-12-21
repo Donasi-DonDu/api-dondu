@@ -196,6 +196,7 @@ Semua endpoint di bagian ini membutuhkan Auth dengan role `admin`.
 | POST | `/admin/campaigns/{id}/approve` | Setujui campaign |
 | POST | `/admin/campaigns/{id}/reject` | Tolak campaign |
 | POST | `/admin/campaigns/{id}/revision` | Kembalikan untuk perbaikan |
+| POST | `/admin/campaigns/{id}/deactivate` | Nonaktifkan campaign aktif (wajib `admin_notes`) |
 | GET | `/admin/withdrawals` | Daftar pengajuan pencairan dana (filter `status`, `campaign_id`, `per_page`) |
 | PUT | `/admin/withdrawals/{id}/verify` | Verifikasi pencairan (`disbursed` dengan bukti transfer & referensi, atau `rejected` dengan `admin_notes`) |
 
@@ -1611,6 +1612,33 @@ Request:
 
 #### `POST /admin/campaigns/1/revision` — revisi (opsional `admin_notes`).
 
+#### `POST /admin/campaigns/1/deactivate`
+
+Request:
+```json
+{
+    "admin_notes": "Campaign melanggar aturan platform (provokasi)."
+}
+```
+
+Response `200`:
+```json
+{
+    "meta": {
+        "code": 200,
+        "status": "success",
+        "message": "Campaign berhasil dinonaktifkan."
+    },
+    "data": {
+        "id": 1,
+        "status": "deactivated",
+        "admin_notes": "Campaign melanggar aturan platform (provokasi).",
+        "reviewed_at": "2026-12-21T10:00:00Z"
+    },
+    "success": true
+}
+```
+
 ---
 
 ### Withdrawal Review (Admin)
@@ -1696,7 +1724,7 @@ KYC_SERVICE_URL=https://kyc.dondu.co-id.id/
 |---|---|
 | Account status | `active`, `inactive`, `under_review` |
 | Fundraiser status | `none`, `pending`, `pending_verification`, `revision_needed`, `approved`, `rejected` |
-| Campaign status | `draft`, `pending_verification`, `revision_needed`, `active`, `completed`, `rejected` |
+| Campaign status | `draft`, `pending_verification`, `revision_needed`, `active`, `completed`, `deactivated`, `rejected` |
 | Donation type | `money` |
 | Item category type | `food`, `goods` |
 | Item condition | `new`, `good_used`, `sealed` |

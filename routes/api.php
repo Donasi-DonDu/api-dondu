@@ -316,6 +316,7 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'access.token', 'account.act
         Route::post('/{id}/approve', 'approve')->whereNumber('id');
         Route::post('/{id}/reject', 'reject')->whereNumber('id');
         Route::post('/{id}/revision', 'revision')->whereNumber('id');
+        Route::post('/{id}/deactivate', 'deactivate')->whereNumber('id');
     });
 
     Route::prefix('withdrawals')->controller(WithdrawalReviewController::class)->group(function () {

@@ -222,8 +222,6 @@ Solve the task with the smallest complete diff while strictly obeying all rules 
 3. **Mandatory Layers:** Keep `FormRequest` → `Controller` → `Service` → `Repository (Contract + Eloquent)` → `JsonResource` intact without extra wrappers.
 4. **Tests:** Write/update focused PHPUnit feature tests (`php artisan make:test --phpunit {name}`, no suite prefix, using factories & `fake()`) for non-trivial logic, auth, or money/item calculations.
 
----
-
 ## Strict Guardrails (ALL AGENTS)
 
 * **NEVER Execute Tests:** Strictly forbidden from running `php artisan test`, `vendor/bin/phpunit`, `pest`, or any test runner. The user runs all tests manually.
@@ -237,7 +235,13 @@ Solve the task with the smallest complete diff while strictly obeying all rules 
   * Only create documentation files if explicitly requested.
 * **Post-Change Verification:** Run `php -l` and `vendor/bin/pint --dirty --format agent` on modified PHP files, then list created/updated test files for the user.
 
----
+## Aturan Pembaruan Dokumentasi API (Wajib)
+
+Setiap kali menambahkan, mengubah, atau menghapus endpoint, parameter request, format response, kode HTTP, atau nilai enum/status:
+1. Perbarui katalog endpoint (`endpoint_dondu.txt`) beserta contoh request/response dan catatan validasi terbaru.
+2. Perbarui dokumen ringkasan API, `README.md`, dan dokumentasi ERD jika memuat daftar endpoint atau enum yang berubah.
+3. Jika repositori memiliki koleksi Postman/Insomnia atau spesifikasi OpenAPI/Swagger, selaraskan perubahannya juga.
+4. Cantumkan daftar file dokumentasi yang diperbarui pada ringkasan akhir pekerjaan. Jika ada dokumen referensi yang tidak berada di dalam repositori, sebutkan bagian yang perlu diperbarui secara manual.
 
 ## Tools & Exploration (Token-Efficient)
 
