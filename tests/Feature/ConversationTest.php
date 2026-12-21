@@ -10,6 +10,8 @@ use App\Models\ItemDonation;
 use App\Models\Message;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -241,6 +243,44 @@ class ConversationTest extends TestCase
             ->assertJsonPath('meta.status', 'success');
 
         $this->assertNotNull($secondMessage->fresh()->read_at);
+    }
+
+    public function test_participant_can_send_an_image_message(): void
+    {
+        Storage::fake('public');
+
+        $fundraiser = User::factory()->verified()->create();
+        $donor = User::factory()->create();
+        $campaign = Campaign::factory()->create([
+            'user_id' => $fundraiser->id,
+            'status' => CampaignStatus::ACTIVE->value,
+        ]);
+        $conversation = Conversation::create([
+            'campaign_id' => $campaign->id,
+            'donor_id' => $donor->id,
+            'fundraiser_id' => $fundraiser->id,
+        ]);
+
+        Sanctum::actingAs($donor);
+
+        $response = $this->post("/api/conversations/{$conversation->id}/messages", [
+            'image' => UploadedFile::fake()->image('donation.jpg'),
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('meta.status', 'success')
+            ->assertJsonPath('data.content', null)
+            ->assertJsonPath('data.is_mine', true);
+
+        $files = Storage::disk('public')->files('chat-images/'.$donor->id);
+
+        $this->assertCount(1, $files);
+        $this->assertNotNull($response->json('data.image_url'));
+        $this->assertDatabaseHas('messages', [
+            'conversation_id' => $conversation->id,
+            'sender_id' => $donor->id,
+            'image_path' => $files[0],
+        ]);
     }
 
     public function test_participant_can_favorite_and_archive_conversation(): void

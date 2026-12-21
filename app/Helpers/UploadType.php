@@ -11,6 +11,7 @@ enum UploadType: string
     case UsageReport = 'usage_report';
     case TransferProof = 'transfer_proof';
     case ItemImage = 'item_image';
+    case ChatImage = 'chat_image';
 
     public function directory(): string
     {
@@ -20,6 +21,7 @@ enum UploadType: string
             self::UsageReport => 'usage-reports',
             self::TransferProof => 'transfer-proofs',
             self::ItemImage => 'item-images',
+            self::ChatImage => 'chat-images',
         };
     }
 
@@ -31,7 +33,7 @@ enum UploadType: string
     public function allowedExtensions(): array
     {
         return match ($this) {
-            self::Avatar, self::Poster, self::ItemImage => ['jpg', 'jpeg', 'png', 'webp'],
+            self::Avatar, self::Poster, self::ItemImage, self::ChatImage => ['jpg', 'jpeg', 'png', 'webp'],
             self::UsageReport, self::TransferProof => ['jpg', 'jpeg', 'png', 'webp', 'pdf'],
         };
     }
@@ -45,7 +47,7 @@ enum UploadType: string
     {
         return $user->isActive() && match ($this) {
             self::Poster, self::UsageReport => $user->isFundraiser(),
-            self::Avatar, self::ItemImage => true,
+            self::Avatar, self::ItemImage, self::ChatImage => true,
             self::TransferProof => $user->isAdmin(),
         };
     }
