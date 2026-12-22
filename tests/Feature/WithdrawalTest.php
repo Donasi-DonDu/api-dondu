@@ -11,6 +11,7 @@ use App\Models\MoneyDonation;
 use App\Models\User;
 use App\Models\Withdrawal;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -321,5 +322,113 @@ class WithdrawalTest extends TestCase
             ->assertStatus(422)
             ->assertJsonPath('meta.status', 'error')
             ->assertJsonValidationErrors(['campaign_id'], 'meta.errors');
+    }
+
+    public function test_admin_can_transition_withdrawal_through_approved_processing_and_disbursed(): void
+    {
+        Storage::fake('public');
+
+        $admin = User::factory()->admin()->create();
+        $fundraiser = User::factory()->verified()->create();
+
+        $campaign = Campaign::factory()->create([
+            'user_id' => $fundraiser->id,
+            'status' => CampaignStatus::ACTIVE->value,
+        ]);
+
+        MoneyDonation::factory()->create([
+            'campaign_id' => $campaign->id,
+            'amount' => 1000000,
+            'payment_status' => MoneyDonationStatus::Paid->value,
+        ]);
+
+        $withdrawal = Withdrawal::create([
+            'campaign_id' => $campaign->id,
+            'user_id' => $fundraiser->id,
+            'amount' => 300000,
+            'bank_name' => 'BCA',
+            'bank_account_number' => '1234567890',
+            'bank_account_name' => $fundraiser->name,
+            'purpose_note' => 'Pengadaan bantuan logistik tahap pertama.',
+            'status' => WithdrawalStatus::Pending->value,
+        ]);
+
+        Sanctum::actingAs($admin);
+
+        // 1. pending -> approved (tanpa bukti transfer)
+        $this->putJson("/api/admin/withdrawals/{$withdrawal->id}/verify", [
+            'status' => WithdrawalStatus::Approved->value,
+            'admin_notes' => 'Pengajuan disetujui untuk masuk antrean transfer.',
+        ])
+            ->assertStatus(200)
+            ->assertJsonPath('data.status', WithdrawalStatus::Approved->value);
+
+        $this->getJson('/api/admin/withdrawals?status=approved')
+            ->assertStatus(200)
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $withdrawal->id);
+
+        // Fundraiser cannot submit another withdrawal while one is approved
+        Sanctum::actingAs($fundraiser);
+        $this->postJson('/api/fundraiser/withdrawals', [
+            'campaign_id' => $campaign->id,
+            'amount' => 100000,
+            'bank_name' => 'BCA',
+            'bank_account_number' => '1234567890',
+            'bank_account_name' => $fundraiser->name,
+            'purpose_note' => 'Percobaan penarikan ganda saat sudah disetujui.',
+        ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['campaign_id'], 'meta.errors');
+
+        // 2. approved -> processing (tanpa bukti transfer)
+        Sanctum::actingAs($admin);
+        $this->putJson("/api/admin/withdrawals/{$withdrawal->id}/verify", [
+            'status' => WithdrawalStatus::Processing->value,
+            'admin_notes' => 'Sedang diproses oleh tim keuangan.',
+        ])
+            ->assertStatus(200)
+            ->assertJsonPath('data.status', WithdrawalStatus::Processing->value);
+
+        $this->getJson('/api/admin/withdrawals?status=processing')
+            ->assertStatus(200)
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $withdrawal->id);
+
+        // Cannot go backwards processing -> approved
+        $this->putJson("/api/admin/withdrawals/{$withdrawal->id}/verify", [
+            'status' => WithdrawalStatus::Approved->value,
+        ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['status'], 'meta.errors');
+
+        // 3. processing -> disbursed fails without proof and reference
+        $this->putJson("/api/admin/withdrawals/{$withdrawal->id}/verify", [
+            'status' => WithdrawalStatus::Disbursed->value,
+        ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['transfer_reference', 'proof_transfer_url'], 'meta.errors');
+
+        // 4. processing -> disbursed succeeds with proof and reference
+        $proofPath = "transfer-proofs/{$admin->id}/bukti-transfer.jpg";
+        Storage::disk('public')->put($proofPath, 'fake-image-content');
+
+        $this->putJson("/api/admin/withdrawals/{$withdrawal->id}/verify", [
+            'status' => WithdrawalStatus::Disbursed->value,
+            'transfer_reference' => 'TRX-20261222-001',
+            'proof_transfer_url' => $proofPath,
+            'admin_notes' => 'Dana berhasil ditransfer ke rekening penggalang dana.',
+        ])
+            ->assertStatus(200)
+            ->assertJsonPath('data.status', WithdrawalStatus::Disbursed->value)
+            ->assertJsonPath('data.transfer_reference', 'TRX-20261222-001');
+
+        // 5. Final status cannot transition again
+        $this->putJson("/api/admin/withdrawals/{$withdrawal->id}/verify", [
+            'status' => WithdrawalStatus::Rejected->value,
+            'admin_notes' => 'Mencoba menolak setelah dicairkan.',
+        ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['status'], 'meta.errors');
     }
 }

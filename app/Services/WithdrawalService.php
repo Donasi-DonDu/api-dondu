@@ -110,32 +110,42 @@ class WithdrawalService
                 throw new NotFoundHttpException(trans('withdrawal.not_found'));
             }
 
-            if ($withdrawal->status !== WithdrawalStatus::Pending) {
+            $oldStatus = $withdrawal->status;
+            $nextStatus = WithdrawalStatus::from($data['status']);
+
+            if (! $oldStatus->canTransitionTo($nextStatus)) {
                 throw ValidationException::withMessages([
-                    'status' => [trans('withdrawal.not_pending')],
+                    'status' => [trans('withdrawal.invalid_transition')],
                 ]);
             }
 
-            $newStatus = $data['status'];
-            $isDisbursed = $newStatus === WithdrawalStatus::Disbursed->value;
+            $isDisbursed = $nextStatus === WithdrawalStatus::Disbursed;
 
             $updated = $this->withdrawalRepo->update($withdrawal, [
-                'status' => $newStatus,
-                'transfer_reference' => $isDisbursed ? ($data['transfer_reference'] ?? null) : null,
-                'proof_transfer_url' => $isDisbursed ? ($data['proof_transfer_url'] ?? null) : null,
-                'admin_notes' => $data['admin_notes'] ?? null,
-                'reviewed_at' => now(),
-                'processed_at' => $isDisbursed ? now() : null,
+                'status' => $nextStatus->value,
+                'transfer_reference' => $isDisbursed ? ($data['transfer_reference'] ?? null) : $withdrawal->transfer_reference,
+                'proof_transfer_url' => $isDisbursed ? ($data['proof_transfer_url'] ?? null) : $withdrawal->proof_transfer_url,
+                'admin_notes' => array_key_exists('admin_notes', $data) ? $data['admin_notes'] : $withdrawal->admin_notes,
+                'reviewed_at' => $withdrawal->reviewed_at ?? now(),
+                'processed_at' => $isDisbursed ? now() : $withdrawal->processed_at,
             ]);
+
+            $auditAction = match ($nextStatus) {
+                WithdrawalStatus::Approved => 'approve',
+                WithdrawalStatus::Processing => 'process',
+                WithdrawalStatus::Disbursed => 'disburse',
+                WithdrawalStatus::Rejected => 'reject',
+                WithdrawalStatus::Pending => 'pending',
+            };
 
             $this->auditLogService->record(
                 $admin->id,
-                $isDisbursed ? 'disburse' : 'reject',
+                $auditAction,
                 Withdrawal::class,
                 $updated->id,
-                ['status' => WithdrawalStatus::Pending->value],
+                ['status' => $oldStatus->value],
                 [
-                    'status' => $newStatus,
+                    'status' => $nextStatus->value,
                     'transfer_reference' => $updated->transfer_reference,
                 ],
                 $data['admin_notes'] ?? null
