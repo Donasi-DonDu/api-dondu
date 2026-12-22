@@ -53,9 +53,12 @@ class WithdrawalReviewController extends Controller
             $validated = $request->validated();
             $result = $this->withdrawalService->verify($id, $request->user(), $validated);
 
-            $message = $validated['status'] === WithdrawalStatus::Disbursed->value
-                ? trans('withdrawal.verified_disbursed')
-                : trans('withdrawal.verified_rejected');
+            $message = match ($validated['status']) {
+                WithdrawalStatus::Approved->value => trans('withdrawal.verified_approved'),
+                WithdrawalStatus::Processing->value => trans('withdrawal.verified_processing'),
+                WithdrawalStatus::Disbursed->value => trans('withdrawal.verified_disbursed'),
+                default => trans('withdrawal.verified_rejected'),
+            };
 
             return ResponseHelper::success(
                 new WithdrawalResource($result['withdrawal']),

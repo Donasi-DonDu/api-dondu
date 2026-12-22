@@ -83,7 +83,11 @@ class WithdrawalEloquent implements WithdrawalInterface
     {
         return Withdrawal::query()
             ->where('campaign_id', $campaignId)
-            ->where('status', WithdrawalStatus::Pending->value)
+            ->whereIn('status', [
+                WithdrawalStatus::Pending->value,
+                WithdrawalStatus::Approved->value,
+                WithdrawalStatus::Processing->value,
+            ])
             ->exists();
     }
 
@@ -91,7 +95,11 @@ class WithdrawalEloquent implements WithdrawalInterface
     {
         return Withdrawal::query()
             ->where('user_id', $userId)
-            ->where('status', WithdrawalStatus::Pending->value)
+            ->whereIn('status', [
+                WithdrawalStatus::Pending->value,
+                WithdrawalStatus::Approved->value,
+                WithdrawalStatus::Processing->value,
+            ])
             ->exists();
     }
 
@@ -109,6 +117,8 @@ class WithdrawalEloquent implements WithdrawalInterface
             ->where('campaign_id', $campaignId)
             ->whereIn('status', [
                 WithdrawalStatus::Pending->value,
+                WithdrawalStatus::Approved->value,
+                WithdrawalStatus::Processing->value,
                 WithdrawalStatus::Disbursed->value,
             ])
             ->sum('amount');
