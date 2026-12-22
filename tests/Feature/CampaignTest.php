@@ -16,6 +16,23 @@ class CampaignTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_public_campaign_list_can_include_filters_in_meta(): void
+    {
+        $category = CampaignCategory::factory()->create([
+            'name' => 'Banjir',
+            'slug' => 'banjir',
+        ]);
+
+        $this->getJson('/api/campaigns?include_filters=true')
+            ->assertOk()
+            ->assertJsonPath('meta.status', 'success')
+            ->assertJsonPath('meta.filters.categories.0.id', $category->id)
+            ->assertJsonPath('meta.filters.categories.0.name', 'Banjir')
+            ->assertJsonPath('meta.filters.search', true)
+            ->assertJsonPath('meta.filters.category_id', true)
+            ->assertJsonPath('meta.filters.donation_type.0', 'money');
+    }
+
     public function test_public_campaigns_index_returns_only_active_campaigns_with_filters(): void
     {
         $categoryA = CampaignCategory::factory()->create();

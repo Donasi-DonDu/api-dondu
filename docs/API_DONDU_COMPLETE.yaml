@@ -1323,6 +1323,32 @@ collection:
                 send: true
                 store: true
               rebuildPath: true
+          - url: "{{ _['url-local'] }}/api/admin/dashboard/chart?period=month&donation_type=all"
+            name: dashboard chart
+            meta:
+              id: req_5f5bea616a924ac89bf2bba7e20d4f100
+              created: 1796742000000
+              modified: 1796742000000
+              isPrivate: false
+              description: "Data grafik donasi uang dan barang. period: day, month, year. donation_type: all, money, item."
+              sortKey: -1795699997790
+            method: GET
+            authentication:
+              type: bearer
+              disabled: false
+              token: "{{ _.token_admin }}"
+              prefix: ""
+            headers:
+              - name: Accept
+                value: application/json
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
           - name: fundraiser
             meta:
               id: fld_aeaeffdec40649c6940072bdaba9e291
@@ -3441,14 +3467,14 @@ collection:
                   sortKey: -1795699992800
                   description: ""
                 children:
-                  - url: "{{ _['url-local'] }}/api/campaigns?status=active&per_page=15"
+                  - url: "{{ _['url-local'] }}/api/campaigns?status=active&per_page=15&include_filters=true"
                     name: all
                     meta:
                       id: req_a7833788723c41c780538400405d4758
                       created: 1795663183111
                       modified: 1795683142405
                       isPrivate: false
-                      description: ""
+                      description: "Daftar campaign aktif sekaligus opsi filter jika include_filters=true. Gunakan search, category_id, donation_type, dan sort untuk pencarian/filter."
                       sortKey: -1795699992700
                     method: GET
                     authentication:

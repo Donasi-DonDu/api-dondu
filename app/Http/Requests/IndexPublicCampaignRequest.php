@@ -23,6 +23,7 @@ class IndexPublicCampaignRequest extends FormRequest
             'exclude_id' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
             'sort' => ['nullable', 'string', Rule::in(['latest', 'ending_soon', 'most_funded', 'most_donors'])],
+            'include_filters' => ['sometimes', 'boolean'],
         ];
     }
 

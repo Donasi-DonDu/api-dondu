@@ -15,6 +15,7 @@ use App\Models\PaymentLog;
 use App\Models\User;
 use App\Models\Withdrawal;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
@@ -34,6 +35,7 @@ class AdminQueueTest extends TestCase
     {
         $endpoints = [
             ['GET', '/api/admin/dashboard'],
+            ['GET', '/api/admin/dashboard/chart'],
             ['GET', '/api/admin/users'],
             ['GET', '/api/admin/fundraiser-verifications'],
             ['GET', '/api/admin/campaigns'],
@@ -108,6 +110,49 @@ class AdminQueueTest extends TestCase
                     ],
                 ],
             ]);
+    }
+
+    public function test_admin_can_view_dashboard_chart_by_period(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $paidAt = Carbon::now()->subHours(2);
+
+        MoneyDonation::factory()->create([
+            'amount' => 125000,
+            'paid_at' => $paidAt,
+            'created_at' => $paidAt,
+        ]);
+        ItemDonation::factory()->create([
+            'quantity' => 3,
+            'created_at' => $paidAt,
+        ]);
+        Sanctum::actingAs($admin);
+
+        $response = $this->getJson('/api/admin/dashboard/chart?period=day&donation_type=all');
+
+        $response->assertOk()
+            ->assertJsonPath('meta.status', 'success')
+            ->assertJsonPath('data.period', 'day')
+            ->assertJsonPath('data.donation_type', 'all')
+            ->assertJsonStructure([
+                'data' => [
+                    'period',
+                    'donation_type',
+                    'from',
+                    'to',
+                    'labels',
+                    'series' => [
+                        'money' => ['label', 'unit', 'data'],
+                        'item' => ['label', 'unit', 'data'],
+                    ],
+                ],
+            ]);
+
+        $series = $response->json('data.series');
+
+        $this->assertCount(24, $response->json('data.labels'));
+        $this->assertSame(125000.0, array_sum($series['money']['data']));
+        $this->assertSame(3, array_sum($series['item']['data']));
     }
 
     public function test_admin_can_manage_user_status_and_validation_is_enforced(): void

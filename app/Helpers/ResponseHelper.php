@@ -10,8 +10,12 @@ use Symfony\Component\HttpFoundation\Response;
 
 class ResponseHelper
 {
-    public static function success(mixed $data = null, ?string $message = null, int $code = Response::HTTP_OK): JsonResponse
-    {
+    public static function success(
+        mixed $data = null,
+        ?string $message = null,
+        int $code = Response::HTTP_OK,
+        ?array $additionalMeta = null,
+    ): JsonResponse {
         $meta = [
             'code' => $code,
             'status' => 'success',
@@ -23,6 +27,10 @@ class ResponseHelper
         } elseif ($data instanceof LengthAwarePaginator) {
             $meta['pagination'] = self::formatPagination($data);
             $data = $data->items();
+        }
+
+        if ($additionalMeta !== null) {
+            $meta = array_merge($meta, $additionalMeta);
         }
 
         return response()->json([

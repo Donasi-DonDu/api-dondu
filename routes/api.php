@@ -248,6 +248,7 @@ Route::middleware(['auth:sanctum', 'access.token'])->group(function () {
 Route::prefix('admin')->middleware(['auth:sanctum', 'access.token', 'account.active', 'admin'])->group(function () {
 
     Route::get('/dashboard', AdminDashboardController::class);
+    Route::get('/dashboard/chart', [AdminDashboardController::class, 'chart']);
 
     Route::prefix('users')->controller(UserManagementController::class)->group(function () {
         Route::get('/', 'index');

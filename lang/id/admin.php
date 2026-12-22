@@ -2,6 +2,7 @@
 
 return [
     'dashboard_retrieved' => 'Data dashboard admin berhasil diambil.',
+    'dashboard_chart_retrieved' => 'Data grafik dashboard admin berhasil diambil.',
     'dashboard_failed' => 'Gagal mengambil data dashboard admin.',
     'users_list_success' => 'Daftar pengguna berhasil diambil.',
     'users_list_failed' => 'Gagal mengambil daftar pengguna.',
