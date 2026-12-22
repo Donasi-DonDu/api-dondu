@@ -30,4 +30,27 @@ class AdminDashboardService
             ],
         ]);
     }
+
+    public function getChartData(string $period, string $donationType): array
+    {
+        [$from, $to, $bucket] = match ($period) {
+            'day' => [now()->subHours(23)->startOfHour(), now()->endOfHour(), 'hour'],
+            'year' => [now()->subMonthsNoOverflow(11)->startOfMonth(), now()->endOfMonth(), 'month'],
+            default => [now()->subDays(29)->startOfDay(), now()->endOfDay(), 'day'],
+        };
+
+        $data = $this->cacheManager->remember(
+            self::CACHE_KEY.':chart:'.$period.':'.$donationType,
+            self::CACHE_TTL_SECONDS,
+            fn (): array => $this->dashboardRepo->getChartData($from, $to, $bucket, $donationType),
+        );
+
+        return [
+            'period' => $period,
+            'donation_type' => $donationType,
+            'from' => $from->toISOString(),
+            'to' => $to->toISOString(),
+            ...$data,
+        ];
+    }
 }
