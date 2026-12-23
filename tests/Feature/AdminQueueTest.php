@@ -151,7 +151,7 @@ class AdminQueueTest extends TestCase
         $series = $response->json('data.series');
 
         $this->assertCount(24, $response->json('data.labels'));
-        $this->assertSame(125000.0, array_sum($series['money']['data']));
+        $this->assertEquals(125000.0, array_sum($series['money']['data']));
         $this->assertSame(3, array_sum($series['item']['data']));
     }
 

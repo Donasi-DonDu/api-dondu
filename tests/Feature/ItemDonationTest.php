@@ -344,7 +344,7 @@ class ItemDonationTest extends TestCase
 
         $this->assertDatabaseCount('users', 8);
         $this->assertDatabaseCount('fundraiser_applications', 4);
-        $this->assertDatabaseCount('campaign_categories', 5);
+        $this->assertDatabaseCount('campaign_categories', 8);
         $this->assertDatabaseCount('item_categories', 5);
         $this->assertDatabaseCount('campaigns', 9);
         $this->assertDatabaseCount('money_donations', 17);

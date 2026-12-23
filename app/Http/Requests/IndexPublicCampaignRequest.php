@@ -13,6 +13,17 @@ class IndexPublicCampaignRequest extends FormRequest
         return true;
     }
 
+    public function prepareForValidation(): void
+    {
+        if ($this->has('include_filters') && is_string($this->input('include_filters'))) {
+            $value = strtolower($this->input('include_filters'));
+
+            if (in_array($value, ['true', 'false'], true)) {
+                $this->merge(['include_filters' => $value === 'true']);
+            }
+        }
+    }
+
     public function rules(): array
     {
         return [
