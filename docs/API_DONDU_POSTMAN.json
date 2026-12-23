@@ -4678,6 +4678,7 @@
                                 },
                                 {
                                     "name": "by id",
+                                    "description": "Detail campaign publik: telepon fundraiser dan rincian rekening, referensi/bukti transfer, serta catatan admin tidak ditampilkan.",
                                     "request": {
                                         "method": "GET",
                                         "header": [
@@ -6685,6 +6686,7 @@
                             "item": [
                                 {
                                     "name": "store",
+                                    "description": "Callback URL opsional harus berasal dari origin yang sama dengan services.frontend.url.",
                                     "request": {
                                         "method": "POST",
                                         "header": [

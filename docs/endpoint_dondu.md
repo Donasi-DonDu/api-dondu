@@ -246,11 +246,13 @@ Request:
 { "email": "user@example.com" }
 ```
 
+Respons sukses dikirim dengan `200` untuk email yang belum terdaftar, sudah terdaftar, atau sedang dalam cooldown. OTP hanya dikirim bila alamat memenuhi syarat; bentuk response tidak mengungkap status akun.
+
 Response:
 ```json
 {
     "meta": { "code": 200, "status": "success", "message": "OTP terkirim ke email" },
-    "data": null,
+    "data": { "email": "user@example.com", "otp_expires_at": "2026-12-01T10:05:00Z" },
     "success": true
 }
 ```
@@ -426,6 +428,8 @@ Request:
 ```json
 { "email": "user@example.com" }
 ```
+
+Response selalu `200` dengan bentuk yang sama, termasuk untuk email yang tidak dikenal atau akun Google. OTP hanya dikirim ke akun yang dapat menggunakan reset password.
 
 Response:
 ```json
@@ -749,7 +753,7 @@ Response:
 
 #### `GET /campaigns/1`
 
-Response `data` (detail lengkap, menyertakan `purpose`, `beneficiaries`, `fund_usage_plan`, `comments_count`, `comments`, `recent_donations`, `disbursements`, dan `usage_reports`).
+Response `data` menyertakan `purpose`, `beneficiaries`, `fund_usage_plan`, `comments_count`, `comments`, `recent_donations`, `disbursements`, dan `usage_reports`. Detail publik tidak menyertakan nomor telepon fundraiser atau data rekening, referensi transfer, bukti transfer, maupun catatan admin dari pencairan.
 
 #### `GET /disbursements?per_page=15`
 
@@ -761,9 +765,11 @@ Response `data`: array laporan penggunaan dana & barang dari campaign `active`/`
 
 #### `POST /uploads` (`multipart/form-data`)
 
-Request: `file` (binary), `type` (`poster`, `item_image`, `usage_report`, `transfer_proof`, `avatar`)
+Request: `file` (binary), `type` (`poster`, `item_image`, `usage_report`, `transfer_proof`, `chat_image`, `avatar`)
 
 Maksimal ukuran: `5120 KB` (5 MB) untuk seluruh tipe (`poster`, `item_image`, `usage_report`, `transfer_proof`, `avatar`).
+
+Tipe `transfer_proof` dan `chat_image` disimpan di disk privat. Tipe lainnya disimpan publik. URL file privat hanya bisa diakses melalui rute yang memeriksa otorisasi.
 
 Response `data` (contoh `type=poster`):
 ```json

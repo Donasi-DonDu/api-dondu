@@ -16,7 +16,7 @@ class MessageResource extends JsonResource
             'sender_name' => $this->sender?->name,
             'content' => $this->content,
             'image_url' => $this->image_path
-                ? app(FileStorageInterface::class)->url($this->image_path, 'public')
+                ? app(FileStorageInterface::class)->url($this->image_path, 'private')
                 : null,
             'is_mine' => $this->sender_id === $request->user()->id,
             'read_at' => $this->read_at?->toISOString(),

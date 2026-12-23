@@ -3521,7 +3521,7 @@ collection:
                       created: 1795663183111
                       modified: 1795683142405
                       isPrivate: false
-                      description: ""
+                      description: Detail campaign publik; telepon fundraiser dan rincian rekening, referensi/bukti transfer, serta catatan admin tidak ditampilkan.
                       sortKey: -1795699992600
                     method: GET
                     scripts:

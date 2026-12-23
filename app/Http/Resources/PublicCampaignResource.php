@@ -43,7 +43,6 @@ class PublicCampaignResource extends JsonResource
                 ];
 
                 if ($isDetail) {
-                    $fundraiser['phone'] = $this->user->phone;
                     $fundraiser['campaigns_count'] = (int) ($this->user->campaigns_count ?? 0);
                 }
 

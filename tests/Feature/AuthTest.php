@@ -62,6 +62,11 @@ class AuthTest extends TestCase
 
         $registrationToken = (string) $verifyOtpResponse->json('data.registration_token');
 
+        $this->assertDatabaseHas('registration_tokens', [
+            'email' => strtolower($email),
+            'token' => hash('sha256', $registrationToken),
+        ]);
+
         $registerResponse = $this->postJson('/api/auth/register', [
             'registration_token' => $registrationToken,
             'email' => $email,
@@ -95,12 +100,15 @@ class AuthTest extends TestCase
             ->assertJsonPath('meta.status', 'error')
             ->assertJsonValidationErrors(['email'], 'meta.errors');
 
+        Notification::fake();
+
         $this->postJson('/api/auth/register/send-otp', [
             'email' => $existingUser->email,
         ])
-            ->assertStatus(422)
-            ->assertJsonPath('meta.status', 'error')
-            ->assertJsonValidationErrors(['email'], 'meta.errors');
+            ->assertStatus(200)
+            ->assertJsonPath('meta.status', 'success');
+
+        Notification::assertNothingSent();
 
         $this->postJson('/api/auth/register/verify-otp', [
             'email' => fake()->unique()->safeEmail(),
@@ -312,7 +320,7 @@ class AuthTest extends TestCase
     public function test_forgot_and_reset_password_validation_boundaries(): void
     {
         $this->postJson('/api/auth/forgot-password', [
-            'email' => 'missing-user@example.com',
+            'email' => 'not-an-email',
         ])
             ->assertStatus(422)
             ->assertJsonPath('meta.status', 'error')
@@ -335,6 +343,24 @@ class AuthTest extends TestCase
             ->assertStatus(422)
             ->assertJsonPath('meta.status', 'error')
             ->assertJsonValidationErrors(['reset_token', 'password'], 'meta.errors');
+    }
+
+    public function test_forgot_password_does_not_disclose_unknown_or_google_only_accounts(): void
+    {
+        Notification::fake();
+
+        $googleUser = User::factory()->create(['google_id' => 'google-'.fake()->uuid()]);
+        $unknownResponse = $this->postJson('/api/auth/forgot-password', [
+            'email' => fake()->unique()->safeEmail(),
+        ]);
+        $googleResponse = $this->postJson('/api/auth/forgot-password', [
+            'email' => $googleUser->email,
+        ]);
+
+        $unknownResponse->assertOk()->assertJsonPath('data', null);
+        $googleResponse->assertOk()->assertJsonPath('data', null);
+        $this->assertSame($unknownResponse->json('meta'), $googleResponse->json('meta'));
+        Notification::assertNothingSent();
     }
 
     public function test_authenticated_user_can_view_and_update_profile(): void

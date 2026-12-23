@@ -388,6 +388,55 @@ class MoneyDonationTest extends TestCase
         $this->assertSame(0, (int) $campaign->donor_count);
     }
 
+    public function test_webhook_cannot_settle_a_failed_or_expired_donation(): void
+    {
+        foreach ([MoneyDonationStatus::Failed, MoneyDonationStatus::Expired] as $status) {
+            $campaign = Campaign::factory()->create([
+                'collected_amount' => 0,
+                'donor_count' => 0,
+            ]);
+            $donation = MoneyDonation::factory()->create([
+                'campaign_id' => $campaign->id,
+                'amount' => 100000,
+                'payment_status' => $status->value,
+            ]);
+
+            $this->withHeaders(['X-Callback-Token' => self::CALLBACK_TOKEN])
+                ->postJson('/api/webhooks/payment-gateway', [
+                    'transaction_code' => $donation->transaction_code,
+                    'gateway_reference' => 'GW-LATE-'.$status->value,
+                    'transaction_status' => 'settlement',
+                    'gross_amount' => 100000,
+                    'payment_type' => PaymentMethod::Qris->value,
+                    'fraud_status' => 'accept',
+                ])
+                ->assertOk()
+                ->assertJsonPath('data.updated_payment_status', $status->value);
+
+            $this->assertSame($status->value, $donation->fresh()->payment_status);
+            $this->assertEquals(0, (float) $campaign->fresh()->collected_amount);
+            $this->assertSame(0, (int) $campaign->fresh()->donor_count);
+        }
+    }
+
+    public function test_donation_rejects_callback_url_outside_frontend_origin(): void
+    {
+        config(['services.frontend.url' => 'https://app.dondu.test']);
+
+        $donor = User::factory()->create();
+        $campaign = Campaign::factory()->create(['status' => CampaignStatus::ACTIVE->value]);
+        Sanctum::actingAs($donor);
+
+        $this->postJson('/api/money-donations', [
+            'campaign_id' => $campaign->id,
+            'amount' => 50000,
+            'payment_method' => PaymentMethod::Qris->value,
+            'callback_url' => 'https://attacker.example/return',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['callback_url'], 'meta.errors');
+    }
+
     public function test_webhook_handles_expired_and_failed_statuses_without_incrementing_campaign(): void
     {
         $campaign = Campaign::factory()->create([

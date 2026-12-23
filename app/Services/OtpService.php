@@ -10,7 +10,6 @@ use App\Repositories\Contracts\UserInterface;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
 class OtpService
 {
@@ -35,19 +34,9 @@ class OtpService
             $email = strtolower(trim($email));
             $user = $this->userRepo->findByEmail($email);
 
-            if (! $user) {
-                throw ValidationException::withMessages([
-                    'email' => trans('auth.email_not_found'),
-                ]);
+            if (! $user || $user->google_id !== null || ! $this->canResend($email)) {
+                return [];
             }
-
-            if ($user->google_id !== null) {
-                throw ValidationException::withMessages([
-                    'email' => trans('auth.google_password_reset_not_allowed'),
-                ]);
-            }
-
-            $this->ensureResendIsAllowed($email);
 
             $otp = $this->generateOtp();
 
@@ -110,21 +99,17 @@ class OtpService
         });
     }
 
-    private function ensureResendIsAllowed(string $email): void
+    private function canResend(string $email): bool
     {
         $existing = $this->otpRepo->findByEmail($email);
 
         if (! $existing) {
-            return;
+            return true;
         }
 
         $cooldownEndsAt = $existing->sent_at->copy()->addSeconds(self::RESEND_COOLDOWN_SECONDS);
 
-        if ($cooldownEndsAt->isFuture()) {
-            $retryAfter = max(1, $cooldownEndsAt->getTimestamp() - now()->getTimestamp());
-
-            throw new TooManyRequestsHttpException($retryAfter, trans('auth.resend_too_soon'));
-        }
+        return ! $cooldownEndsAt->isFuture();
     }
 
     private function generateOtp(): string
