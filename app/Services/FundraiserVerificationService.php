@@ -196,14 +196,23 @@ class FundraiserVerificationService implements FundraiserVerificationServiceInte
                 ]);
             }
 
+            $extractedNik = preg_replace('/\D+/', '', (string) $application->extracted_nik);
+            $normalizedNik = preg_replace('/\D+/', '', (string) $data['nik']);
+
+            if ($extractedNik === '' || $normalizedNik !== $extractedNik) {
+                throw ValidationException::withMessages([
+                    'nik' => trans('fundraiser.nik_mismatch'),
+                ]);
+            }
+
             $applicationNumber = $application->application_number
                 ?? 'PG-'.str_pad((string) $application->id, 6, '0', STR_PAD_LEFT);
 
             $application = $this->applicationRepository->update($application, [
                 'application_number' => $applicationNumber,
                 'full_name' => $data['full_name'],
-                'nik' => $data['nik'],
-                'ktp_number' => $data['nik'],
+                'nik' => $normalizedNik,
+                'ktp_number' => $extractedNik,
                 'birth_place' => $data['birth_place'],
                 'birth_date' => $data['birth_date'],
                 'phone' => $data['phone'],

@@ -342,7 +342,7 @@ class AdminQueueTest extends TestCase
 
     public function test_admin_can_verify_withdrawal_queue(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
 
         $admin = User::factory()->admin()->create();
         $fundraiser = User::factory()->verified()->create();
@@ -375,7 +375,7 @@ class AdminQueueTest extends TestCase
         ]);
 
         $proofPath = "transfer-proofs/{$admin->id}/proof.jpg";
-        Storage::disk('public')->put($proofPath, 'fake-image-content');
+        Storage::disk('local')->put($proofPath, 'fake-image-content');
 
         Sanctum::actingAs($admin);
 

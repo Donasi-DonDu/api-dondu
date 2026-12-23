@@ -43,10 +43,24 @@ class MoneyDonationService
             ]);
         }
 
+        $amount = filter_var($data['amount'], FILTER_VALIDATE_INT);
+
+        if ($amount === false) {
+            throw ValidationException::withMessages([
+                'amount' => trans('money_donation.amount_integer'),
+            ]);
+        }
+
+        if ($amount < 10000) {
+            throw ValidationException::withMessages([
+                'amount' => trans('money_donation.amount_min', ['min' => number_format(10000, 0, ',', '.')]),
+            ]);
+        }
+
         $transactionCode = $this->generateUniqueTransactionCode();
         $gatewayData = $this->paymentGateway->createTransaction(
             $transactionCode,
-            (float) $data['amount'],
+            (float) $amount,
             $data['payment_method'],
             [
                 'card_token_id' => $data['card_token_id'] ?? null,
@@ -63,7 +77,7 @@ class MoneyDonationService
             'user_id' => $user->id,
             'campaign_id' => $campaign->id,
             'transaction_code' => $transactionCode,
-            'amount' => $data['amount'],
+            'amount' => $amount,
             'donor_name' => $user->name,
             'is_anonymous' => (bool) ($data['is_anonymous'] ?? false),
             'message' => $data['message'] ?? null,

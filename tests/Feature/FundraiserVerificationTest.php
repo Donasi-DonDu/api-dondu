@@ -334,6 +334,46 @@ class FundraiserVerificationTest extends TestCase
             ->assertJsonPath('data.rejection_reason', 'Data rekening tidak sesuai dengan identitas KTP.');
     }
 
+    public function test_submit_rejects_nik_that_does_not_match_kyc_extracted_nik(): void
+    {
+        Http::fake([
+            'https://kyc.dondu.co-id.id/*' => Http::response([
+                'success' => true,
+                'data' => [
+                    'extracted_nik' => '3201234567890001',
+                    'face_detected_in_ktp' => true,
+                    'face_detected_in_selfie' => true,
+                    'similarity_score' => 0.95,
+                    'is_matched' => true,
+                ],
+            ], 200),
+        ]);
+
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $this->verifyUserOtp($user);
+
+        $this->postJson('/api/fundraiser-verification/kyc', [
+            'ktp_image' => UploadedFile::fake()->image('ktp.jpg'),
+            'selfie_image' => UploadedFile::fake()->image('selfie.jpg'),
+        ])->assertStatus(200);
+
+        $payload = $this->validSubmitPayload($user);
+        $payload['nik'] = '3201234567890002';
+
+        $this->postJson('/api/fundraiser-verification/submit', $payload)
+            ->assertStatus(422)
+            ->assertJsonPath('meta.status', 'error')
+            ->assertJsonValidationErrors(['nik'], 'meta.errors');
+
+        $application = FundraiserApplication::where('user_id', $user->id)->firstOrFail();
+        $this->assertSame(FundraiserStatus::DRAFT, $application->status);
+        $this->assertNull($application->nik);
+        $this->assertSame('3201234567890001', $application->extracted_nik);
+        $this->assertSame('3201234567890001', $application->ktp_number);
+    }
+
     public function test_admin_cannot_submit_kyc_or_application(): void
     {
         $admin = User::factory()->admin()->create();

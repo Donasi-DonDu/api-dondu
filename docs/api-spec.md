@@ -36,7 +36,7 @@ Response sukses maupun error mengikuti envelope `meta`, `data`, dan `success`.
 }
 ```
 
-2. **Response error (`400`, `401`, `403`, `404`, `422`, `500`)** (`errors` di dalam `meta` hanya disertakan untuk error validasi `422`):
+2. **Response error (`400`, `401`, `403`, `404`, `422`, `429`, `500`, `502`)** (`errors` di dalam `meta` hanya disertakan untuk error validasi `422`):
 
 ```json
 {
@@ -104,7 +104,7 @@ Response sukses maupun error mengikuti envelope `meta`, `data`, dan `success`.
 
 ### Donasi uang (Mode Simulasi MVP & Midtrans Core API)
 
-- `POST /money-donations` membuat transaksi donasi uang dengan `campaign_id`, `amount`, `payment_method` (18 metode: `qris`, `briva`, `bcava`, `bniva`, `mandiriva`, `permatava`, `cimbva`, `danamonva`, `gopay`, `shopeepay`, `ovo`, `dana`, `indomaret`, `alfamart`, `akulaku`, `kredivo`, `bca_klikpay`, `credit_card`, plus alias seperti `va_bri`/`bri_va`, `cstore_indomaret`, `klikpay`, `cc`/`card`), opsional `card_token_id` (wajib jika `credit_card`), `customer_phone`, `callback_url` (jika diisi harus satu origin dengan `services.frontend.url`), `is_anonymous`, dan `message` (mengembalikan `transaction_code` `DONDU-YYYYMMDD-XXXXXX`, `payment_code`, `payment_url`, dan `expired_at` melalui adapter `PaymentGatewayInterface`).
+- `POST /money-donations` membuat transaksi donasi uang dengan `campaign_id`, `amount` (wajib bilangan bulat rupiah minimal `10000`), `payment_method` (18 metode: `qris`, `briva`, `bcava`, `bniva`, `mandiriva`, `permatava`, `cimbva`, `danamonva`, `gopay`, `shopeepay`, `ovo`, `dana`, `indomaret`, `alfamart`, `akulaku`, `kredivo`, `bca_klikpay`, `credit_card`, plus alias seperti `va_bri`/`bri_va`, `cstore_indomaret`, `klikpay`, `cc`/`card`; pada driver Midtrans dibatasi allowlist `MIDTRANS_ENABLED_METHODS`, metode di luar allowlist `422`, gateway error `502`), opsional `card_token_id` (wajib jika `credit_card`), `customer_phone`, `callback_url` (jika diisi harus satu origin dengan `services.frontend.url`), `is_anonymous`, dan `message` (mengembalikan `transaction_code` `DONDU-YYYYMMDD-XXXXXX`, `payment_code`, `payment_url`, dan `expired_at` melalui adapter `PaymentGatewayInterface`).
   - **Minimal nominal per metode:** `10000` (`bcava`, `credit_card`, `indomaret`, `bca_klikpay`), `5000` (`akulaku`), `1000` (metode lainnya).
   - **Driver Simulated (default MVP) & Midtrans Core API:** Keduanya mendukung seluruh 18 metode di atas. Simulated mengembalikan `payment_code` simulasi dan `payment_url` ke halaman simulasi frontend; Midtrans mengembalikan `payment_code` dan `payment_url` asli dari Midtrans (VA number, biller code + bill key, QR string/URL, deeplink).
 - `GET /money-donations/history` (dengan filter `type`, `status`, `search`, `per_page`, `page`) mengambil riwayat transaksi user dan `GET /money-donations/{id}` mengambil detail transaksi (pemilik, fundraiser campaign, atau admin).
@@ -126,7 +126,7 @@ Callback yang valid mencatat `payment_logs`, mengubah `payment_status` menjadi `
 - **Alur Terpadu 7-Step KYC Fundraiser** (`/fundraiser-verification/*`):
   - Step 2 (Email OTP): `POST /fundraiser-verification/send-otp`, `POST /fundraiser-verification/resend-otp`, `POST /fundraiser-verification/verify-otp`.
   - Step 3–4 (Automated KYC KTP & Wajah via `https://kyc.dondu.co-id.id`): `POST /fundraiser-verification/kyc` (`multipart/form-data`: `ktp_image`, `selfie_image`; menyimpan `FundraiserApplication` berstatus `draft` dan mengembalikan `extracted_nik` untuk auto-fill).
-  - Step 5–6 (Data Diri, Rekening Bank & Submit Akhir): `POST /fundraiser-verification/submit` (mengubah status `draft` → `pending`, menghasilkan `application_number` `PG-000001`).
+  - Step 5–6 (Data Diri, Rekening Bank & Submit Akhir): `POST /fundraiser-verification/submit` (`nik` wajib cocok dengan `extracted_nik` hasil KYC, mismatch `422`; mengubah status `draft` → `pending`, menghasilkan `application_number` `PG-000001`).
   - Step 7 & Tracking Status: `GET /fundraiser-verification/status` (status, `application_number`, ringkasan dengan NIK di-mask, hasil KYC, dan `checklist`).
 - `GET /my/campaigns` dan `POST /my/campaigns` membaca dan membuat campaign milik fundraiser terverifikasi (`approved`).
 - `GET/PUT/DELETE /my/campaigns/{id}`, `GET /my/campaigns/{id}/preview`, `POST /my/campaigns/{id}/submit` mengelola, mem-preview, merevisi, dan mengajukan campaign.
@@ -200,7 +200,7 @@ Response mengembalikan `transaction_code`, `payment_code`, `payment_status: "pen
 
 ## Kode HTTP
 
-Kode utama yang digunakan adalah `200`, `201`, `400`, `401`, `403`, `404`, `422`, dan `500`. Endpoint webhook menggunakan `401` untuk signature tidak valid dan `404` jika transaksi tidak ditemukan.
+Kode utama yang digunakan adalah `200`, `201`, `400`, `401`, `403`, `404`, `422`, `429`, `500`, dan `502`. Endpoint webhook menggunakan `401` untuk signature tidak valid dan `404` jika transaksi tidak ditemukan.
 
 ## Pemetaan kebutuhan
 

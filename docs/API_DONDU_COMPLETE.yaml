@@ -5141,12 +5141,13 @@ collection:
                       modified: 1795683142405
                       isPrivate: false
                       description: >-
-                        Buat transaksi donasi uang. Mendukung 18 metode pembayaran: qris, briva,
-                        bcava, bniva, mandiriva, permatava, cimbva, danamonva, gopay, shopeepay,
-                        ovo, dana, indomaret, alfamart, akulaku, kredivo, bca_klikpay, credit_card
-                        (serta alias seperti va_bri/bri_va, cstore_indomaret, klikpay, cc/card).
-                        Minimal nominal: 10000 (bcava, credit_card, indomaret, bca_klikpay), 5000
-                        (akulaku), 1000 (metode lainnya). Field opsional: card_token_id (wajib jika
+                        Buat transaksi donasi uang. Amount wajib bilangan bulat rupiah minimal 10000.
+                        Mendukung 18 metode pembayaran: qris, briva, bcava, bniva, mandiriva,
+                        permatava, cimbva, danamonva, gopay, shopeepay, ovo, dana, indomaret, alfamart,
+                        akulaku, kredivo, bca_klikpay, credit_card (serta alias seperti
+                        va_bri/bri_va, cstore_indomaret, klikpay, cc/card). Pada driver Midtrans,
+                        metode dibatasi allowlist MIDTRANS_ENABLED_METHODS (di luar allowlist 422,
+                        gateway error 502). Field opsional: card_token_id (wajib jika
                         payment_method=credit_card), customer_phone, callback_url.
                       sortKey: -1795699987500
                     method: POST

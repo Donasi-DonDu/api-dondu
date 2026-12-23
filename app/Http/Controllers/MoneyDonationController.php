@@ -12,6 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
@@ -33,6 +34,10 @@ class MoneyDonationController extends Controller
             return ResponseHelper::error(null, $e->getMessage(), 422, $e->errors());
         } catch (HttpExceptionInterface $e) {
             return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
+        } catch (RuntimeException $e) {
+            Log::warning('Payment gateway failed while creating money donation.', ['exception' => $e]);
+
+            return ResponseHelper::error(null, trans('money_donation.gateway_failed'), 502);
         } catch (Throwable $th) {
             Log::error('Failed to create money donation.', ['exception' => $th]);
 

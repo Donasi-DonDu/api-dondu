@@ -25,14 +25,17 @@ class StoreMoneyDonationRequest extends FormRequest
     public function rules(): array
     {
         $minAmount = $this->minAmountForMethod();
+        $allowedMethods = config('services.payment_gateway.driver') === 'midtrans'
+            ? PaymentMethod::midtransEnabledValues()
+            : PaymentMethod::values();
 
         return [
             'campaign_id' => ['required', 'integer', 'exists:campaigns,id'],
-            'amount' => ['required', 'numeric', 'min:'.$minAmount],
+            'amount' => ['required', 'integer', 'min:'.$minAmount],
             'payment_method' => [
                 'required',
                 'string',
-                Rule::in(PaymentMethod::values()),
+                Rule::in($allowedMethods),
             ],
             'card_token_id' => [
                 'nullable',
@@ -83,6 +86,7 @@ class StoreMoneyDonationRequest extends FormRequest
             'campaign_id.exists' => trans('money_donation.campaign_id_exists'),
             'amount.required' => trans('money_donation.amount_required'),
             'amount.numeric' => trans('money_donation.amount_numeric'),
+            'amount.integer' => trans('money_donation.amount_integer'),
             'amount.min' => trans('money_donation.amount_min', ['min' => $formattedMin]),
             'payment_method.required' => trans('money_donation.payment_method_required'),
             'payment_method.in' => trans('money_donation.payment_method_invalid'),
@@ -96,6 +100,6 @@ class StoreMoneyDonationRequest extends FormRequest
     {
         $method = PaymentMethod::tryFrom((string) $this->input('payment_method'));
 
-        return $method?->minAmount() ?? 10000;
+        return max(10000, $method?->minAmount() ?? 10000);
     }
 }

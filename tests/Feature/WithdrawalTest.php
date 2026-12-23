@@ -326,7 +326,7 @@ class WithdrawalTest extends TestCase
 
     public function test_admin_can_transition_withdrawal_through_approved_processing_and_disbursed(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
 
         $admin = User::factory()->admin()->create();
         $fundraiser = User::factory()->verified()->create();
@@ -411,7 +411,7 @@ class WithdrawalTest extends TestCase
 
         // 4. processing -> disbursed succeeds with proof and reference
         $proofPath = "transfer-proofs/{$admin->id}/bukti-transfer.jpg";
-        Storage::disk('public')->put($proofPath, 'fake-image-content');
+        Storage::disk('local')->put($proofPath, 'fake-image-content');
 
         $this->putJson("/api/admin/withdrawals/{$withdrawal->id}/verify", [
             'status' => WithdrawalStatus::Disbursed->value,

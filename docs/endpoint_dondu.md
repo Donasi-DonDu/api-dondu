@@ -100,7 +100,7 @@ Alur 7-step KYC terpadu di bawah prefix `/fundraiser-verification/*`:
 | POST | `/fundraiser-verification/resend-otp` | Auth; Step 2 — kirim ulang OTP verifikasi fundraiser (cooldown 60 detik) |
 | POST | `/fundraiser-verification/verify-otp` | Auth; Step 2 — verifikasi OTP (`otp`: 6 digit) |
 | POST | `/fundraiser-verification/kyc` | Auth; Step 3–4 — automated KYC (`multipart/form-data`: `ktp_image`, `selfie_image`); wajib lolos OTP; menyimpan/memperbarui record `draft` dan mengembalikan `extracted_nik` untuk auto-fill Step 5 |
-| POST | `/fundraiser-verification/submit` | Auth; Step 5–6 — lengkapi data diri (`full_name`, `nik`, `birth_place`, `birth_date`, `phone`, `ktp_address`, `gender`) & rekening bank (`bank_name`, `bank_account_number`, `bank_account_holder`, `agreed_terms`); mengubah `draft` → `pending` dan generate `application_number` (`PG-000001`) |
+| POST | `/fundraiser-verification/submit` | Auth; Step 5–6 — lengkapi data diri (`full_name`, `nik`, `birth_place`, `birth_date`, `phone`, `ktp_address`, `gender`) & rekening bank (`bank_name`, `bank_account_number`, `bank_account_holder`, `agreed_terms`); `nik` wajib sama dengan `extracted_nik` hasil KYC (mismatch `422`), `ktp_number` tidak ditimpa dari input; mengubah `draft` → `pending` dan generate `application_number` (`PG-000001`) |
 
 > Endpoint automated KYC menggunakan `KYC_SERVICE_URL` (`https://kyc.dondu.co-id.id`) dan `KYC_SERVICE_API_KEY`. Status duplicate memblokir application aktif dengan status `pending` atau `approved`; application `draft`, `revision_needed`, atau `rejected` dapat memperbarui KYC/mengajukan ulang.
 
@@ -1230,7 +1230,7 @@ Request:
 }
 ```
 
-> Catatan: `card_token_id` wajib diisi jika `payment_method` = `credit_card`. Minimal `amount` bergantung pada `payment_method`: `10000` (`bcava`, `credit_card`, `indomaret`, `bca_klikpay`, `danamonva`, `permatava`), `5000` (`akulaku`), `1000` untuk metode lainnya. `payment_method` dinormalisasi ke lowercase.
+> Catatan: `amount` wajib bilangan bulat rupiah dan minimal `10000`. `card_token_id` wajib diisi jika `payment_method` = `credit_card`. Pada driver `midtrans`, `payment_method` harus termasuk dalam allowlist `MIDTRANS_ENABLED_METHODS` (default semua metode terdaftar); metode di luar allowlist ditolak `422`. Gateway error mengembalikan `502`. `payment_method` dinormalisasi ke lowercase.
 
 Response `data` (driver Simulated):
 ```json
@@ -1698,6 +1698,8 @@ Request (rejected):
 | `MIDTRANS_SERVER_KEY` | Server Key dari Midtrans Dashboard |
 | `MIDTRANS_CLIENT_KEY` | Client Key dari Midtrans Dashboard |
 | `PAYMENT_CALLBACK_TOKEN` | Token rahasia untuk verifikasi webhook simulated driver |
+| `MIDTRANS_ENABLED_METHODS` | Allowlist metode Midtrans dipisah koma (default seluruh metode terdaftar) |
+| `TRUSTED_PROXIES` | Daftar IP/CIDR proxy tepercaya dipisah koma (default kosong) |
 
 ---
 
@@ -1761,4 +1763,4 @@ KYC_SERVICE_URL=https://kyc.dondu.co-id.id/
 
 ### Kode HTTP
 
-Kode utama yang digunakan adalah `200`, `201`, `400`, `401`, `403`, `404`, `422`, dan `500`. Endpoint webhook menggunakan `401` untuk signature tidak valid dan `404` jika transaksi tidak ditemukan.
+Kode utama yang digunakan adalah `200`, `201`, `400`, `401`, `403`, `404`, `422`, `429`, `502`, dan `500`. Endpoint webhook menggunakan `401` untuk signature tidak valid dan `404` jika transaksi tidak ditemukan.

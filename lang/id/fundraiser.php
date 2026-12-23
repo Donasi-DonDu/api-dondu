@@ -36,6 +36,7 @@ return [
     'status_invalid' => 'Status verifikasi tidak valid.',
     'ktp_number_required' => 'Nomor KTP wajib diisi.',
     'ktp_number_digits' => 'Nomor KTP harus terdiri dari 16 angka.',
+    'nik_mismatch' => 'Nomor KTP tidak sesuai dengan data KTP yang telah diverifikasi.',
     'ktp_image_required' => 'Dokumen KTP wajib diisi.',
     'ktp_image_invalid' => 'URL dokumen KTP tidak valid.',
     'bank_name_required' => 'Nama bank wajib diisi.',

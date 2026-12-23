@@ -363,6 +363,76 @@ class AuthTest extends TestCase
         Notification::assertNothingSent();
     }
 
+    public function test_fifth_failed_otp_attempt_returns_429(): void
+    {
+        Notification::fake();
+
+        $email = fake()->unique()->safeEmail();
+        $this->postJson('/api/auth/register/send-otp', ['email' => $email])
+            ->assertOk()
+            ->assertJsonPath('meta.status', 'success');
+
+        $capturedOtp = null;
+        Notification::assertSentOnDemand(
+            RegisterOtpNotification::class,
+            function (RegisterOtpNotification $notification) use (&$capturedOtp): bool {
+                $capturedOtp = $notification->otp;
+
+                return true;
+            }
+        );
+        $this->assertNotNull($capturedOtp);
+
+        $wrongOtp = $capturedOtp === '000000' ? '999999' : '000000';
+
+        for ($attempt = 0; $attempt < 4; $attempt++) {
+            $this->postJson('/api/auth/register/verify-otp', [
+                'email' => $email,
+                'otp' => $wrongOtp,
+            ])->assertUnprocessable();
+        }
+
+        $this->postJson('/api/auth/register/verify-otp', [
+            'email' => $email,
+            'otp' => $wrongOtp,
+        ])
+            ->assertStatus(429)
+            ->assertJsonPath('meta.status', 'error');
+
+        $user = User::factory()->create();
+        $this->postJson('/api/auth/forgot-password', ['email' => $user->email])
+            ->assertOk()
+            ->assertJsonPath('meta.status', 'success');
+
+        $resetOtp = null;
+        Notification::assertSentTo(
+            $user,
+            ResetPasswordOtpNotification::class,
+            function (ResetPasswordOtpNotification $notification) use (&$resetOtp): bool {
+                $resetOtp = $notification->otp;
+
+                return true;
+            }
+        );
+        $this->assertNotNull($resetOtp);
+
+        $wrongResetOtp = $resetOtp === '000000' ? '999999' : '000000';
+
+        for ($attempt = 0; $attempt < 4; $attempt++) {
+            $this->postJson('/api/auth/forgot-password/verify-otp', [
+                'email' => $user->email,
+                'otp' => $wrongResetOtp,
+            ])->assertUnprocessable();
+        }
+
+        $this->postJson('/api/auth/forgot-password/verify-otp', [
+            'email' => $user->email,
+            'otp' => $wrongResetOtp,
+        ])
+            ->assertStatus(429)
+            ->assertJsonPath('meta.status', 'error');
+    }
+
     public function test_authenticated_user_can_view_and_update_profile(): void
     {
         $this->getJson('/api/profile')

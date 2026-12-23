@@ -64,9 +64,22 @@ enum PaymentMethod: string
         ], true);
     }
 
+    public static function midtransEnabledValues(): array
+    {
+        $configured = config('services.midtrans.enabled_methods', self::values());
+        $configured = is_array($configured) ? $configured : [];
+
+        return array_values(array_filter(
+            self::values(),
+            static fn (string $method): bool => in_array($method, $configured, true)
+                && self::tryFrom($method)?->midtransPaymentType() !== null
+        ));
+    }
+
     public function isSupportedByMidtransCore(): bool
     {
-        return $this->midtransPaymentType() !== null;
+        return $this->midtransPaymentType() !== null
+            && in_array($this->value, self::midtransEnabledValues(), true);
     }
 
     public function midtransPaymentType(): ?string

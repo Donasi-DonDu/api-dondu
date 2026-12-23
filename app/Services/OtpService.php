@@ -10,6 +10,7 @@ use App\Repositories\Contracts\UserInterface;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
 class OtpService
 {

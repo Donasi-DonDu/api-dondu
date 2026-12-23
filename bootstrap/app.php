@@ -28,7 +28,14 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->trustProxies(at: '*');
+        $trustedProxies = array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env('TRUSTED_PROXIES', ''))
+        )));
+
+        $middleware->trustProxies(
+            at: $trustedProxies !== [] ? $trustedProxies : null,
+        );
 
         $middleware->redirectGuestsTo(fn (): ?string => null);
 

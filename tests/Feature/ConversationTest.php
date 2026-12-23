@@ -247,7 +247,7 @@ class ConversationTest extends TestCase
 
     public function test_participant_can_send_an_image_message(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
 
         $fundraiser = User::factory()->verified()->create();
         $donor = User::factory()->create();
@@ -272,7 +272,7 @@ class ConversationTest extends TestCase
             ->assertJsonPath('data.content', null)
             ->assertJsonPath('data.is_mine', true);
 
-        $files = Storage::disk('public')->files('chat-images/'.$donor->id);
+        $files = Storage::disk('local')->files('chat-images/'.$donor->id);
 
         $this->assertCount(1, $files);
         $this->assertNotNull($response->json('data.image_url'));

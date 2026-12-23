@@ -9,6 +9,7 @@ use App\Models\Campaign;
 use App\Models\MoneyDonation;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -144,6 +145,98 @@ class MoneyDonationTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonPath('meta.status', 'error')
             ->assertJsonValidationErrors(['card_token_id'], 'meta.errors');
+    }
+
+    public function test_create_money_donation_rejects_non_integer_and_too_small_amount(): void
+    {
+        $donor = User::factory()->create();
+        $campaign = Campaign::factory()->create([
+            'status' => CampaignStatus::ACTIVE->value,
+        ]);
+
+        Sanctum::actingAs($donor);
+
+        $this->postJson('/api/money-donations', [
+            'campaign_id' => $campaign->id,
+            'amount' => 50000.5,
+            'payment_method' => PaymentMethod::Qris->value,
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath('meta.status', 'error')
+            ->assertJsonValidationErrors(['amount'], 'meta.errors');
+
+        $this->postJson('/api/money-donations', [
+            'campaign_id' => $campaign->id,
+            'amount' => 5000,
+            'payment_method' => PaymentMethod::Qris->value,
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath('meta.status', 'error')
+            ->assertJsonValidationErrors(['amount'], 'meta.errors');
+
+        $this->assertDatabaseCount('money_donations', 0);
+    }
+
+    public function test_midtrans_unsupported_payment_method_returns_422_without_calling_gateway(): void
+    {
+        config([
+            'services.payment_gateway.driver' => 'midtrans',
+            'services.midtrans.enabled_methods' => [PaymentMethod::Qris->value],
+        ]);
+
+        Http::fake();
+
+        $donor = User::factory()->create();
+        $campaign = Campaign::factory()->create([
+            'status' => CampaignStatus::ACTIVE->value,
+        ]);
+
+        Sanctum::actingAs($donor);
+
+        $this->postJson('/api/money-donations', [
+            'campaign_id' => $campaign->id,
+            'amount' => 50000,
+            'payment_method' => PaymentMethod::Gopay->value,
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath('meta.status', 'error')
+            ->assertJsonValidationErrors(['payment_method'], 'meta.errors');
+
+        Http::assertNothingSent();
+        $this->assertDatabaseCount('money_donations', 0);
+    }
+
+    public function test_midtrans_gateway_failure_returns_502_instead_of_500(): void
+    {
+        config([
+            'services.payment_gateway.driver' => 'midtrans',
+            'services.midtrans.enabled_methods' => [PaymentMethod::Qris->value],
+            'services.midtrans.server_key' => 'test-server-key',
+        ]);
+
+        Http::fake([
+            'https://api.sandbox.midtrans.com/*' => Http::response([
+                'status_code' => '500',
+                'status_message' => 'Gateway error',
+            ], 500),
+        ]);
+
+        $donor = User::factory()->create();
+        $campaign = Campaign::factory()->create([
+            'status' => CampaignStatus::ACTIVE->value,
+        ]);
+
+        Sanctum::actingAs($donor);
+
+        $this->postJson('/api/money-donations', [
+            'campaign_id' => $campaign->id,
+            'amount' => 50000,
+            'payment_method' => PaymentMethod::Qris->value,
+        ])
+            ->assertStatus(502)
+            ->assertJsonPath('meta.status', 'error');
+
+        $this->assertDatabaseCount('money_donations', 0);
     }
 
     public function test_donor_can_view_own_money_donation_history_and_combined_history(): void

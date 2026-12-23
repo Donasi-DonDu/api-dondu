@@ -1,5 +1,7 @@
 <?php
 
+use App\Enums\PaymentMethod;
+
 /*
 |--------------------------------------------------------------------------
 | Third Party Services
@@ -11,6 +13,11 @@
 | a conventional file to locate the various service credentials.
 |
 */
+
+$midtransEnabledMethods = array_values(array_filter(array_map(
+    static fn (string $method): string => PaymentMethod::normalize($method),
+    explode(',', (string) env('MIDTRANS_ENABLED_METHODS', ''))
+)));
 
 return [
     'postmark' => [
@@ -58,6 +65,9 @@ return [
         'api_url' => filter_var(env('MIDTRANS_IS_PRODUCTION', false), FILTER_VALIDATE_BOOLEAN)
             ? 'https://api.midtrans.com'
             : 'https://api.sandbox.midtrans.com',
+        'enabled_methods' => $midtransEnabledMethods !== []
+            ? $midtransEnabledMethods
+            : PaymentMethod::values(),
     ],
 
     'kyc' => [
