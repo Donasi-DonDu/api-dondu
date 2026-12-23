@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\ItemDonation;
 use App\Models\ItemImage;
+use App\Models\User;
 use Database\Seeders\Concerns\SeedImageHelper;
 use Illuminate\Database\Seeder;
 
@@ -12,67 +13,83 @@ class ItemImageSeeder extends Seeder
     public function run(): void
     {
         $imageMap = [
-            'Paket Mie Instan & Beras 5kg Tersegel' => [
-                ['file' => 'item-images/seed/mie-instan-beras-1.jpg', 'label' => 'Paket Mie Instan & Beras 5kg', 'sub' => 'Kondisi: Tersegel Pabrik', 'color' => '#B45309'],
-                ['file' => 'item-images/seed/mie-instan-beras-2.jpg', 'label' => 'Detail Tanggal Kedaluwarsa', 'sub' => 'Exp: +90 Hari', 'color' => '#D97706'],
+            'budi.verified@dondu.id' => [
+                'Paket Mie Instan & Beras 5kg Tersegel' => [
+                    'mie-instan-beras-1',
+                    'mie-instan-beras-2',
+                ],
+                'Jaket & Kaos Dewasa Layak Pakai' => [
+                    'jaket-kaos-1',
+                    'jaket-kaos-2',
+                ],
+                'Kipas Angin Berdiri Normal & Terawat' => [
+                    'kipas-angin-1',
+                    'kipas-angin-2',
+                ],
             ],
-            'Jaket & Kaos Dewasa Layak Pakai' => [
-                ['file' => 'item-images/seed/jaket-kaos-1.jpg', 'label' => 'Jaket & Kaos Dewasa', 'sub' => '10 pcs Bersih & Rapi', 'color' => '#1D4ED8'],
-                ['file' => 'item-images/seed/jaket-kaos-2.jpg', 'label' => 'Lipatan Pakaian Siap Kirim', 'sub' => 'Ukuran M - XL', 'color' => '#2563EB'],
+            'siti.verified@dondu.id' => [
+                'Tas Sekolah & Paket Buku Tulis Baru' => [
+                    'tas-buku-1',
+                    'tas-buku-2',
+                ],
+                'Mukena & Sajadah Bersih Siap Pakai' => [
+                    'mukena-sajadah-1',
+                ],
+                'Seragam Sekolah SD Ukuran L (Sudah Habis)' => [
+                    'seragam-sd-1',
+                ],
             ],
-            'Tas Sekolah & Paket Buku Tulis Baru' => [
-                ['file' => 'item-images/seed/tas-buku-1.jpg', 'label' => 'Tas Sekolah & Buku Tulis', 'sub' => '5 Paket Baru', 'color' => '#047857'],
-                ['file' => 'item-images/seed/tas-buku-2.jpg', 'label' => 'Isi Alat Tulis Lengkap', 'sub' => 'Untuk SD & SMP', 'color' => '#059669'],
+            'andi.user@dondu.id' => [
+                'Selimut Bayi & Perlengkapan Hangat' => [
+                    'selimut-bayi-1',
+                ],
+                'Kemeja Kerja Bekas (Kondisi Sobek)' => [
+                    'kemeja-sobek-1',
+                ],
             ],
-            'Mukena & Sajadah Bersih Siap Pakai' => [
-                ['file' => 'item-images/seed/mukena-sajadah-1.jpg', 'label' => 'Mukena & Sajadah Bersih', 'sub' => '4 Set Layak Pakai', 'color' => '#7C3AED'],
-            ],
-            'Kipas Angin Berdiri Normal & Terawat' => [
-                ['file' => 'item-images/seed/kipas-angin-1.jpg', 'label' => 'Kipas Angin Berdiri', 'sub' => 'Berfungsi Normal 3 Speed', 'color' => '#0369A1'],
-                ['file' => 'item-images/seed/kipas-angin-2.jpg', 'label' => 'Detail Tombol & Kabel', 'sub' => 'Unit Terawat', 'color' => '#0284C7'],
-            ],
-            'Seragam Sekolah SD Ukuran L (Sudah Habis)' => [
-                ['file' => 'item-images/seed/seragam-sd-1.jpg', 'label' => 'Seragam Sekolah SD', 'sub' => 'Status: Sudah Habis', 'color' => '#475569'],
-            ],
-            'Selimut Bayi & Perlengkapan Hangat' => [
-                ['file' => 'item-images/seed/selimut-bayi-1.jpg', 'label' => 'Selimut Bayi Katun', 'sub' => 'Menunggu Moderasi', 'color' => '#DB2777'],
-            ],
-            'Kompor Portable Gas Kaleng' => [
-                ['file' => 'item-images/seed/kompor-portable-1.jpg', 'label' => 'Kompor Portable + Koper', 'sub' => 'Menunggu Moderasi', 'color' => '#EA580C'],
-            ],
-            'Kemeja Kerja Bekas (Kondisi Sobek)' => [
-                ['file' => 'item-images/seed/kemeja-sobek-1.jpg', 'label' => 'Kemeja Kerja (Ditolak)', 'sub' => 'Tidak Memenuhi Standar', 'color' => '#64748B'],
+            'rina.user@dondu.id' => [
+                'Kompor Portable Gas Kaleng' => [
+                    'kompor-portable-1',
+                ],
             ],
         ];
 
-        $items = ItemDonation::all()->keyBy('title');
+        $users = User::whereIn('email', array_keys($imageMap))->get()->keyBy('email');
 
-        foreach ($imageMap as $title => $images) {
-            $item = $items->get($title);
-            if ($item === null) {
+        foreach ($imageMap as $email => $items) {
+            $user = $users->get($email);
+
+            if ($user === null) {
                 continue;
             }
 
-            foreach ($images as $index => $img) {
-                $path = SeedImageHelper::ensureImage(
-                    $img['file'],
-                    $img['label'],
-                    $img['sub'],
-                    $img['color'],
-                    800,
-                    600
-                );
+            foreach ($items as $title => $files) {
+                $item = ItemDonation::where('user_id', $user->id)
+                    ->where('title', $title)
+                    ->first();
 
-                ItemImage::updateOrCreate(
-                    [
-                        'item_donation_id' => $item->id,
-                        'image_path' => $path,
-                    ],
-                    [
-                        'is_primary' => $index === 0,
-                        'sort_order' => $index + 1,
-                    ]
-                );
+                if ($item === null) {
+                    continue;
+                }
+
+                foreach ($files as $index => $file) {
+                    $path = SeedImageHelper::publish('items', $file, 'item-images/seed');
+
+                    if ($path === null) {
+                        continue;
+                    }
+
+                    ItemImage::firstOrCreate(
+                        [
+                            'item_donation_id' => $item->id,
+                            'image_path' => $path,
+                        ],
+                        [
+                            'is_primary' => $index === 0,
+                            'sort_order' => $index + 1,
+                        ]
+                    );
+                }
             }
         }
     }

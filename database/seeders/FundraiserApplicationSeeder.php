@@ -5,7 +5,6 @@ namespace Database\Seeders;
 use App\Enums\FundraiserStatus;
 use App\Models\FundraiserApplication;
 use App\Models\User;
-use Database\Seeders\Concerns\SeedImageHelper;
 use Illuminate\Database\Seeder;
 
 class FundraiserApplicationSeeder extends Seeder
@@ -18,10 +17,10 @@ class FundraiserApplicationSeeder extends Seeder
         $dewi = User::where('email', 'dewi.pending@dondu.id')->firstOrFail();
         $agus = User::where('email', 'agus.revision@dondu.id')->firstOrFail();
 
-        $budiKtpPath = SeedImageHelper::ensureImage('fundraiser/ktp/seed/ktp-budi.jpg', 'KTP Budi Santoso', 'NIK: 3578011505900001', '#1E3A8A', 800, 500, 'local');
-        $sitiKtpPath = SeedImageHelper::ensureImage('fundraiser/ktp/seed/ktp-siti.jpg', 'KTP Siti Aminah', 'NIK: 3573024808920002', '#065F46', 800, 500, 'local');
-        $dewiKtpPath = SeedImageHelper::ensureImage('fundraiser/ktp/seed/ktp-dewi.jpg', 'KTP Dewi Lestari', 'NIK: 3578045203950003', '#B45309', 800, 500, 'local');
-        $agusKtpPath = SeedImageHelper::ensureImage('fundraiser/ktp/seed/ktp-agus.jpg', 'KTP Agus Setiawan', 'Blur / Perlu Foto Ulang', '#9F1239', 800, 500, 'local');
+        $budiKtpPath = 'fundraiser/ktp/seed/ktp-budi.jpg';
+        $sitiKtpPath = 'fundraiser/ktp/seed/ktp-siti.jpg';
+        $dewiKtpPath = 'fundraiser/ktp/seed/ktp-dewi.jpg';
+        $agusKtpPath = 'fundraiser/ktp/seed/ktp-agus.jpg';
 
         $applications = [
             [
@@ -38,7 +37,7 @@ class FundraiserApplicationSeeder extends Seeder
                 'gender' => 'Laki-laki',
                 'ktp_image_path' => $budiKtpPath,
                 'ktp_image_url' => $budiKtpPath,
-                'selfie_image_path' => SeedImageHelper::ensureImage('fundraiser/selfie/seed/selfie-budi.jpg', 'Selfie KYC Budi', 'Face Match: 94.5%', '#1E40AF', 600, 800, 'local'),
+                'selfie_image_path' => 'fundraiser/selfie/seed/selfie-budi.jpg',
                 'face_detected_in_ktp' => true,
                 'face_detected_in_selfie' => true,
                 'face_similarity_score' => 0.9450,
@@ -70,7 +69,7 @@ class FundraiserApplicationSeeder extends Seeder
                 'gender' => 'Perempuan',
                 'ktp_image_path' => $sitiKtpPath,
                 'ktp_image_url' => $sitiKtpPath,
-                'selfie_image_path' => SeedImageHelper::ensureImage('fundraiser/selfie/seed/selfie-siti.jpg', 'Selfie KYC Siti', 'Face Match: 92.1%', '#047857', 600, 800, 'local'),
+                'selfie_image_path' => 'fundraiser/selfie/seed/selfie-siti.jpg',
                 'face_detected_in_ktp' => true,
                 'face_detected_in_selfie' => true,
                 'face_similarity_score' => 0.9210,
@@ -102,7 +101,7 @@ class FundraiserApplicationSeeder extends Seeder
                 'gender' => 'Perempuan',
                 'ktp_image_path' => $dewiKtpPath,
                 'ktp_image_url' => $dewiKtpPath,
-                'selfie_image_path' => SeedImageHelper::ensureImage('fundraiser/selfie/seed/selfie-dewi.jpg', 'Selfie KYC Dewi', 'Face Match: 89.3%', '#D97706', 600, 800, 'local'),
+                'selfie_image_path' => 'fundraiser/selfie/seed/selfie-dewi.jpg',
                 'face_detected_in_ktp' => true,
                 'face_detected_in_selfie' => true,
                 'face_similarity_score' => 0.8930,
@@ -134,7 +133,7 @@ class FundraiserApplicationSeeder extends Seeder
                 'gender' => 'Laki-laki',
                 'ktp_image_path' => $agusKtpPath,
                 'ktp_image_url' => $agusKtpPath,
-                'selfie_image_path' => SeedImageHelper::ensureImage('fundraiser/selfie/seed/selfie-agus.jpg', 'Selfie KYC Agus', 'Face Match: 61.2%', '#BE123C', 600, 800, 'local'),
+                'selfie_image_path' => 'fundraiser/selfie/seed/selfie-agus.jpg',
                 'face_detected_in_ktp' => true,
                 'face_detected_in_selfie' => true,
                 'face_similarity_score' => 0.6120,

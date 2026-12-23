@@ -6,7 +6,6 @@ use App\Enums\WithdrawalStatus;
 use App\Models\Campaign;
 use App\Models\User;
 use App\Models\Withdrawal;
-use Database\Seeders\Concerns\SeedImageHelper;
 use Illuminate\Database\Seeder;
 
 class WithdrawalSeeder extends Seeder
@@ -35,7 +34,7 @@ class WithdrawalSeeder extends Seeder
                 'bank_account_number' => '8290112233',
                 'bank_account_name' => 'Budi Santoso',
                 'purpose_note' => 'Pencairan tahap 1 untuk pembelian paket sembako & air bersih warga terdampak banjir.',
-                'proof_transfer_url' => SeedImageHelper::ensureImage('transfer-proofs/seed/proof-banjir-1.jpg', 'Bukti Transfer Pencairan #1', 'Rp 1.000.000 - BCA 8290112233', '#0F766E', 800, 1000),
+                'proof_transfer_url' => 'transfer-proofs/seed/proof-banjir-1.jpg',
                 'status' => WithdrawalStatus::Disbursed,
                 'admin_notes' => 'Dana telah ditransfer sesuai pengajuan tahap 1.',
                 'processed_at' => now()->subDays(4),
@@ -65,7 +64,7 @@ class WithdrawalSeeder extends Seeder
                 'bank_account_number' => '1440012345678',
                 'bank_account_name' => 'Siti Aminah',
                 'purpose_note' => 'Pembelian paket buku tulis dan alat tulis tahap awal untuk 30 siswa.',
-                'proof_transfer_url' => SeedImageHelper::ensureImage('transfer-proofs/seed/proof-beasiswa-1.jpg', 'Bukti Transfer Beasiswa #1', 'Rp 500.000 - Mandiri 1440012345678', '#047857', 800, 1000),
+                'proof_transfer_url' => 'transfer-proofs/seed/proof-beasiswa-1.jpg',
                 'status' => WithdrawalStatus::Disbursed,
                 'admin_notes' => 'Pencairan disetujui dan telah ditransfer.',
                 'processed_at' => now()->subDays(2),
@@ -110,7 +109,7 @@ class WithdrawalSeeder extends Seeder
                 'bank_account_number' => '1440012345678',
                 'bank_account_name' => 'Siti Aminah',
                 'purpose_note' => 'Pelunasan pembelian 15 unit kursi roda standar dan ongkos kirim ke penerima manfaat.',
-                'proof_transfer_url' => SeedImageHelper::ensureImage('transfer-proofs/seed/proof-disabilitas-1.jpg', 'Bukti Transfer Kursi Roda', 'Rp 9.500.000 - Mandiri', '#1E3A8A', 800, 1000),
+                'proof_transfer_url' => 'transfer-proofs/seed/proof-disabilitas-1.jpg',
                 'status' => WithdrawalStatus::Disbursed,
                 'admin_notes' => 'Pencairan penuh kampanye selesai.',
                 'processed_at' => now()->subDays(12),
