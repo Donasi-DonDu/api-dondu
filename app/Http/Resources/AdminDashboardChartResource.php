@@ -11,6 +11,7 @@ class AdminDashboardChartResource extends JsonResource
     {
         return [
             'period' => $this['period'],
+            'donation_type' => $this['donation_type'],
             'from' => $this['from'],
             'to' => $this['to'],
             'labels' => $this['labels'],
