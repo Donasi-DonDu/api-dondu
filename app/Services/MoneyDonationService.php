@@ -164,6 +164,14 @@ class MoneyDonationService
                 ];
             }
 
+            if ($donation->payment_status !== MoneyDonationStatus::Pending->value) {
+                return [
+                    'payment_log_id' => $paymentLog->id,
+                    'transaction_code' => $donation->transaction_code,
+                    'updated_payment_status' => $donation->payment_status,
+                ];
+            }
+
             $webhookStatus = $payload['transaction_status'];
 
             if (in_array($webhookStatus, ['settlement', 'capture'], true)) {

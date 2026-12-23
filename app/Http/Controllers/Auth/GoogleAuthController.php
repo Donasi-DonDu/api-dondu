@@ -28,7 +28,10 @@ class GoogleAuthController extends Controller
     public function callback(Request $request): RedirectResponse
     {
         try {
-            $query = $this->googleAuthService->buildCallbackRedirectQuery($request->query('state'));
+            $query = $this->googleAuthService->buildCallbackRedirectQuery(
+                $request->query('state'),
+                $request->cookie(GoogleAuthService::STATE_COOKIE),
+            );
 
             return $this->redirectToFrontend($query);
         } catch (HttpExceptionInterface $e) {
@@ -104,6 +107,7 @@ class GoogleAuthController extends Controller
         $callbackPath = trim((string) config('services.frontend.auth_callback_path'), '/');
         $redirectUrl = $frontendUrl.'/'.$callbackPath;
 
-        return redirect()->away($redirectUrl.'?'.http_build_query($query));
+        return redirect()->away($redirectUrl.'?'.http_build_query($query))
+            ->withCookie(cookie()->forget(GoogleAuthService::STATE_COOKIE, '/api/auth/google/callback'));
     }
 }

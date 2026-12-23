@@ -12,7 +12,6 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
 class RegisterService
 {
@@ -39,12 +38,18 @@ class RegisterService
             $email = strtolower(trim($email));
 
             if ($this->userRepo->findByEmail($email)) {
-                throw ValidationException::withMessages([
-                    'email' => trans('auth.email_already_used'),
-                ]);
+                return [
+                    'email' => $email,
+                    'otp_expires_at' => now()->addMinutes(self::OTP_TTL_MINUTES)->toISOString(),
+                ];
             }
 
-            $this->ensureResendIsAllowed($email);
+            if (! $this->canResend($email)) {
+                return [
+                    'email' => $email,
+                    'otp_expires_at' => now()->addMinutes(self::OTP_TTL_MINUTES)->toISOString(),
+                ];
+            }
 
             $otp = $this->generateOtp();
 
@@ -152,21 +157,17 @@ class RegisterService
         });
     }
 
-    private function ensureResendIsAllowed(string $email): void
+    private function canResend(string $email): bool
     {
         $existing = $this->otpRepo->findByEmail($email);
 
         if (! $existing) {
-            return;
+            return true;
         }
 
         $cooldownEndsAt = $existing->sent_at->copy()->addSeconds(self::RESEND_COOLDOWN_SECONDS);
 
-        if ($cooldownEndsAt->isFuture()) {
-            $retryAfter = max(1, $cooldownEndsAt->getTimestamp() - now()->getTimestamp());
-
-            throw new TooManyRequestsHttpException($retryAfter, trans('auth.resend_too_soon'));
-        }
+        return ! $cooldownEndsAt->isFuture();
     }
 
     private function generateOtp(): string

@@ -14,6 +14,8 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
 
 class GoogleAuthService
 {
+    public const STATE_COOKIE = 'dondu_google_oauth_state';
+
     private const STATE_TTL_MINUTES = 5;
 
     private const EXCHANGE_CODE_TTL_SECONDS = 60;
@@ -34,12 +36,24 @@ class GoogleAuthService
         $state = Str::random(40);
         Cache::put($this->stateCacheKey($state), true, now()->addMinutes(self::STATE_TTL_MINUTES));
 
-        return $provider->stateless()->with(['state' => $state])->redirect();
+        $response = $provider->stateless()->with(['state' => $state])->redirect();
+
+        return $response->withCookie(cookie()->make(
+            self::STATE_COOKIE,
+            $state,
+            self::STATE_TTL_MINUTES,
+            '/api/auth/google/callback',
+            null,
+            app()->environment('production') || (bool) config('session.secure'),
+            true,
+            false,
+            'lax',
+        ));
     }
 
-    public function buildCallbackRedirectQuery(?string $state): array
+    public function buildCallbackRedirectQuery(?string $state, ?string $stateCookie): array
     {
-        $payload = $this->resolveGooglePayload($state);
+        $payload = $this->resolveGooglePayload($state, $stateCookie);
         $exchangeCode = Str::random(64);
 
         Cache::put(
@@ -117,7 +131,7 @@ class GoogleAuthService
     public function completeRegistration(array $data): array
     {
         $token = (string) $data['registration_token'];
-        $payload = Cache::get($this->registrationCacheKey($token));
+        $payload = Cache::pull($this->registrationCacheKey($token));
 
         if (! is_array($payload) || empty($payload['google_id']) || empty($payload['email'])) {
             throw ValidationException::withMessages([
@@ -158,9 +172,15 @@ class GoogleAuthService
         });
     }
 
-    private function resolveGooglePayload(?string $state): array
+    private function resolveGooglePayload(?string $state, ?string $stateCookie): array
     {
-        if (! is_string($state) || $state === '' || Cache::pull($this->stateCacheKey($state)) !== true) {
+        if (
+            ! is_string($state)
+            || $state === ''
+            || ! is_string($stateCookie)
+            || ! hash_equals($stateCookie, $state)
+            || Cache::pull($this->stateCacheKey($state)) !== true
+        ) {
             abort(400, trans('auth.google_invalid_state'));
         }
 

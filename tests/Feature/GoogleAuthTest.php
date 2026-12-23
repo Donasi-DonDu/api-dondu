@@ -3,10 +3,12 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Services\GoogleAuthService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
 class GoogleAuthTest extends TestCase
@@ -177,6 +179,19 @@ class GoogleAuthTest extends TestCase
         ])
             ->assertStatus(422)
             ->assertJsonValidationErrors(['email'], 'meta.errors');
+    }
+
+    public function test_google_callback_requires_state_cookie_to_match_oauth_state(): void
+    {
+        $state = Str::random(40);
+        Cache::put('google_oauth_state:'.$state, true, now()->addMinutes(5));
+
+        try {
+            app(GoogleAuthService::class)->buildCallbackRedirectQuery($state, Str::random(40));
+            $this->fail('Expected OAuth state mismatch to be rejected.');
+        } catch (HttpException $exception) {
+            $this->assertSame(400, $exception->getStatusCode());
+        }
     }
 
     public function test_existing_google_user_logs_in_and_links_google_id_by_email(): void

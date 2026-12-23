@@ -41,7 +41,34 @@ class StoreMoneyDonationRequest extends FormRequest
                 'max:255',
             ],
             'customer_phone' => ['nullable', 'string', 'max:30'],
-            'callback_url' => ['nullable', 'url', 'max:500'],
+            'callback_url' => [
+                'nullable',
+                'url',
+                'max:500',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (! is_string($value)) {
+                        return;
+                    }
+
+                    $callback = parse_url($value);
+                    $frontend = parse_url((string) config('services.frontend.url'));
+                    $callbackScheme = is_array($callback) ? strtolower((string) ($callback['scheme'] ?? '')) : '';
+                    $frontendScheme = is_array($frontend) ? strtolower((string) ($frontend['scheme'] ?? '')) : '';
+                    $callbackPort = is_array($callback) ? ($callback['port'] ?? ($callbackScheme === 'https' ? 443 : 80)) : null;
+                    $frontendPort = is_array($frontend) ? ($frontend['port'] ?? ($frontendScheme === 'https' ? 443 : 80)) : null;
+
+                    if (
+                        ! is_array($callback)
+                        || ! is_array($frontend)
+                        || ! isset($callback['host'], $frontend['host'])
+                        || strcasecmp($callback['host'], $frontend['host']) !== 0
+                        || $callbackScheme !== $frontendScheme
+                        || $callbackPort !== $frontendPort
+                    ) {
+                        $fail(trans('money_donation.callback_url_not_allowed'));
+                    }
+                },
+            ],
             'is_anonymous' => ['sometimes', 'boolean'],
             'message' => ['nullable', 'string', 'max:500'],
         ];

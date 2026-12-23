@@ -27,7 +27,10 @@ enum UploadType: string
 
     public function visibility(): string
     {
-        return 'public';
+        return match ($this) {
+            self::ChatImage, self::TransferProof => 'private',
+            default => 'public',
+        };
     }
 
     public function allowedExtensions(): array

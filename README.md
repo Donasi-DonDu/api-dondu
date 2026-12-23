@@ -7,6 +7,8 @@
 
 Layanan RESTful API untuk platform donasi DonDu, mendukung donasi uang maupun barang (kebutuhan). API menangani otentikasi multi-role, validasi inventaris barang, integrasi gateway pembayaran, dan pencatatan lengkap riwayat transaksi.
 
+Detail campaign publik menyembunyikan kontak pribadi fundraiser dan rincian rekening/bukti transfer. Bukti transfer serta gambar percakapan baru disimpan privat; lihat [katalog endpoint](docs/endpoint_dondu.md) dan [spesifikasi API](docs/api-spec.md) untuk kontrak respons.
+
 ---
 
 ## Stack Teknis & Persyaratan

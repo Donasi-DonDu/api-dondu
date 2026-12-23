@@ -73,7 +73,9 @@ class CampaignTest extends TestCase
 
     public function test_public_campaign_show_returns_active_campaign_and_404_for_non_active(): void
     {
+        $fundraiser = User::factory()->create(['phone' => '081234567890']);
         $activeCampaign = Campaign::factory()->create([
+            'user_id' => $fundraiser->id,
             'status' => CampaignStatus::ACTIVE->value,
         ]);
 
@@ -85,7 +87,8 @@ class CampaignTest extends TestCase
             ->assertOk()
             ->assertJsonPath('meta.status', 'success')
             ->assertJsonPath('data.id', $activeCampaign->id)
-            ->assertJsonPath('data.donation_type', DonationType::MONEY->value);
+            ->assertJsonPath('data.donation_type', DonationType::MONEY->value)
+            ->assertJsonMissingPath('data.fundraiser.phone');
 
         $this->getJson("/api/campaigns/{$draftCampaign->id}")
             ->assertNotFound()

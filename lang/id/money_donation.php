@@ -27,6 +27,7 @@ return [
     'card_token_id_required' => 'Token kartu (card_token_id) wajib diisi untuk pembayaran kartu kredit.',
     'customer_phone_required_for_ovo' => 'Nomor telepon (customer_phone atau nomor telepon profil) wajib diisi untuk pembayaran OVO.',
     'callback_url_invalid' => 'Format callback URL tidak valid.',
+    'callback_url_not_allowed' => 'Callback URL harus menggunakan origin frontend DonDu.',
     'message_max' => 'Pesan doa maksimal 500 karakter.',
     'per_page_integer' => 'Jumlah data per halaman harus berupa angka.',
     'per_page_min' => 'Jumlah data per halaman minimal 1.',

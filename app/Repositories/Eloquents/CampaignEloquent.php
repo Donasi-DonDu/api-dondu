@@ -31,7 +31,7 @@ class CampaignEloquent implements CampaignInterface
         return Campaign::with([
             'category',
             'user' => fn ($query) => $query
-                ->select(['users.id', 'users.name', 'users.phone', 'users.role', 'users.fundraiser_status'])
+                ->select(['users.id', 'users.name', 'users.role', 'users.fundraiser_status'])
                 ->withCount('campaigns'),
             'comments' => fn ($query) => $query
                 ->whereNull('parent_id')
