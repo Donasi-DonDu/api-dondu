@@ -7,7 +7,6 @@ use App\Models\Conversation;
 use App\Models\ItemDonation;
 use App\Models\Message;
 use App\Models\User;
-use Database\Seeders\Concerns\SeedImageHelper;
 use Illuminate\Database\Seeder;
 
 class ConversationSeeder extends Seeder
@@ -48,7 +47,7 @@ class ConversationSeeder extends Seeder
                 [
                     'sender_id' => $budi->id,
                     'content' => 'Halo Mas Andi, betul kami buka posko setiap hari pukul 08.00 - 20.00 WIB. Berikut foto kondisi penyaluran pagi tadi.',
-                    'image_path' => SeedImageHelper::ensureImage('chat-images/seed/chat-posko-banjir.jpg', 'Dokumentasi Posko Banjir', 'Penyaluran Sembako', '#1E40AF', 800, 600),
+                    'image_path' => 'chat-images/seed/chat-posko-banjir.jpg',
                     'read_at' => null,
                     'created_at' => now()->subHours(5),
                 ],
@@ -111,7 +110,7 @@ class ConversationSeeder extends Seeder
                 [
                     'sender_id' => $budi->id,
                     'content' => 'Silakan Mas, ini foto detail jaketnya masih tebal dan resleting lancar.',
-                    'image_path' => SeedImageHelper::ensureImage('chat-images/seed/chat-detail-jaket.jpg', 'Detail Jaket Layak Pakai', 'Ukuran L - Kondisi Baik', '#0369A1', 800, 600),
+                    'image_path' => 'chat-images/seed/chat-detail-jaket.jpg',
                     'read_at' => null,
                     'created_at' => now()->subHours(1),
                 ],
