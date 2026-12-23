@@ -24,6 +24,7 @@ return [
     'admin_cannot_submit' => 'Admin tidak dapat mengajukan verifikasi penggalang dana.',
     'already_approved' => 'Akun Anda sudah terverifikasi sebagai penggalang dana.',
     'already_submitted' => 'Data verifikasi Anda masih sedang ditinjau Admin.',
+    'kyc_already_in_progress' => 'Verifikasi KYC Anda sedang berlangsung. Mohon tunggu sampai selesai.',
     'pending_list_retrieved' => 'Daftar verifikasi penggalang berhasil diambil.',
     'detail_retrieved' => 'Detail verifikasi penggalang berhasil diambil.',
     'not_found' => 'Data verifikasi penggalang tidak ditemukan.',

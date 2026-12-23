@@ -17,6 +17,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Throwable;
 
 class MoneyDonationService
 {
@@ -57,36 +58,62 @@ class MoneyDonationService
             ]);
         }
 
-        $transactionCode = $this->generateUniqueTransactionCode();
-        $gatewayData = $this->paymentGateway->createTransaction(
-            $transactionCode,
-            (float) $amount,
-            $data['payment_method'],
-            [
-                'card_token_id' => $data['card_token_id'] ?? null,
-                'callback_url' => $data['callback_url'] ?? null,
-                'customer' => [
-                    'first_name' => $user->name,
-                    'email' => $user->email,
-                    'phone' => $data['customer_phone'] ?? $user->phone,
-                ],
-            ]
-        );
+        // M-3: Wrap transaction_code generation + donation insert in transaction with retry on unique violation
+        $maxAttempts = 5;
+        $attempt = 0;
 
-        $donation = $this->moneyDonationRepo->create([
-            'user_id' => $user->id,
-            'campaign_id' => $campaign->id,
-            'transaction_code' => $transactionCode,
-            'amount' => $amount,
-            'donor_name' => $user->name,
-            'is_anonymous' => (bool) ($data['is_anonymous'] ?? false),
-            'message' => $data['message'] ?? null,
-            'payment_status' => MoneyDonationStatus::Pending->value,
-            'payment_code' => $gatewayData['payment_code'],
-            'payment_method' => $data['payment_method'],
-            'payment_url' => $gatewayData['payment_url'],
-            'expired_at' => $gatewayData['expired_at'],
-        ]);
+        do {
+            $transactionCode = $this->generateUniqueTransactionCode();
+            $gatewayData = $this->paymentGateway->createTransaction(
+                $transactionCode,
+                (float) $amount,
+                $data['payment_method'],
+                [
+                    'card_token_id' => $data['card_token_id'] ?? null,
+                    'callback_url' => $data['callback_url'] ?? null,
+                    'customer' => [
+                        'first_name' => $user->name,
+                        'email' => $user->email,
+                        'phone' => $data['customer_phone'] ?? $user->phone,
+                    ],
+                ]
+            );
+
+            try {
+                $donation = $this->transactionManager->run(function () use ($user, $transactionCode, $amount, $gatewayData, $data, $campaign): array {
+                    $donation = $this->moneyDonationRepo->create([
+                        'user_id' => $user->id,
+                        'campaign_id' => $campaign->id,
+                        'transaction_code' => $transactionCode,
+                        'amount' => $amount,
+                        'donor_name' => $user->name,
+                        'is_anonymous' => (bool) ($data['is_anonymous'] ?? false),
+                        'message' => $data['message'] ?? null,
+                        'payment_status' => MoneyDonationStatus::Pending->value,
+                        'payment_code' => $gatewayData['payment_code'],
+                        'payment_method' => $data['payment_method'],
+                        'payment_url' => $gatewayData['payment_url'],
+                        'expired_at' => $gatewayData['expired_at'],
+                    ]);
+
+                    return ['money_donation' => $donation];
+                });
+
+                return $donation;
+            } catch (Throwable $e) {
+                // M-3: Retry on unique violation SQLSTATE 23505 (duplicate transaction_code)
+                if ($e->getCode() === '23505' || str_contains($e->getMessage(), 'unique') || method_exists($e, 'previous') && $e->previous?->getCode() === '23505') {
+                    $attempt++;
+                    if ($attempt >= $maxAttempts) {
+                        throw $e;
+                    }
+
+                    continue;
+                }
+
+                throw $e;
+            }
+        } while ($attempt > 0 && $attempt < $maxAttempts);
 
         return ['money_donation' => $donation];
     }
@@ -138,16 +165,42 @@ class MoneyDonationService
 
     public function handleWebhook(array $payload): array
     {
-        $amountMismatch = false;
+        $donation = $this->moneyDonationRepo->findByTransactionCodeForUpdate((string) $payload['transaction_code']);
+
+        if (! $donation) {
+            throw new NotFoundHttpException(trans('money_donation.not_found'));
+        }
+
+        // M-3: Validate gross_amount before creating payment_log (idempotency check)
+        $grossAmountCents = (int) round((float) $payload['gross_amount'] * 100);
+        $donationAmountCents = (int) round((float) $donation->amount * 100);
+
+        if ($grossAmountCents !== $donationAmountCents) {
+            throw ValidationException::withMessages([
+                'gross_amount' => [trans('money_donation.gross_amount_mismatch')],
+            ]);
+        }
+
+        // M-3: Check if we've already processed this webhook for this donation
+        if ($this->paymentLogRepo->existsByDonationAndReference(
+            $donation->id,
+            (string) $payload['gateway_reference'],
+            $payload['transaction_status']
+        )) {
+            return [
+                'payment_log_id' => $this->paymentLogRepo->findLatestByDonationIdAndReference(
+                    $donation->id,
+                    (string) $payload['gateway_reference'],
+                    $payload['transaction_status']
+                )?->id,
+                'transaction_code' => $donation->transaction_code,
+                'updated_payment_status' => $donation->payment_status,
+            ];
+        }
+
         $didTransitionToPaid = false;
 
-        $result = $this->transactionManager->run(function () use ($payload, &$amountMismatch, &$didTransitionToPaid): array {
-            $donation = $this->moneyDonationRepo->findByTransactionCodeForUpdate((string) $payload['transaction_code']);
-
-            if (! $donation) {
-                throw new NotFoundHttpException(trans('money_donation.not_found'));
-            }
-
+        $result = $this->transactionManager->run(function () use ($payload, $donation, &$didTransitionToPaid): array {
             $paymentLog = $this->paymentLogRepo->create([
                 'money_donation_id' => $donation->id,
                 'external_reference' => $payload['gateway_reference'],
@@ -157,20 +210,12 @@ class MoneyDonationService
                 'received_at' => now(),
             ]);
 
-            $grossAmountCents = (int) round((float) $payload['gross_amount'] * 100);
-            $donationAmountCents = (int) round((float) $donation->amount * 100);
+            $webhookStatus = $payload['transaction_status'];
 
-            if ($grossAmountCents !== $donationAmountCents) {
-                $amountMismatch = true;
-
-                return [
-                    'payment_log_id' => $paymentLog->id,
-                    'transaction_code' => $donation->transaction_code,
-                    'updated_payment_status' => $donation->payment_status,
-                ];
-            }
-
-            if ($donation->payment_status === MoneyDonationStatus::Paid->value) {
+            // Idempotency: return early if donation already settled/failed/expired
+            if ($donation->payment_status === MoneyDonationStatus::Paid->value
+                && in_array($webhookStatus, ['settlement', 'capture'], true)
+            ) {
                 return [
                     'payment_log_id' => $paymentLog->id,
                     'transaction_code' => $donation->transaction_code,
@@ -186,10 +231,7 @@ class MoneyDonationService
                 ];
             }
 
-            $webhookStatus = $payload['transaction_status'];
-
             if (in_array($webhookStatus, ['settlement', 'capture'], true)) {
-
                 $fraudStatus = $payload['fraud_status'] ?? '';
 
                 if (empty($fraudStatus) || $fraudStatus === 'accept') {
@@ -233,12 +275,6 @@ class MoneyDonationService
         if ($didTransitionToPaid) {
             $this->cacheManager->invalidateNamespace(CampaignService::PUBLIC_CACHE_NAMESPACE);
             $this->cacheManager->forget(AdminDashboardService::CACHE_KEY);
-        }
-
-        if ($amountMismatch) {
-            throw ValidationException::withMessages([
-                'gross_amount' => [trans('money_donation.gross_amount_mismatch')],
-            ]);
         }
 
         return $result;

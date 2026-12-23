@@ -58,16 +58,19 @@ class MonitoringController extends Controller
         $result = $this->monitoringService->getMonitoring($perPage);
         $paginator = $result['campaigns'];
 
+        $pagination = [
+            'current_page' => $paginator->currentPage(),
+            'per_page' => $paginator->perPage(),
+            'total' => $paginator->total(),
+            'last_page' => $paginator->lastPage(),
+        ];
+
         return ResponseHelper::success([
             'summary' => $result['summary'],
             'campaigns' => MonitoringCampaignResource::collection($paginator->items())->resolve($request),
-            'pagination' => [
-                'current_page' => $paginator->currentPage(),
-                'per_page' => $paginator->perPage(),
-                'total' => $paginator->total(),
-                'last_page' => $paginator->lastPage(),
-            ],
-        ], trans('admin.monitoring_success'));
+            // Deprecated: data.pagination for backward compatibility
+            'pagination' => $pagination,
+        ], trans('admin.monitoring_success'), 200, ['pagination' => $pagination]);
     }
 
     public function paymentLogs(IndexAdminPaymentLogRequest $request): JsonResponse

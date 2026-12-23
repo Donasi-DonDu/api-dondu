@@ -25,14 +25,14 @@ class UsageReportSeeder extends Seeder
                         'title' => 'Penyaluran 50 Paket Sembako & Air Bersih Tahap 1',
                         'description' => 'Dana telah dibelanjakan untuk 50 paket beras 5kg, minyak goreng, mie instan, dan 100 galon air bersih bagi warga di Desa Kedungbanteng.',
                         'amount_used' => 750000,
-                        'receipt_image_url' => 'usage-reports/seed/receipt-sembako-banjir.jpg',
+                        'receipt_image_url' => null,
                         'reported_at' => now()->subDays(3),
                     ],
                     [
                         'title' => 'Pengadaan Selimut & Hygiene Kit Posko Tanggulangin',
                         'description' => 'Pembelian 20 selimut hangat dan paket kebersihan diri untuk ibu dan anak di posko pengungsian.',
                         'amount_used' => 250000,
-                        'receipt_image_url' => 'usage-reports/seed/receipt-hygiene-banjir.jpg',
+                        'receipt_image_url' => null,
                         'reported_at' => now()->subDays(2),
                     ],
                 ];
@@ -42,7 +42,7 @@ class UsageReportSeeder extends Seeder
                         'title' => 'Distribusi 30 Paket Buku Tulis & Alat Tulis Siswa SD',
                         'description' => 'Sebanyak 30 paket buku tulis, pensil, penggaris, dan tas sekolah telah diserahkan kepada siswa SDN Tambakrejo.',
                         'amount_used' => 500000,
-                        'receipt_image_url' => 'usage-reports/seed/receipt-alat-tulis.jpg',
+                        'receipt_image_url' => null,
                         'reported_at' => now()->subDay(),
                     ],
                 ];
@@ -52,7 +52,7 @@ class UsageReportSeeder extends Seeder
                         'title' => 'Penyerahan 15 Unit Kursi Roda Kepada Penerima Manfaat',
                         'description' => 'Seluruh 15 unit kursi roda standar medis telah dibeli dan diserahkan langsung ke rumah penerima manfaat di Malang Raya.',
                         'amount_used' => 9500000,
-                        'receipt_image_url' => 'usage-reports/seed/receipt-kursi-roda.jpg',
+                        'receipt_image_url' => null,
                         'reported_at' => now()->subDays(10),
                     ],
                 ];

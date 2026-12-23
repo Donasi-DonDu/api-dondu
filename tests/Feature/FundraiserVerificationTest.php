@@ -259,7 +259,7 @@ class FundraiserVerificationTest extends TestCase
             ->assertJsonPath('meta.status', 'success')
             ->assertJsonPath('data.full_name', 'Budi Santoso')
             ->assertJsonPath('data.nik', '3201234567890001')
-            ->assertJsonPath('data.status', FundraiserStatus::Pending->value);
+            ->assertJsonPath('data.status', FundraiserStatus::PENDING_VERIFICATION->value);
 
         $applicationId = $submitResponse->json('data.id');
         $expectedAppNumber = 'PG-'.str_pad((string) $applicationId, 6, '0', STR_PAD_LEFT);
@@ -269,7 +269,7 @@ class FundraiserVerificationTest extends TestCase
             'id' => $applicationId,
             'user_id' => $user->id,
             'application_number' => $expectedAppNumber,
-            'status' => FundraiserStatus::Pending->value,
+            'status' => FundraiserStatus::PENDING_VERIFICATION->value,
             'bank_account_holder' => $user->name,
         ]);
 
@@ -286,7 +286,7 @@ class FundraiserVerificationTest extends TestCase
             ->assertStatus(200)
             ->assertJsonPath('meta.status', 'success')
             ->assertJsonPath('data.application_number', $expectedAppNumber)
-            ->assertJsonPath('data.status', FundraiserStatus::Pending->value)
+            ->assertJsonPath('data.status', FundraiserStatus::PENDING_VERIFICATION->value)
             ->assertJsonPath('data.kyc.extracted_nik', '3201********0001')
             ->assertJsonPath('data.application.nik', '3201********0001')
             ->assertJsonPath('data.checklist.email_verified', true)

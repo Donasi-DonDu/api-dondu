@@ -96,9 +96,7 @@ class FundraiserVerificationResource extends JsonResource
             return null;
         }
 
-        return $status === FundraiserStatus::PENDING_VERIFICATION
-            ? FundraiserStatus::Pending->value
-            : $status->value;
+        return $status->value;
     }
 
     private function maskNik(?string $nik): ?string

@@ -438,11 +438,13 @@ class MoneyDonationTest extends TestCase
             ->assertJsonPath('meta.status', 'success')
             ->assertJsonPath('data.updated_payment_status', MoneyDonationStatus::Paid->value);
 
+        // M-3: Idempotency - replay should not create duplicate payment_log
         $campaign->refresh();
 
         $this->assertEquals(100000.0, (float) $campaign->collected_amount);
         $this->assertSame(1, (int) $campaign->donor_count);
-        $this->assertDatabaseCount('payment_logs', 2);
+        // M-3: Only 1 payment_log exists because webhook is idempotent
+        $this->assertDatabaseCount('payment_logs', 1);
     }
 
     public function test_webhook_rejects_gross_amount_mismatch_without_updating_totals(): void

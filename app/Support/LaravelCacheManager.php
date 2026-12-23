@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Contracts\CacheManagerInterface;
 use Closure;
+use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Support\Facades\Cache;
 
 class LaravelCacheManager implements CacheManagerInterface
@@ -43,6 +44,11 @@ class LaravelCacheManager implements CacheManagerInterface
         if (Cache::increment($versionKey) === false) {
             Cache::forever($versionKey, 2);
         }
+    }
+
+    public function lock(string $key, int $seconds = 0, ?string $owner = null): Lock
+    {
+        return Cache::lock($key, $seconds, $owner);
     }
 
     private function currentVersion(string $namespace): int

@@ -2,7 +2,6 @@
 
 namespace App\Http\Resources;
 
-use App\Enums\FundraiserStatus;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -51,7 +50,7 @@ class AdminFundraiserApplicationResource extends JsonResource
                 'face_similarity_score' => $this->face_similarity_score,
                 'face_matched' => $this->face_matched,
                 'kyc_notes' => $this->kyc_notes,
-                'status' => $this->status?->value === FundraiserStatus::PENDING_VERIFICATION->value ? FundraiserStatus::Pending->value : $this->status?->value,
+                'status' => $this->status?->value,
             ]),
         ];
     }

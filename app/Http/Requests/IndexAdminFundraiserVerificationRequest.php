@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\FundraiserStatus;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class IndexAdminFundraiserVerificationRequest extends FormRequest
 {
@@ -15,7 +17,7 @@ class IndexAdminFundraiserVerificationRequest extends FormRequest
     {
         return [
             'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
-            'status' => ['nullable', 'in:pending,pending_verification,approved,rejected,revision_needed'],
+            'status' => ['nullable', Rule::enum(FundraiserStatus::class)],
         ];
     }
 

@@ -246,6 +246,10 @@ class ItemCategoryManagementTest extends TestCase
 
         $this->assertSoftDeleted('item_categories', ['id' => $childCategory->id]);
 
+        // M-9: hasChildItemCategories() now uses withTrashed(), so soft-deleted child blocks parent deletion
+        // Child must be force deleted to allow parent deletion
+        $childCategory->forceDelete();
+
         $this->deleteJson("/api/admin/item-categories/{$parentCategory->id}")
             ->assertStatus(200);
 

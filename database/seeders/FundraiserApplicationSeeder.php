@@ -17,10 +17,11 @@ class FundraiserApplicationSeeder extends Seeder
         $dewi = User::where('email', 'dewi.pending@dondu.id')->firstOrFail();
         $agus = User::where('email', 'agus.revision@dondu.id')->firstOrFail();
 
-        $budiKtpPath = 'fundraiser/ktp/seed/ktp-budi.jpg';
-        $sitiKtpPath = 'fundraiser/ktp/seed/ktp-siti.jpg';
-        $dewiKtpPath = 'fundraiser/ktp/seed/ktp-dewi.jpg';
-        $agusKtpPath = 'fundraiser/ktp/seed/ktp-agus.jpg';
+        $budiKtpPath = null;
+        $sitiKtpPath = null;
+        $dewiKtpPath = null;
+        $agusKtpPath = null;
+        $ktpUrlPlaceholder = ''; // M-8: ktp_image_url is NOT NULL, use empty string placeholder when no image
 
         $applications = [
             [
@@ -36,8 +37,8 @@ class FundraiserApplicationSeeder extends Seeder
                 'ktp_address' => 'Jl. Dharmawangsa No. 25, Gubeng, Surabaya',
                 'gender' => 'Laki-laki',
                 'ktp_image_path' => $budiKtpPath,
-                'ktp_image_url' => $budiKtpPath,
-                'selfie_image_path' => 'fundraiser/selfie/seed/selfie-budi.jpg',
+                'ktp_image_url' => $ktpUrlPlaceholder,
+                'selfie_image_path' => null,
                 'face_detected_in_ktp' => true,
                 'face_detected_in_selfie' => true,
                 'face_similarity_score' => 0.9450,
@@ -68,8 +69,8 @@ class FundraiserApplicationSeeder extends Seeder
                 'ktp_address' => 'Jl. Soekarno Hatta No. 18, Lowokwaru, Malang',
                 'gender' => 'Perempuan',
                 'ktp_image_path' => $sitiKtpPath,
-                'ktp_image_url' => $sitiKtpPath,
-                'selfie_image_path' => 'fundraiser/selfie/seed/selfie-siti.jpg',
+                'ktp_image_url' => $ktpUrlPlaceholder,
+                'selfie_image_path' => null,
                 'face_detected_in_ktp' => true,
                 'face_detected_in_selfie' => true,
                 'face_similarity_score' => 0.9210,
@@ -100,8 +101,8 @@ class FundraiserApplicationSeeder extends Seeder
                 'ktp_address' => 'Jl. Diponegoro No. 40, Wonokromo, Surabaya',
                 'gender' => 'Perempuan',
                 'ktp_image_path' => $dewiKtpPath,
-                'ktp_image_url' => $dewiKtpPath,
-                'selfie_image_path' => 'fundraiser/selfie/seed/selfie-dewi.jpg',
+                'ktp_image_url' => $ktpUrlPlaceholder,
+                'selfie_image_path' => null,
                 'face_detected_in_ktp' => true,
                 'face_detected_in_selfie' => true,
                 'face_similarity_score' => 0.8930,
@@ -132,8 +133,8 @@ class FundraiserApplicationSeeder extends Seeder
                 'ktp_address' => 'Jl. Pahlawan No. 88, Magersari, Mojokerto',
                 'gender' => 'Laki-laki',
                 'ktp_image_path' => $agusKtpPath,
-                'ktp_image_url' => $agusKtpPath,
-                'selfie_image_path' => 'fundraiser/selfie/seed/selfie-agus.jpg',
+                'ktp_image_url' => $ktpUrlPlaceholder,
+                'selfie_image_path' => null,
                 'face_detected_in_ktp' => true,
                 'face_detected_in_selfie' => true,
                 'face_similarity_score' => 0.6120,

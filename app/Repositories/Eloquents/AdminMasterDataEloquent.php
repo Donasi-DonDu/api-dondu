@@ -35,7 +35,8 @@ class AdminMasterDataEloquent implements AdminMasterDataInterface
 
     public function isCampaignCategoryInUse(int $id): bool
     {
-        return Campaign::query()->where('category_id', $id)->exists();
+        // M-9: Use withTrashed() so soft-deleted categories cannot be deleted
+        return Campaign::withTrashed()->where('category_id', $id)->exists();
     }
 
     public function deleteCampaignCategory(CampaignCategory $category): bool
@@ -78,7 +79,8 @@ class AdminMasterDataEloquent implements AdminMasterDataInterface
 
     public function hasChildItemCategories(int $id): bool
     {
-        return ItemCategory::query()->where('parent_id', $id)->exists();
+        // M-9: Use withTrashed() so soft-deleted child categories prevent parent deletion
+        return ItemCategory::withTrashed()->where('parent_id', $id)->exists();
     }
 
     public function itemCategorySlugExists(string $slug, ?int $ignoreId = null): bool

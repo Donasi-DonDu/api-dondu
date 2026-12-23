@@ -3,6 +3,7 @@
 namespace App\Contracts;
 
 use Closure;
+use Illuminate\Contracts\Cache\Lock;
 
 interface CacheManagerInterface
 {
@@ -15,4 +16,6 @@ interface CacheManagerInterface
     public function forgetVersioned(string $namespace, string $keySuffix): void;
 
     public function invalidateNamespace(string $namespace): void;
+
+    public function lock(string $key, int $seconds = 0, ?string $owner = null): Lock;
 }

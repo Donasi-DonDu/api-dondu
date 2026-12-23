@@ -38,92 +38,115 @@ class FundraiserVerificationService implements FundraiserVerificationServiceInte
             throw new AccessDeniedHttpException(trans('fundraiser.admin_cannot_submit'));
         }
 
-        if ($this->applicationRepository->findPendingOrApprovedByUserId($user->id)) {
-            throw new ConflictHttpException(trans('fundraiser.already_submitted'));
+        // M-4: Guard/lock to prevent concurrent duplicate KYC calls for the same user
+        $lockKey = "kyc_verification:{$user->id}";
+        $lock = $this->cacheManager->lock($lockKey, 30);
+
+        if (! $lock->get()) {
+            throw ConflictHttpException(trans('fundraiser.kyc_already_in_progress'));
         }
-
-        $otpRecord = $this->otpRepository->findByUserId($user->id);
-        $existingLatest = $this->applicationRepository->findLatestByUserId($user->id);
-
-        if (($otpRecord === null || $otpRecord->verified_at === null) && $existingLatest?->email_verified_at === null) {
-            throw ValidationException::withMessages([
-                'otp' => trans('fundraiser.otp_not_verified'),
-            ]);
-        }
-
-        $kyc = $this->kycVerificationService->verify($data['ktp_image'], $data['selfie_image']);
-        $this->validateKycResult($kyc);
-        $ktpPath = $this->fileStorage->store($data['ktp_image'], 'fundraiser/ktp/'.$user->id, 'private');
-        $selfiePath = $this->fileStorage->store($data['selfie_image'], 'fundraiser/selfie/'.$user->id, 'private');
-        $oldPaths = [];
 
         try {
-            $application = $this->transactionManager->run(function () use ($user, $kyc, $ktpPath, $selfiePath, &$oldPaths): FundraiserApplication {
-                $lockedUser = $this->userRepository->findByIdForUpdate($user->id) ?? $user;
+            if ($this->applicationRepository->findPendingOrApprovedByUserId($user->id)) {
+                throw new ConflictHttpException(trans('fundraiser.already_submitted'));
+            }
 
-                if ($this->applicationRepository->findPendingOrApprovedByUserId($lockedUser->id)) {
-                    throw new ConflictHttpException(trans('fundraiser.already_submitted'));
-                }
+            $otpRecord = $this->otpRepository->findByUserId($user->id);
+            $existingLatest = $this->applicationRepository->findLatestByUserId($user->id);
 
-                $otpRecord = $this->otpRepository->findByUserId($lockedUser->id);
-                $existing = $this->applicationRepository->findLatestByUserId($lockedUser->id);
-                $extractedNik = $kyc['extracted_nik'] ?? null;
-
-                $payload = [
-                    'ktp_number' => $extractedNik,
-                    'ktp_image_path' => $ktpPath,
-                    'ktp_image_url' => $ktpPath,
-                    'selfie_image_path' => $selfiePath,
-                    'extracted_nik' => $extractedNik,
-                    'face_detected_in_ktp' => $kyc['face_detected_in_ktp'] ?? false,
-                    'face_detected_in_selfie' => $kyc['face_detected_in_selfie'] ?? false,
-                    'face_similarity_score' => $kyc['similarity_score'] ?? null,
-                    'face_matched' => $kyc['is_matched'] ?? false,
-                    'kyc_notes' => $kyc['kyc_notes'] ?? null,
-                    'email_verified_at' => $existing?->email_verified_at ?? $otpRecord?->verified_at ?? now(),
-                    'status' => FundraiserStatus::DRAFT->value,
-                ];
-
-                if ($existing !== null && in_array($existing->status, [
-                    FundraiserStatus::DRAFT,
-                    FundraiserStatus::REVISION_NEEDED,
-                    FundraiserStatus::REJECTED,
-                ], true)) {
-                    if ($existing->ktp_image_path !== null && $existing->ktp_image_path !== $ktpPath) {
-                        $oldPaths[] = $existing->ktp_image_path;
-                    }
-                    if ($existing->selfie_image_path !== null && $existing->selfie_image_path !== $selfiePath) {
-                        $oldPaths[] = $existing->selfie_image_path;
-                    }
-
-                    if (in_array($existing->status, [FundraiserStatus::REVISION_NEEDED, FundraiserStatus::REJECTED], true)) {
-                        $payload['admin_notes'] = null;
-                        $payload['rejection_reason'] = null;
-                        $payload['reviewed_by'] = null;
-                        $payload['reviewed_at'] = null;
-                    }
-
-                    return $this->applicationRepository->update($existing, $payload);
-                }
-
-                return $this->applicationRepository->create([
-                    ...$payload,
-                    'user_id' => $lockedUser->id,
-                    'agreed_terms' => false,
+            if (($otpRecord === null || $otpRecord->verified_at === null) && $existingLatest?->email_verified_at === null) {
+                throw ValidationException::withMessages([
+                    'otp' => trans('fundraiser.otp_not_verified'),
                 ]);
-            });
-        } catch (\Throwable $e) {
-            $this->fileStorage->delete($ktpPath, 'private');
-            $this->fileStorage->delete($selfiePath, 'private');
+            }
 
-            throw $e;
+            $kyc = $this->kycVerificationService->verify($data['ktp_image'], $data['selfie_image']);
+            $this->validateKycResult($kyc);
+
+            $ktpPath = null;
+            $selfiePath = null;
+            $oldPaths = [];
+
+            try {
+                // M-4: Wrap file storage in try/catch for proper cleanup
+                $ktpPath = $this->fileStorage->store($data['ktp_image'], 'fundraiser/ktp/'.$user->id, 'private');
+                $selfiePath = $this->fileStorage->store($data['selfie_image'], 'fundraiser/selfie/'.$user->id, 'private');
+
+                $application = $this->transactionManager->run(function () use ($user, $kyc, $ktpPath, $selfiePath, &$oldPaths): FundraiserApplication {
+                    $lockedUser = $this->userRepository->findByIdForUpdate($user->id) ?? $user;
+
+                    if ($this->applicationRepository->findPendingOrApprovedByUserId($lockedUser->id)) {
+                        throw new ConflictHttpException(trans('fundraiser.already_submitted'));
+                    }
+
+                    $otpRecord = $this->otpRepository->findByUserId($lockedUser->id);
+                    $existing = $this->applicationRepository->findLatestByUserId($lockedUser->id);
+                    $extractedNik = $kyc['extracted_nik'] ?? null;
+
+                    $payload = [
+                        'ktp_number' => $extractedNik,
+                        'ktp_image_path' => $ktpPath,
+                        'ktp_image_url' => $ktpPath,
+                        'selfie_image_path' => $selfiePath,
+                        'extracted_nik' => $extractedNik,
+                        'face_detected_in_ktp' => $kyc['face_detected_in_ktp'] ?? false,
+                        'face_detected_in_selfie' => $kyc['face_detected_in_selfie'] ?? false,
+                        'face_similarity_score' => $kyc['similarity_score'] ?? null,
+                        'face_matched' => $kyc['is_matched'] ?? false,
+                        'kyc_notes' => $kyc['kyc_notes'] ?? null,
+                        'email_verified_at' => $existing?->email_verified_at ?? $otpRecord?->verified_at ?? now(),
+                        'status' => FundraiserStatus::DRAFT->value,
+                    ];
+
+                    if ($existing !== null && in_array($existing->status, [
+                        FundraiserStatus::DRAFT,
+                        FundraiserStatus::REVISION_NEEDED,
+                        FundraiserStatus::REJECTED,
+                    ], true)) {
+                        if ($existing->ktp_image_path !== null && $existing->ktp_image_path !== $ktpPath) {
+                            $oldPaths[] = $existing->ktp_image_path;
+                        }
+                        if ($existing->selfie_image_path !== null && $existing->selfie_image_path !== $selfiePath) {
+                            $oldPaths[] = $existing->selfie_image_path;
+                        }
+
+                        if (in_array($existing->status, [FundraiserStatus::REVISION_NEEDED, FundraiserStatus::REJECTED], true)) {
+                            $payload['admin_notes'] = null;
+                            $payload['rejection_reason'] = null;
+                            $payload['reviewed_by'] = null;
+                            $payload['reviewed_at'] = null;
+                        }
+
+                        return $this->applicationRepository->update($existing, $payload);
+                    }
+
+                    return $this->applicationRepository->create([
+                        ...$payload,
+                        'user_id' => $lockedUser->id,
+                        'agreed_terms' => false,
+                    ]);
+                });
+            } catch (\Throwable $e) {
+                // M-4: Cleanup orphan files on failure
+                if ($ktpPath !== null) {
+                    $this->fileStorage->delete($ktpPath, 'private');
+                }
+                if ($selfiePath !== null) {
+                    $this->fileStorage->delete($selfiePath, 'private');
+                }
+
+                throw $e;
+            }
+
+            foreach ($oldPaths as $oldPath) {
+                $this->fileStorage->delete($oldPath, 'private');
+            }
+
+            return $application;
+        } finally {
+            // Release lock in any case
+            $lock->release();
         }
-
-        foreach ($oldPaths as $oldPath) {
-            $this->fileStorage->delete($oldPath, 'private');
-        }
-
-        return $application;
     }
 
     private function validateKycResult(?array $kyc): void
@@ -225,7 +248,8 @@ class FundraiserVerificationService implements FundraiserVerificationServiceInte
                 'agreed_terms' => true,
                 'email_verified_at' => $application->email_verified_at ?? $otpRecord?->verified_at ?? now(),
                 'submitted_at' => now(),
-                'status' => FundraiserStatus::Pending->value,
+                // M-5: Use PENDING_VERIFICATION as canonical status; legacy 'pending' handled in queries
+                'status' => FundraiserStatus::PENDING_VERIFICATION->value,
                 'admin_notes' => null,
                 'rejection_reason' => null,
                 'reviewed_by' => null,

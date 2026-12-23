@@ -29,7 +29,7 @@ class UserSeeder extends Seeder
                 'fundraiser_status' => FundraiserStatus::APPROVED,
                 'account_status' => AccountStatus::ACTIVE,
                 'address' => 'Jl. Basuki Rahmat No. 10, Surabaya',
-                'avatar' => 'avatars/seed/admin.jpg',
+                'avatar' => null,
             ],
             [
                 'email' => 'budi.verified@dondu.id',
@@ -39,7 +39,7 @@ class UserSeeder extends Seeder
                 'fundraiser_status' => FundraiserStatus::APPROVED,
                 'account_status' => AccountStatus::ACTIVE,
                 'address' => 'Jl. Dharmawangsa No. 25, Gubeng, Surabaya',
-                'avatar' => 'avatars/seed/budi.jpg',
+                'avatar' => null,
             ],
             [
                 'email' => 'siti.verified@dondu.id',
@@ -49,7 +49,7 @@ class UserSeeder extends Seeder
                 'fundraiser_status' => FundraiserStatus::APPROVED,
                 'account_status' => AccountStatus::ACTIVE,
                 'address' => 'Jl. Soekarno Hatta No. 18, Lowokwaru, Malang',
-                'avatar' => 'avatars/seed/siti.jpg',
+                'avatar' => null,
             ],
             [
                 'email' => 'andi.user@dondu.id',
@@ -59,7 +59,7 @@ class UserSeeder extends Seeder
                 'fundraiser_status' => FundraiserStatus::NONE,
                 'account_status' => AccountStatus::ACTIVE,
                 'address' => 'Jl. Ahmad Yani No. 5, Waru, Sidoarjo',
-                'avatar' => 'avatars/seed/andi.jpg',
+                'avatar' => null,
             ],
             [
                 'email' => 'rina.user@dondu.id',
@@ -69,7 +69,7 @@ class UserSeeder extends Seeder
                 'fundraiser_status' => FundraiserStatus::NONE,
                 'account_status' => AccountStatus::ACTIVE,
                 'address' => 'Jl. Kartini No. 12, Kebomas, Gresik',
-                'avatar' => 'avatars/seed/rina.jpg',
+                'avatar' => null,
             ],
             [
                 'email' => 'dewi.pending@dondu.id',
@@ -79,7 +79,7 @@ class UserSeeder extends Seeder
                 'fundraiser_status' => FundraiserStatus::PENDING_VERIFICATION,
                 'account_status' => AccountStatus::ACTIVE,
                 'address' => 'Jl. Diponegoro No. 40, Wonokromo, Surabaya',
-                'avatar' => 'avatars/seed/dewi.jpg',
+                'avatar' => null,
             ],
             [
                 'email' => 'agus.revision@dondu.id',
@@ -89,7 +89,7 @@ class UserSeeder extends Seeder
                 'fundraiser_status' => FundraiserStatus::REVISION_NEEDED,
                 'account_status' => AccountStatus::ACTIVE,
                 'address' => 'Jl. Pahlawan No. 88, Magersari, Mojokerto',
-                'avatar' => 'avatars/seed/agus.jpg',
+                'avatar' => null,
             ],
             [
                 'email' => 'maya.review@dondu.id',
@@ -99,7 +99,7 @@ class UserSeeder extends Seeder
                 'fundraiser_status' => FundraiserStatus::NONE,
                 'account_status' => AccountStatus::UNDER_REVIEW,
                 'address' => 'Jl. Hayam Wuruk No. 14, Banyuwangi',
-                'avatar' => 'avatars/seed/maya.jpg',
+                'avatar' => null,
             ],
         ];
 

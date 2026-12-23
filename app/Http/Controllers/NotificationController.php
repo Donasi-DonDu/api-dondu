@@ -19,16 +19,20 @@ class NotificationController extends Controller
         $result = $this->notificationService->getForUser($request->user(), $perPage);
         $paginator = $result['notifications'];
 
+        // Build response with pagination in both meta.pagination and data.pagination for backward compatibility
+        $pagination = [
+            'current_page' => $paginator->currentPage(),
+            'per_page' => $paginator->perPage(),
+            'total' => $paginator->total(),
+            'last_page' => $paginator->lastPage(),
+        ];
+
         return ResponseHelper::success([
             'notifications' => NotificationResource::collection($paginator->items())->resolve($request),
             'unread_count' => $result['unread_count'],
-            'pagination' => [
-                'current_page' => $paginator->currentPage(),
-                'per_page' => $paginator->perPage(),
-                'total' => $paginator->total(),
-                'last_page' => $paginator->lastPage(),
-            ],
-        ], trans('admin.notifications_list_success'));
+            // Deprecated: data.pagination for backward compatibility
+            'pagination' => $pagination,
+        ], trans('admin.notifications_list_success'), 200, ['pagination' => $pagination]);
     }
 
     public function markAsRead(Request $request, int $id): JsonResponse

@@ -35,16 +35,19 @@ class FundraiserDonationController extends Controller
 
             $paginator = $result['money_donations'];
 
+            $pagination = [
+                'current_page' => $paginator->currentPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+                'last_page' => $paginator->lastPage(),
+            ];
+
             return ResponseHelper::success([
                 'money_summary' => $result['money_summary'],
                 'money_donations' => MoneyDonationResource::collection($paginator->items())->resolve($request),
-                'pagination' => [
-                    'current_page' => $paginator->currentPage(),
-                    'per_page' => $paginator->perPage(),
-                    'total' => $paginator->total(),
-                    'last_page' => $paginator->lastPage(),
-                ],
-            ], trans('money_donation.list_success'));
+                // Deprecated: data.pagination for backward compatibility
+                'pagination' => $pagination,
+            ], trans('money_donation.list_success'), 200, ['pagination' => $pagination]);
         } catch (ValidationException $e) {
             return ResponseHelper::error(null, $e->getMessage(), 422, $e->errors());
         } catch (HttpExceptionInterface $e) {
