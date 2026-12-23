@@ -56,8 +56,8 @@ Response sukses maupun error mengikuti envelope `meta`, `data`, dan `success`.
 | Domain | Nilai |
 |---|---|
 | Account status | `active`, `inactive`, `under_review` |
-| Fundraiser status | `none`, `pending`, `pending_verification`, `revision_needed`, `approved`, `rejected` |
-| Campaign status | `draft`, `pending_verification`, `revision_needed`, `active`, `completed`, `rejected` |
+| Fundraiser status | `none`, `draft`, `pending`, `pending_verification`, `revision_needed`, `approved`, `rejected` |
+| Campaign status | `draft`, `pending_verification`, `revision_needed`, `active`, `completed`, `deactivated`, `rejected` |
 | Donation type | `money` |
 | Item category type | `food`, `goods` |
 | Item condition | `new`, `good_used`, `sealed` |
@@ -79,6 +79,7 @@ Response sukses maupun error mengikuti envelope `meta`, `data`, dan `success`.
 - Endpoint pengiriman OTP registrasi dan reset password tidak membedakan email terdaftar/tidak terdaftar dalam status atau bentuk response; OTP hanya dikirim jika alamat tersebut memenuhi syarat.
 - `POST /auth/logout` mencabut access token aktif; kirim `{ "refresh_token": "..." }` secara opsional untuk mencabut refresh token pasangan sesi.
 - `GET /master-data` mengambil data master (kategori campaign dan kategori barang). *(Endpoint `GET /landing` telah dihapus).*
+- `GET /item-categories` mengambil kategori barang publik (query: `type`, `parent_id`, `only_roots`, `tree`, `search`).
 - `GET /faqs` menampilkan daftar FAQ publik.
 - `GET /campaigns` menampilkan campaign `active` dengan pencarian, kategori, dan jenis donasi (`campaigns` menyimpan `donor_count`, tanpa `slug`).
 - `GET /campaigns/{id}` menampilkan detail campaign, transparansi (`disbursements`, `usage_reports`), `recent_donations`, `comments_count`, dan 10 komentar terbaru (`campaign_comments`). Detail publik tidak memuat telepon fundraiser atau rincian rekening, bukti transfer, dan catatan admin.
@@ -89,14 +90,17 @@ Response sukses maupun error mengikuti envelope `meta`, `data`, dan `success`.
 - `GET/PUT /profile` membaca atau memperbarui profil dan pengaturan keamanan. `GET /profile` menyertakan `is_google_account`, `verified_identity` (null atau `full_name`, `nik_masked`, `birth_place`, `birth_date`, `registration_number` dari `FundraiserApplication` terbaru berstatus `approved`), dan `bank_account` (null atau `bank_name`, `bank_account_holder`, `account_number_masked`).
 - `PUT /profile/bank-account` mengubah rekening bank utama (`bank_name`, `bank_account_number`, `bank_account_holder`) untuk fundraiser `approved`; `403` jika belum fundraiser approved, `422` jika masih ada withdrawal `pending`; response berisi `bank_account` termasking.
 - `DELETE /profile` menghapus akun permanen (soft delete `users`). Akun manual wajib mengirim `password`; akun Google wajib mengirim `confirmation: "HAPUS"`. Ditolak `422` jika masih ada campaign `draft`/`pending_verification`/`revision_needed`/`active` atau withdrawal `pending`. Item donasi `available` milik user diubah menjadi `unavailable` dan seluruh token Sanctum dicabut.
+- `PUT /profile/password` mengubah password (`current_password`, `password`, `password_confirmation`).
+- `GET /profile/sessions` dan `DELETE /profile/sessions/{id}` membaca sesi perangkat aktif dan mencabut sesi berdasarkan ID token.
 - `GET/PUT /profile/notification-preferences` membaca atau memperbarui preferensi notifikasi (10 toggle: `fundraiser_status_changes`, `fundraiser_revision_requests`, `fundraiser_reminders`, `money_donation_status`, `item_donation_status`, `campaign_updates`, `saved_campaign_reminders`, `login_activity`, `account_data_changes`, `bank_account_changes`; default `true` untuk user baru, merge parsial pada update).
-- `GET /notifications`, `PUT /notifications/{id}/read` membaca notifikasi user (`unread_count`) dan menandai telah dibaca.
+- `GET /notifications`, `PUT /notifications/read-all`, `PUT /notifications/{id}/read` membaca notifikasi user (`unread_count`) dan menandai satu atau seluruh notifikasi telah dibaca.
 - `POST /uploads` mengunggah file dengan parameter `type` (`poster`, `item_image`, `usage_report`, `transfer_proof`, `chat_image`, `avatar`; maksimal `5120 KB` untuk seluruh tipe):
   - `poster`, `item_image`, `usage_report`, `avatar` disimpan di disk publik `public`.
   - `transfer_proof` dan `chat_image` disimpan di disk privat; URL aksesnya sementara dan hanya dikembalikan pada konteks yang terotorisasi.
 - `GET/POST /bookmarks`, `DELETE /bookmarks/{campaignId}` membaca daftar campaign aktif yang di-bookmark, menambah secara idempotent (`{ "campaign_id": 12 }`), atau menghapus bookmark secara idempotent.
+- `GET/POST /item-donations/bookmarks`, `DELETE /item-donations/bookmarks/{itemDonationId}` mengelola bookmark donasi barang secara idempotent (`{ "item_donation_id": 12 }`).
 - `GET/POST /campaigns/{id}/comments`, `DELETE /comments/{id}` membaca komentar berpaginasi, mengirim komentar/balasan (`parent_id` opsional, sanitasi HTML) dengan `is_fundraiser` (boolean), atau soft-delete komentar (pemilik atau admin).
-- `GET /conversations`, `POST /campaigns/{campaignId}/conversations`, `GET/POST /conversations/{id}/messages`, `PUT /conversations/{id}/read`, `PUT /conversations/{id}/favorite`, `DELETE /conversations/{id}` mengelola percakapan privat antara donor dan fundraiser campaign (filter `all|unread|favorite`, paginasi pesan, tandai terbaca, favorit, dan arsip).
+- `GET /conversations`, `POST /campaigns/{campaignId}/conversations`, `POST /item-donations/{itemDonationId}/conversations`, `GET/POST /conversations/{id}/messages`, `PUT /conversations/{id}/read`, `PUT /conversations/{id}/favorite`, `DELETE /conversations/{id}` mengelola percakapan privat antara donor dan fundraiser campaign maupun donatur barang (filter `all|unread|favorite`, paginasi pesan, tandai terbaca, favorit, dan arsip).
 
 ### Donasi uang (Mode Simulasi MVP & Midtrans Core API)
 
@@ -113,7 +117,7 @@ Callback yang valid mencatat `payment_logs`, mengubah `payment_status` menjadi `
 
 ### Katalog P2P Donasi Barang (Marketplace)
 
-- `GET /item-donations`, `GET /item-donations/{id}` membaca katalog barang `available`/`unavailable` yang lolos moderasi (mendukung geoly radius search).
+- `GET /item-donations`, `GET /item-donations/filters`, `GET /item-donations/{id}` membaca katalog barang `available`/`unavailable` yang lolos moderasi (mendukung geoly radius search dan opsi filter katalog).
 - `GET /my/item-donations` membaca riwayat postingan barang milik sendiri.
 - `POST /item-donations`, `PUT /item-donations/{id}`, `POST /item-donations/{id}/submit`, `PATCH /item-donations/{id}/status`, `DELETE /item-donations/{id}` mengelola postingan donasi barang (termasuk draf dan status ketersediaan).
 
@@ -124,7 +128,7 @@ Callback yang valid mencatat `payment_logs`, mengubah `payment_status` menjadi `
   - Step 3–4 (Automated KYC KTP & Wajah via `https://kyc.dondu.co-id.id`): `POST /fundraiser-verification/kyc` (`multipart/form-data`: `ktp_image`, `selfie_image`; menyimpan `FundraiserApplication` berstatus `draft` dan mengembalikan `extracted_nik` untuk auto-fill).
   - Step 5–6 (Data Diri, Rekening Bank & Submit Akhir): `POST /fundraiser-verification/submit` (mengubah status `draft` → `pending`, menghasilkan `application_number` `PG-000001`).
   - Step 7 & Tracking Status: `GET /fundraiser-verification/status` (status, `application_number`, ringkasan dengan NIK di-mask, hasil KYC, dan `checklist`).
-- `GET /my/campaigns` membaca dan membuat campaign milik fundraiser terverifikasi (`approved`).
+- `GET /my/campaigns` dan `POST /my/campaigns` membaca dan membuat campaign milik fundraiser terverifikasi (`approved`).
 - `GET/PUT/DELETE /my/campaigns/{id}`, `GET /my/campaigns/{id}/preview`, `POST /my/campaigns/{id}/submit` mengelola, mem-preview, merevisi, dan mengajukan campaign.
 - `GET /fundraiser/campaigns/{id}/donations` memonitor progress donasi uang masuk.
 - `POST/GET /fundraiser/withdrawals` mengajukan dan membaca pencairan dana (validasi saldo tersedia atomik, anti pencairan ganda `pending`).
@@ -133,10 +137,11 @@ Callback yang valid mencatat `payment_logs`, mengubah `payment_status` menjadi `
 ### Admin
 
 - `GET /admin/dashboard` mengambil metrik pengguna, fundraiser, campaign, donasi, dan antrean verifikasi.
+- `GET /admin/dashboard/chart` mengambil data grafik dashboard (query `period=day|month|year`, `donation_type=all|money|item`).
 - `GET /admin/users`, `GET /admin/users/{id}`, `PUT /admin/users/{id}/status` mengelola akun pengguna (pencabutan token saat `inactive` + pencatatan `audit_logs`).
 - `GET /admin/fundraiser-verifications`, `GET /admin/fundraiser-verifications/{id}`, `GET /admin/fundraiser-verifications/{id}/ktp`, `POST /admin/fundraiser-verifications/{id}/approve|reject|revision` meninjau antrean verifikasi fundraiser dan mengakses file KTP privat.
-- `GET /admin/campaigns`, `GET /admin/campaigns/{id}`, `POST /admin/campaigns/{id}/approve|reject|revision` meninjau antrean persetujuan campaign.
-- `GET/POST/PUT/DELETE /admin/campaign-categories[/{id}]` dan `/admin/item-categories[/{id}]` mengelola master data dengan proteksi relasi (`422` jika masih dipakai) serta pencatatan `audit_logs`.
+- `GET /admin/campaigns`, `GET /admin/campaigns/{id}`, `POST /admin/campaigns/{id}/approve|reject|revision|deactivate` meninjau antrean persetujuan campaign dan menonaktifkan campaign aktif (`admin_notes` wajib).
+- `GET/POST/PUT/DELETE /admin/campaign-categories[/{id}]` dan `GET/POST/PUT/DELETE /admin/item-categories[/{id}]` (termasuk `GET /admin/item-categories/{id}`) mengelola master data dengan proteksi relasi (`422` jika masih dipakai) serta pencatatan `audit_logs`.
 - `GET/POST/PUT/DELETE /admin/faqs[/{id}]` mengelola FAQ publik.
 - `GET /admin/money-donations` memonitor donasi uang berpaginasi.
 - `GET /admin/item-donations`, `GET /admin/item-donations/{id}`, `POST /admin/item-donations/{id}/approve|reject` mengelola moderasi donasi barang.

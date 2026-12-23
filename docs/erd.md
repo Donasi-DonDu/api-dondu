@@ -88,8 +88,8 @@ Campaign dapat memiliki banyak pengajuan pencairan dan laporan penggunaan dana (
 ## Status enum (English `snake_case`)
 
 - **Account status (`AccountStatus`):** `active`, `inactive`, `under_review`.
-- **Fundraiser status (`FundraiserStatus`):** `none`, `pending`, `pending_verification`, `revision_needed`, `approved`, `rejected`.
-- **Campaign status (`CampaignStatus`):** `draft`, `pending_verification`, `revision_needed`, `active`, `completed`, `rejected`.
+- **Fundraiser status (`FundraiserStatus`):** `none`, `draft`, `pending`, `pending_verification`, `revision_needed`, `approved`, `rejected`.
+- **Campaign status (`CampaignStatus`):** `draft`, `pending_verification`, `revision_needed`, `active`, `completed`, `deactivated`, `rejected`.
 - **Donation type (`DonationType`):** `money`.
 - **Item condition (`ItemCondition`):** `new`, `good_used`, `sealed`.
 - **Item availability (`ItemAvailabilityType`):** `single_item`, `in_stock`.

@@ -29,8 +29,8 @@ Login dan Google exchange mengembalikan `token`, `token_type`, `expires_at`, `re
 | POST | `/auth/google/complete-registration` | Publik; body `registration_token`, `name`, `phone`; membuat user baru dari payload Google dan mengembalikan `201` dengan pasangan token (`requires_registration: false`) |
 | POST | `/auth/logout` | Auth; body opsional `{ "refresh_token": "..." }` untuk mencabut refresh token pasangan sesi |
 | POST | `/auth/forgot-password` | Publik |
-| POST | `/forgot-password/resend-otp` | Publik |
-| POST | `/forgot-password/verify-otp` | Publik |
+| POST | `/auth/forgot-password/resend-otp` | Publik |
+| POST | `/auth/forgot-password/verify-otp` | Publik |
 | POST | `/auth/reset-password` | Publik |
 
 ---
@@ -40,6 +40,7 @@ Login dan Google exchange mengembalikan `token`, `token_type`, `expires_at`, `re
 | Method | Endpoint | Keterangan |
 |---|---|---|
 | GET | `/master-data` | Data master (kategori campaign dan kategori barang) |
+| GET | `/item-categories` | Daftar kategori barang publik; query: `type`, `parent_id`, `only_roots`, `tree`, `search` |
 | GET | `/faqs` | Daftar FAQ publik |
 | GET | `/campaigns` | Daftar campaign aktif; query: `category_id`, `status`, `donation_type`, `search`, `per_page` |
 | GET | `/campaigns/{id}` | Detail campaign publik (menggunakan `id`, tanpa `slug`; menyertakan `comments_count`, maks. 10 `comments` terbaru beserta `replies`, `recent_donations`, `disbursements`, dan `usage_reports`) |
@@ -57,19 +58,27 @@ Login dan Google exchange mengembalikan `token`, `token_type`, `expires_at`, `re
 | PUT | `/profile` | Auth |
 | PUT | `/profile/bank-account` | Auth; ubah rekening bank utama fundraiser `approved` (`bank_name`, `bank_account_number`, `bank_account_holder`); `403` non-fundraiser, `422` jika ada withdrawal `pending` |
 | DELETE | `/profile` | Auth; hapus akun permanen (soft delete). Akun manual: `password`; akun Google: `confirmation: "HAPUS"`; `422` jika ada campaign terbuka atau withdrawal `pending` |
+| PUT | `/profile/password` | Auth; ubah password (`current_password`, `password`, `password_confirmation`) |
+| GET | `/profile/sessions` | Auth; daftar sesi perangkat aktif user |
+| DELETE | `/profile/sessions/{id}` | Auth; cabut sesi perangkat berdasarkan ID token |
 | GET | `/profile/notification-preferences` | Auth; ambil preferensi notifikasi pengguna |
 | PUT | `/profile/notification-preferences` | Auth; perbarui preferensi notifikasi pengguna |
 | GET | `/notifications` | Auth; daftar notifikasi milik user (`unread_count` & paginasi) |
+| PUT | `/notifications/read-all` | Auth; tandai seluruh notifikasi user telah dibaca |
 | PUT | `/notifications/{id}/read` | Auth; tandai notifikasi telah dibaca |
-| POST | `/uploads` | Auth; upload file (`type`: `poster`, `item_image`, `usage_report`, `transfer_proof`, `avatar`) |
+| POST | `/uploads` | Auth; upload file (`type`: `poster`, `item_image`, `usage_report`, `transfer_proof`, `chat_image`, `avatar`) |
 | GET | `/bookmarks` | Auth; daftar campaign aktif yang di-bookmark user (paginasi) |
 | POST | `/bookmarks` | Auth; simpan bookmark campaign (`{ "campaign_id": 12 }`, idempotent) |
 | DELETE | `/bookmarks/{campaignId}` | Auth; hapus bookmark campaign (idempotent) |
+| GET | `/item-donations/bookmarks` | Auth; daftar donasi barang yang di-bookmark user (paginasi) |
+| POST | `/item-donations/bookmarks` | Auth; simpan bookmark donasi barang (`{ "item_donation_id": 12 }`, idempotent) |
+| DELETE | `/item-donations/bookmarks/{itemDonationId}` | Auth; hapus bookmark donasi barang (idempotent) |
 | GET | `/campaigns/{id}/comments` | Publik; daftar komentar utama campaign berpaginasi (mendukung `is_fundraiser` & `replies`) |
 | POST | `/campaigns/{id}/comments` | Auth; kirim komentar atau balasan (`parent_id` opsional) pada campaign aktif |
 | DELETE | `/comments/{id}` | Auth; soft-delete komentar milik sendiri (atau admin) |
 | GET | `/conversations` | Auth; daftar percakapan privat user; query: `filter` (`all`, `unread`, `favorite`), `per_page` (`1`–`50`, default `15`) |
 | POST | `/campaigns/{campaignId}/conversations` | Auth; mulai atau buka kembali percakapan dengan fundraiser campaign (`201`) |
+| POST | `/item-donations/{itemDonationId}/conversations` | Auth; mulai atau buka kembali percakapan dengan donatur barang (`201`) |
 | GET | `/conversations/{id}/messages` | Auth; riwayat pesan percakapan (paginasi); query: `per_page` (`1`–`50`, default `30`) |
 | POST | `/conversations/{id}/messages` | Auth; kirim pesan baru (`content` wajib, maks. `5000` karakter, sanitasi HTML) |
 | PUT | `/conversations/{id}/read` | Auth; tandai seluruh pesan masuk pada percakapan telah dibaca |
@@ -132,6 +141,7 @@ Katalog donasi barang mandiri dari pengguna (donor) untuk penerima (donee) denga
 | Method | Endpoint | Akses & Keterangan |
 |---|---|---|
 | GET | `/item-donations` | Publik; daftar katalog barang `available`/`unavailable` yang sudah lolos moderasi |
+| GET | `/item-donations/filters` | Publik; opsi filter katalog (kategori, kondisi, ketersediaan, lokasi) |
 | GET | `/item-donations/{id}` | Publik; detail barang donasi |
 | GET | `/my/item-donations` | Auth; daftar donasi barang milik user sendiri (termasuk draf/rejected) |
 | POST | `/item-donations` | Auth; buat postingan donasi baru (bisa draf via `is_draft: true`) |
@@ -163,6 +173,7 @@ Semua endpoint di bagian ini membutuhkan Auth dengan role `admin`.
 | Method | Endpoint | Keterangan |
 |---|---|---|
 | GET | `/admin/dashboard` | Metrik platform dan antrean verifikasi |
+| GET | `/admin/dashboard/chart` | Data grafik dashboard; query: `period` (`day`, `month`, `year`), `donation_type` (`all`, `money`, `item`) |
 | GET | `/admin/users` | Daftar pengguna berpaginasi (filter `role`, `account_status`, `fundraiser_status`, `search`) |
 | GET | `/admin/users/{id}` | Detail pengguna beserta ringkasan jumlah campaign & donasi |
 | PUT | `/admin/users/{id}/status` | Ubah status akun (`active`, `inactive`, `under_review`), cabut token saat `inactive`, catat `audit_logs` |
@@ -171,6 +182,7 @@ Semua endpoint di bagian ini membutuhkan Auth dengan role `admin`.
 | PUT | `/admin/campaign-categories/{id}` | Ubah kategori campaign |
 | DELETE | `/admin/campaign-categories/{id}` | Hapus kategori campaign (`422` jika masih dipakai) |
 | GET | `/admin/item-categories` | Daftar kategori barang |
+| GET | `/admin/item-categories/{id}` | Detail kategori barang |
 | POST | `/admin/item-categories` | Tambah kategori barang |
 | PUT | `/admin/item-categories/{id}` | Ubah kategori barang |
 | DELETE | `/admin/item-categories/{id}` | Hapus kategori barang (`422` jika masih dipakai) |
@@ -185,6 +197,11 @@ Semua endpoint di bagian ini membutuhkan Auth dengan role `admin`.
 | POST | `/admin/notifications` | Kirim notifikasi (`target_role` atau `user_id`) |
 | GET | `/admin/settings` | Ambil seluruh pengaturan platform (`key => value`) |
 | PUT | `/admin/settings` | Perbarui pengaturan platform (`audit_logs`) |
+| GET | `/admin/faqs` | Daftar FAQ (admin) |
+| POST | `/admin/faqs` | Tambah FAQ |
+| GET | `/admin/faqs/{id}` | Detail FAQ |
+| PUT | `/admin/faqs/{id}` | Ubah FAQ |
+| DELETE | `/admin/faqs/{id}` | Hapus FAQ |
 | GET | `/admin/fundraiser-verifications` | Daftar pengajuan beserta hasil KYC; query: `status=pending|approved|rejected`, `per_page` |
 | GET | `/admin/fundraiser-verifications/{id}` | Detail pengajuan |
 | GET | `/admin/fundraiser-verifications/{id}/ktp` | Streaming file KTP dari storage privat |
@@ -422,7 +439,7 @@ Response `data`:
 
 ### Lupa Password
 
-#### `POST /forgot-password` & `POST /forgot-password/resend-otp`
+#### `POST /auth/forgot-password` & `POST /auth/forgot-password/resend-otp`
 
 Request:
 ```json
@@ -440,7 +457,7 @@ Response:
 }
 ```
 
-#### `POST /forgot-password/verify-otp`
+#### `POST /auth/forgot-password/verify-otp`
 
 Request:
 ```json
@@ -456,7 +473,7 @@ Response:
 }
 ```
 
-#### `POST /reset-password`
+#### `POST /auth/reset-password`
 
 Request:
 ```json
@@ -767,7 +784,7 @@ Response `data`: array laporan penggunaan dana & barang dari campaign `active`/`
 
 Request: `file` (binary), `type` (`poster`, `item_image`, `usage_report`, `transfer_proof`, `chat_image`, `avatar`)
 
-Maksimal ukuran: `5120 KB` (5 MB) untuk seluruh tipe (`poster`, `item_image`, `usage_report`, `transfer_proof`, `avatar`).
+Maksimal ukuran: `5120 KB` (5 MB) untuk seluruh tipe (`poster`, `item_image`, `usage_report`, `transfer_proof`, `chat_image`, `avatar`).
 
 Tipe `transfer_proof` dan `chat_image` disimpan di disk privat. Tipe lainnya disimpan publik. URL file privat hanya bisa diakses melalui rute yang memeriksa otorisasi.
 
@@ -1729,7 +1746,7 @@ KYC_SERVICE_URL=https://kyc.dondu.co-id.id/
 | Domain | Nilai |
 |---|---|
 | Account status | `active`, `inactive`, `under_review` |
-| Fundraiser status | `none`, `pending`, `pending_verification`, `revision_needed`, `approved`, `rejected` |
+| Fundraiser status | `none`, `draft`, `pending`, `pending_verification`, `revision_needed`, `approved`, `rejected` |
 | Campaign status | `draft`, `pending_verification`, `revision_needed`, `active`, `completed`, `deactivated`, `rejected` |
 | Donation type | `money` |
 | Item category type | `food`, `goods` |

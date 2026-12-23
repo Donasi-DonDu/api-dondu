@@ -1912,6 +1912,61 @@ collection:
                     send: true
                     store: true
                   rebuildPath: true
+              - url: "{{ _['url-local'] }}/api/admin/campaigns/{{ _.campaign_id }}/deactivate"
+                name: deactivate
+                meta:
+                  id: req_b7c4f1d2a9e34c8f8a6d5e2b1c3f4a09
+                  created: 1795663183111
+                  modified: 1795683142405
+                  isPrivate: false
+                  description: ""
+                  sortKey: -1795699996450
+                method: POST
+                body:
+                  mimeType: application/json
+                  text: |-
+                    {
+                      "admin_notes": "Kampanye dinonaktifkan karena pelanggaran ketentuan platform."
+                    }
+                headers:
+                  - name: Content-Type
+                    value: application/json
+                authentication:
+                  type: bearer
+                  disabled: false
+                  token: "{{ _.token_admin }}"
+                  prefix: ""
+                scripts:
+                  afterResponse: |
+                    const response = insomnia.response.json();
+
+                    insomnia.test('HTTP status code is 200', () => {
+                      insomnia.expect(insomnia.response.code).to.equal(200);
+                    });
+
+                    insomnia.test('Validates DonDu JSON response envelope', () => {
+                      insomnia.expect(response).to.be.an('object');
+                      insomnia.expect(response).to.have.property('meta');
+                      insomnia.expect(response.meta).to.include.keys('code', 'status', 'message');
+                      insomnia.expect(response.meta.code).to.equal(200);
+                      insomnia.expect(response.meta.status).to.equal('success');
+                      insomnia.expect(response.meta.message).to.be.a('string');
+                      insomnia.expect(response).to.have.property('data');
+                      insomnia.expect(response).to.have.property('success', true);
+                    });
+
+                    insomnia.test('Validates response data payload structure', () => {
+                      insomnia.expect(response.data).to.include.keys('id', 'title', 'status', 'admin_notes');
+                      insomnia.expect(response.data.status).to.equal('deactivated');
+                    });
+                settings:
+                  renderRequestBody: true
+                  encodeUrl: true
+                  followRedirects: global
+                  cookies:
+                    send: true
+                    store: true
+                  rebuildPath: true
           - name: users
             meta:
               id: fld_734de94a07ed83ab0612440acc8eee33
@@ -6469,16 +6524,12 @@ environments:
   data:
     url: https://dondu.co-id.id
     url-local: https://dondu.co-id.id
-    slug: bantuan-korban-banjir
-    token_user: 11|nb3yuexFCarpCFfsNpyJnllFfJlOdXxFPPTTnGare4b6321a
-    token_admin: 8|hjQVTB6OUhHWz7tuxCk65d6QyTEAZ7yJOQVaXLDhb3b6c6ef
+    token_user: 11|A0pc9DFRQIpWdAQrP11kMTQqtFGPVbP9FiqYTTWQGG90NYNs
+    token_admin: 8|j6JJ8y3zXFwbiunxeROuiDZOaL8zx16t5amKHsGwPy6EDHa1
     id: '1'
     user_id: '2'
     campaign_id: '1'
     conversation_id: ''
-    requirement_id: '1'
-    location_id: '1'
-    allocation_id: '1'
     comment_id: '1'
     item_donation_id: '1'
     money_donation_id: '1'
@@ -6491,7 +6542,6 @@ environments:
     campaign_category_id: '1'
     item_category_id: '1'
     faq_id: '1'
-    master_location_id: '1'
     otp: '123456'
     reset_token: sample-reset-token
     regis_token: sample-registration-token

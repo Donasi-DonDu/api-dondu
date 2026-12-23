@@ -26,18 +26,13 @@
             "type": "string"
         },
         {
-            "key": "slug",
-            "value": "bantuan-korban-banjir",
-            "type": "string"
-        },
-        {
             "key": "token_user",
-            "value": "11|nb3yuexFCarpCFfsNpyJnllFfJlOdXxFPPTTnGare4b6321a",
+            "value": "11|8hptAxbHX8keNyw8erXOcbuhnlkKjXY6EvPJMdXpY9613bE1",
             "type": "string"
         },
         {
             "key": "token_admin",
-            "value": "8|hjQVTB6OUhHWz7tuxCk65d6QyTEAZ7yJOQVaXLDhb3b6c6ef",
+            "value": "8|hnvIq5XGPB1lFMOLbfWShaYGNdQLXPNmCQbPrryWYxZpZmWw",
             "type": "string"
         },
         {
@@ -57,21 +52,6 @@
         },
         {
             "key": "conversation_id",
-            "value": "1",
-            "type": "string"
-        },
-        {
-            "key": "requirement_id",
-            "value": "1",
-            "type": "string"
-        },
-        {
-            "key": "location_id",
-            "value": "1",
-            "type": "string"
-        },
-        {
-            "key": "allocation_id",
             "value": "1",
             "type": "string"
         },
@@ -131,11 +111,6 @@
             "type": "string"
         },
         {
-            "key": "master_location_id",
-            "value": "1",
-            "type": "string"
-        },
-        {
             "key": "otp",
             "value": "123456",
             "type": "string"
@@ -183,6 +158,11 @@
         {
             "key": "google_exchange_code",
             "value": "mock-google-exchange-code",
+            "type": "string"
+        },
+        {
+            "key": "session_id",
+            "value": "1",
             "type": "string"
         }
     ],
@@ -849,6 +829,168 @@
                             }
                         }
                     ]
+                },
+                {
+                    "name": "update bank account",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/profile/bank-account",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "profile",
+                                "bank-account"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token_user}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "description": "Mengubah rekening bank utama fundraiser approved.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"bank_name\": \"BCA\",\n  \"bank_account_number\": \"1234567890\",\n  \"bank_account_holder\": \"Budi Santoso\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "active sessions",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/profile/sessions",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "profile",
+                                "sessions"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token_user}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "description": "Daftar sesi perangkat aktif pengguna."
+                    }
+                },
+                {
+                    "name": "delete session",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/profile/sessions/{{session_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "profile",
+                                "sessions",
+                                "{{session_id}}"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token_user}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "description": "Mencabut sesi perangkat berdasarkan ID token."
+                    }
+                },
+                {
+                    "name": "delete account",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/profile",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "profile"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token_user}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "description": "Menghapus akun permanen (akun Google menggunakan confirmation: HAPUS).",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"password\": \"password123\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
                 },
                 {
                     "name": "reset pw",
@@ -1590,6 +1732,54 @@
                                     }
                                 }
                             ]
+                        },
+                        {
+                            "name": "complete registration",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/api/auth/google/complete-registration",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "auth",
+                                        "google",
+                                        "complete-registration"
+                                    ]
+                                },
+                                "auth": {
+                                    "type": "bearer",
+                                    "bearer": [
+                                        {
+                                            "key": "token",
+                                            "value": "{{token_user}}",
+                                            "type": "string"
+                                        }
+                                    ]
+                                },
+                                "description": "Membuat akun baru dari payload Google setelah exchange mengembalikan requires_registration true.",
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n  \"registration_token\": \"sample-registration-token\",\n  \"name\": \"Budi Santoso\",\n  \"phone\": \"081234567890\"\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ]
                 }
@@ -1660,6 +1850,41 @@
                             }
                         }
                     ]
+                },
+                {
+                    "name": "dashboard chart",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/admin/dashboard/chart?period=month&donation_type=all",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "admin",
+                                "dashboard",
+                                "chart"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token_admin}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "description": "Data grafik dashboard (period: day/month/year, donation_type: all/money/item)."
+                    }
                 },
                 {
                     "name": "fundraiser",
@@ -2469,6 +2694,55 @@
                                     }
                                 }
                             ]
+                        },
+                        {
+                            "name": "deactivate",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/api/admin/campaigns/{{campaign_id}}/deactivate",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "admin",
+                                        "campaigns",
+                                        "{{campaign_id}}",
+                                        "deactivate"
+                                    ]
+                                },
+                                "auth": {
+                                    "type": "bearer",
+                                    "bearer": [
+                                        {
+                                            "key": "token",
+                                            "value": "{{token_admin}}",
+                                            "type": "string"
+                                        }
+                                    ]
+                                },
+                                "description": "Menonaktifkan campaign aktif (admin_notes wajib).",
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n  \"admin_notes\": \"Kampanye dinonaktifkan karena pelanggaran ketentuan platform.\"\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                }
+                            }
                         }
                     ]
                 },
@@ -4051,6 +4325,40 @@
                             ]
                         },
                         {
+                            "name": "mark all as read",
+                            "request": {
+                                "method": "PUT",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/api/notifications/read-all",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "notifications",
+                                        "read-all"
+                                    ]
+                                },
+                                "auth": {
+                                    "type": "bearer",
+                                    "bearer": [
+                                        {
+                                            "key": "token",
+                                            "value": "{{token_user}}",
+                                            "type": "string"
+                                        }
+                                    ]
+                                },
+                                "description": "Menandai seluruh notifikasi user telah dibaca."
+                            }
+                        },
+                        {
                             "name": "store",
                             "request": {
                                 "method": "POST",
@@ -5595,85 +5903,6 @@
                             ]
                         },
                         {
-                            "name": "submission",
-                            "request": {
-                                "method": "POST",
-                                "header": [
-                                    {
-                                        "key": "Accept",
-                                        "value": "application/json"
-                                    },
-                                    {
-                                        "key": "Content-Type",
-                                        "value": "application/json"
-                                    }
-                                ],
-                                "url": {
-                                    "raw": "{{base_url}}/api/fundraiser-verification",
-                                    "host": [
-                                        "{{base_url}}"
-                                    ],
-                                    "path": [
-                                        "api",
-                                        "fundraiser-verification"
-                                    ]
-                                },
-                                "auth": {
-                                    "type": "bearer",
-                                    "bearer": [
-                                        {
-                                            "key": "token",
-                                            "value": "{{token_user}}",
-                                            "type": "string"
-                                        }
-                                    ]
-                                },
-                                "body": {
-                                    "mode": "raw",
-                                    "raw": "{\n  \"name\": \"Budi Santoso\",\n  \"phone\": \"081234567890\",\n  \"address\": \"Jl. Melati No. 12, Kota Bandung\",\n  \"ktp_number\": \"3271234567890123\",\n  \"ktp_image_url\": \"{{ktp_path}}\",\n  \"bank_name\": \"BCA\",\n  \"bank_account_number\": \"1234567890\",\n  \"bank_account_name\": \"Budi Santoso\",\n  \"agreed_terms\": true\n}",
-                                    "options": {
-                                        "raw": {
-                                            "language": "json"
-                                        }
-                                    }
-                                }
-                            },
-                            "event": [
-                                {
-                                    "listen": "test",
-                                    "script": {
-                                        "type": "text/javascript",
-                                        "exec": [
-                                            "const response = pm.response.json();",
-                                            "",
-                                            "pm.test('HTTP status code is 201', () => {",
-                                            "  pm.expect(pm.response.code).to.equal(201);",
-                                            "});",
-                                            "",
-                                            "pm.test('Validates DonDu JSON response envelope', () => {",
-                                            "  pm.expect(response).to.be.an('object');",
-                                            "  pm.expect(response).to.have.property('meta');",
-                                            "  pm.expect(response.meta).to.include.keys('code', 'status', 'message');",
-                                            "  pm.expect(response.meta.code).to.equal(201);",
-                                            "  pm.expect(response.meta.status).to.equal('success');",
-                                            "  pm.expect(response.meta.message).to.be.a('string');",
-                                            "  pm.expect(response).to.have.property('data');",
-                                            "  pm.expect(response).to.have.property('success', true);",
-                                            "});",
-                                            "",
-                                            "pm.test('Validates response data payload structure', () => {",
-                                            "  pm.expect(response.data).to.include.keys('id', 'user_id', 'ktp_number', 'agreed_terms', 'status');",
-                                            "});",
-                                            "",
-                                            "if (response.data && response.data.id) {",
-                                            "  pm.collectionVariables.set('fundraiser_application_id', String(response.data.id));",
-                                            "}"
-                                        ]
-                                    }
-                                }
-                            ]
-                        },
-                        {
                             "name": "send otp",
                             "request": {
                                 "method": "POST",
@@ -5864,7 +6093,7 @@
                             ]
                         },
                         {
-                            "name": "automated kyc submission",
+                            "name": "automated kyc",
                             "request": {
                                 "method": "POST",
                                 "header": [
@@ -5874,13 +6103,14 @@
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{base_url}}/api/fundraiser-verifications",
+                                    "raw": "{{base_url}}/api/fundraiser-verification/kyc",
                                     "host": [
                                         "{{base_url}}"
                                     ],
                                     "path": [
                                         "api",
-                                        "fundraiser-verifications"
+                                        "fundraiser-verification",
+                                        "kyc"
                                     ]
                                 },
                                 "auth": {
@@ -5893,72 +6123,47 @@
                                         }
                                     ]
                                 },
+                                "description": "Step 3-4 automated KYC (multipart/form-data: ktp_image, selfie_image).",
                                 "body": {
                                     "mode": "formdata",
                                     "formdata": [
                                         {
-                                            "key": "full_name",
-                                            "type": "text",
-                                            "value": "Budi Santoso"
-                                        },
-                                        {
                                             "key": "ktp_image",
                                             "type": "file",
-                                            "src": []
+                                            "src": "ktp.jpg"
                                         },
                                         {
                                             "key": "selfie_image",
                                             "type": "file",
-                                            "src": []
+                                            "src": "selfie.jpg"
                                         }
                                     ]
                                 }
-                            },
-                            "event": [
-                                {
-                                    "listen": "test",
-                                    "script": {
-                                        "type": "text/javascript",
-                                        "exec": [
-                                            "const response = pm.response.json();",
-                                            "",
-                                            "pm.test('HTTP status code is 200 or 201', () => {",
-                                            "  pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
-                                            "});",
-                                            "",
-                                            "pm.test('Validates DonDu JSON response envelope', () => {",
-                                            "  pm.expect(response).to.be.an('object');",
-                                            "  pm.expect(response).to.have.property('meta');",
-                                            "  pm.expect(response.meta).to.include.keys('code', 'status', 'message');",
-                                            "  pm.expect(response.meta.status).to.equal('success');",
-                                            "  pm.expect(response.meta.message).to.be.a('string');",
-                                            "  pm.expect(response).to.have.property('data');",
-                                            "  pm.expect(response).to.have.property('success', true);",
-                                            "});"
-                                        ]
-                                    }
-                                }
-                            ]
+                            }
                         },
                         {
-                            "name": "automated kyc me",
+                            "name": "submit verification",
                             "request": {
-                                "method": "GET",
+                                "method": "POST",
                                 "header": [
                                     {
                                         "key": "Accept",
                                         "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{base_url}}/api/fundraiser-verifications/me",
+                                    "raw": "{{base_url}}/api/fundraiser-verification/submit",
                                     "host": [
                                         "{{base_url}}"
                                     ],
                                     "path": [
                                         "api",
-                                        "fundraiser-verifications",
-                                        "me"
+                                        "fundraiser-verification",
+                                        "submit"
                                     ]
                                 },
                                 "auth": {
@@ -5970,34 +6175,18 @@
                                             "type": "string"
                                         }
                                     ]
-                                }
-                            },
-                            "event": [
-                                {
-                                    "listen": "test",
-                                    "script": {
-                                        "type": "text/javascript",
-                                        "exec": [
-                                            "const response = pm.response.json();",
-                                            "",
-                                            "pm.test('HTTP status code is 200', () => {",
-                                            "  pm.expect(pm.response.code).to.equal(200);",
-                                            "});",
-                                            "",
-                                            "pm.test('Validates DonDu JSON response envelope', () => {",
-                                            "  pm.expect(response).to.be.an('object');",
-                                            "  pm.expect(response).to.have.property('meta');",
-                                            "  pm.expect(response.meta).to.include.keys('code', 'status', 'message');",
-                                            "  pm.expect(response.meta.code).to.equal(200);",
-                                            "  pm.expect(response.meta.status).to.equal('success');",
-                                            "  pm.expect(response.meta.message).to.be.a('string');",
-                                            "  pm.expect(response).to.have.property('data');",
-                                            "  pm.expect(response).to.have.property('success', true);",
-                                            "});"
-                                        ]
+                                },
+                                "description": "Step 5-6 lengkapi data diri dan rekening bank, ubah draft menjadi pending.",
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n  \"full_name\": \"Budi Santoso\",\n  \"nik\": \"3578010101900001\",\n  \"birth_place\": \"Surabaya\",\n  \"birth_date\": \"1990-01-01\",\n  \"phone\": \"081234567890\",\n  \"ktp_address\": \"Jl. Contoh No. 1, Surabaya\",\n  \"gender\": \"male\",\n  \"bank_name\": \"BCA\",\n  \"bank_account_number\": \"1234567890\",\n  \"bank_account_holder\": \"Budi Santoso\",\n  \"agreed_terms\": true\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
                                     }
                                 }
-                            ]
+                            }
                         },
                         {
                             "name": "donations & allocations",
@@ -6605,6 +6794,122 @@
                                     }
                                 }
                             ]
+                        },
+                        {
+                            "name": "item donation bookmarks",
+                            "request": {
+                                "method": "GET",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/api/item-donations/bookmarks?per_page=15",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "item-donations",
+                                        "bookmarks"
+                                    ]
+                                },
+                                "auth": {
+                                    "type": "bearer",
+                                    "bearer": [
+                                        {
+                                            "key": "token",
+                                            "value": "{{token_user}}",
+                                            "type": "string"
+                                        }
+                                    ]
+                                },
+                                "description": "Daftar donasi barang yang di-bookmark user."
+                            }
+                        },
+                        {
+                            "name": "bookmark item donation",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/api/item-donations/bookmarks",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "item-donations",
+                                        "bookmarks"
+                                    ]
+                                },
+                                "auth": {
+                                    "type": "bearer",
+                                    "bearer": [
+                                        {
+                                            "key": "token",
+                                            "value": "{{token_user}}",
+                                            "type": "string"
+                                        }
+                                    ]
+                                },
+                                "description": "Menyimpan bookmark donasi barang secara idempotent.",
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n  \"item_donation_id\": {{item_donation_id}}\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "name": "delete item donation bookmark",
+                            "request": {
+                                "method": "DELETE",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/api/item-donations/bookmarks/{{item_donation_id}}",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "item-donations",
+                                        "bookmarks",
+                                        "{{item_donation_id}}"
+                                    ]
+                                },
+                                "auth": {
+                                    "type": "bearer",
+                                    "bearer": [
+                                        {
+                                            "key": "token",
+                                            "value": "{{token_user}}",
+                                            "type": "string"
+                                        }
+                                    ]
+                                },
+                                "description": "Menghapus bookmark donasi barang secara idempotent."
+                            }
                         }
                     ]
                 },
