@@ -23,9 +23,10 @@ class DonationHistoryEloquent implements DonationHistoryInterface
         $type = $filters['type'] ?? null;
         $status = $filters['status'] ?? null;
         $search = $filters['search'] ?? null;
+        $excludeStatuses = $this->parseExcludeStatuses($filters['exclude_status'] ?? null);
 
-        $moneyQuery = $this->buildMoneyQuery($userId, $status, $search);
-        $itemQuery = $this->buildItemQuery($userId, $status, $search);
+        $moneyQuery = $this->buildMoneyQuery($userId, $status, $search, $excludeStatuses);
+        $itemQuery = $this->buildItemQuery($userId, $status, $search, $excludeStatuses);
 
         $baseQuery = match ($type) {
             'money' => $moneyQuery,
@@ -39,7 +40,31 @@ class DonationHistoryEloquent implements DonationHistoryInterface
             ->paginate($perPage, ['*'], 'page', $page);
     }
 
-    private function buildMoneyQuery(int $userId, ?string $status, ?string $search): Builder
+    /**
+     * @param  string|array<int, string>|null  $excludeStatus
+     * @return array<int, string>
+     */
+    private function parseExcludeStatuses(string|array|null $excludeStatus): array
+    {
+        if ($excludeStatus === null || $excludeStatus === '' || $excludeStatus === []) {
+            return [];
+        }
+
+        $items = is_array($excludeStatus) ? $excludeStatus : explode(',', $excludeStatus);
+
+        return array_values(array_unique(array_filter(
+            array_map(
+                static fn (mixed $item): string => strtolower(trim((string) $item)),
+                $items
+            ),
+            static fn (string $item): bool => $item !== ''
+        )));
+    }
+
+    /**
+     * @param  array<int, string>  $excludeStatuses
+     */
+    private function buildMoneyQuery(int $userId, ?string $status, ?string $search, array $excludeStatuses = []): Builder
     {
         return MoneyDonation::query()
             ->leftJoin('campaigns', 'campaigns.id', '=', 'money_donations.campaign_id')
@@ -59,13 +84,17 @@ class DonationHistoryEloquent implements DonationHistoryInterface
             ->where('money_donations.user_id', $userId)
             ->whereNull('money_donations.deleted_at')
             ->when($status, fn (Builder $q): Builder => $q->where('money_donations.payment_status', $status))
+            ->when($excludeStatuses !== [], fn (Builder $q): Builder => $q->whereNotIn('money_donations.payment_status', $excludeStatuses))
             ->when($search, fn (Builder $q): Builder => $q->where(function (Builder $sub) use ($search): void {
                 $sub->where('money_donations.transaction_code', 'like', "%{$search}%")
                     ->orWhere('money_donations.payment_method', 'like', "%{$search}%");
             }));
     }
 
-    private function buildItemQuery(int $userId, ?string $status, ?string $search): Builder
+    /**
+     * @param  array<int, string>  $excludeStatuses
+     */
+    private function buildItemQuery(int $userId, ?string $status, ?string $search, array $excludeStatuses = []): Builder
     {
         return ItemDonation::query()
             ->select([
@@ -84,6 +113,7 @@ class DonationHistoryEloquent implements DonationHistoryInterface
             ->where('item_donations.user_id', $userId)
             ->whereNull('item_donations.deleted_at')
             ->when($status, fn (Builder $q): Builder => $q->where('item_donations.status', $status))
+            ->when($excludeStatuses !== [], fn (Builder $q): Builder => $q->whereNotIn('item_donations.status', $excludeStatuses))
             ->when($search, fn (Builder $q): Builder => $q->where(function (Builder $sub) use ($search): void {
                 $sub->where('item_donations.title', 'like', "%{$search}%")
                     ->orWhere('item_donations.pickup_city', 'like', "%{$search}%")

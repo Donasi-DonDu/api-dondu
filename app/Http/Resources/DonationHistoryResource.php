@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -26,10 +27,12 @@ class DonationHistoryResource extends JsonResource
             'campaign' => $this->campaign_id && isset($this->campaign_title) ? [
                 'id' => $this->campaign_id,
                 'title' => $this->campaign_title,
-            ] : $this->whenLoaded('campaign', fn (): ?array => $this->campaign ? [
-                'id' => $this->campaign->id,
-                'title' => $this->campaign->title,
-            ] : null),
+            ] : ($this->resource instanceof Model
+                ? $this->whenLoaded('campaign', fn (): ?array => $this->campaign ? [
+                    'id' => $this->campaign->id,
+                    'title' => $this->campaign->title,
+                ] : null)
+                : null),
             'created_at' => $this->created_at
                 ? Carbon::parse($this->created_at)->toISOString()
                 : null,

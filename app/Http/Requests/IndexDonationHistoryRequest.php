@@ -2,6 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\ItemDonationStatus;
+use App\Enums\MoneyDonationStatus;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 
 class IndexDonationHistoryRequest extends FormRequest
@@ -16,6 +19,33 @@ class IndexDonationHistoryRequest extends FormRequest
         return [
             'type' => ['nullable', 'in:money,item'],
             'status' => ['nullable', 'string'],
+            'exclude_status' => [
+                'nullable',
+                'bail',
+                'string',
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    if (! is_string($value) || trim($value) === '') {
+                        return;
+                    }
+
+                    $allowedStatuses = array_merge(
+                        array_column(MoneyDonationStatus::cases(), 'value'),
+                        array_column(ItemDonationStatus::cases(), 'value'),
+                    );
+
+                    $statuses = array_filter(
+                        array_map(
+                            static fn (string $item): string => strtolower(trim($item)),
+                            explode(',', $value)
+                        ),
+                        static fn (string $item): bool => $item !== ''
+                    );
+
+                    if (array_diff($statuses, $allowedStatuses) !== []) {
+                        $fail(trans('donation_history.exclude_status_invalid'));
+                    }
+                },
+            ],
             'search' => ['nullable', 'string'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
             'page' => ['nullable', 'integer', 'min:1'],
