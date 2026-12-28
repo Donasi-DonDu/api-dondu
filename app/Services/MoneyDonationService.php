@@ -37,6 +37,7 @@ class MoneyDonationService
         if (
             ! $campaign
             || $campaign->status !== CampaignStatus::ACTIVE
+            || ($campaign->end_date !== null && $campaign->end_date->startOfDay()->isPast())
             || $campaign->donation_type !== DonationType::MONEY
         ) {
             throw ValidationException::withMessages([
@@ -165,42 +166,40 @@ class MoneyDonationService
 
     public function handleWebhook(array $payload): array
     {
-        $donation = $this->moneyDonationRepo->findByTransactionCodeForUpdate((string) $payload['transaction_code']);
-
-        if (! $donation) {
-            throw new NotFoundHttpException(trans('money_donation.not_found'));
-        }
-
-        // M-3: Validate gross_amount before creating payment_log (idempotency check)
-        $grossAmountCents = (int) round((float) $payload['gross_amount'] * 100);
-        $donationAmountCents = (int) round((float) $donation->amount * 100);
-
-        if ($grossAmountCents !== $donationAmountCents) {
-            throw ValidationException::withMessages([
-                'gross_amount' => [trans('money_donation.gross_amount_mismatch')],
-            ]);
-        }
-
-        // M-3: Check if we've already processed this webhook for this donation
-        if ($this->paymentLogRepo->existsByDonationAndReference(
-            $donation->id,
-            (string) $payload['gateway_reference'],
-            $payload['transaction_status']
-        )) {
-            return [
-                'payment_log_id' => $this->paymentLogRepo->findLatestByDonationIdAndReference(
-                    $donation->id,
-                    (string) $payload['gateway_reference'],
-                    $payload['transaction_status']
-                )?->id,
-                'transaction_code' => $donation->transaction_code,
-                'updated_payment_status' => $donation->payment_status,
-            ];
-        }
-
         $didTransitionToPaid = false;
 
-        $result = $this->transactionManager->run(function () use ($payload, $donation, &$didTransitionToPaid): array {
+        $result = $this->transactionManager->run(function () use ($payload, &$didTransitionToPaid): array {
+            $donation = $this->moneyDonationRepo->findByTransactionCodeForUpdate((string) $payload['transaction_code']);
+
+            if (! $donation) {
+                throw new NotFoundHttpException(trans('money_donation.not_found'));
+            }
+
+            $grossAmountCents = (int) round((float) $payload['gross_amount'] * 100);
+            $donationAmountCents = (int) round((float) $donation->amount * 100);
+
+            if ($grossAmountCents !== $donationAmountCents) {
+                throw ValidationException::withMessages([
+                    'gross_amount' => [trans('money_donation.gross_amount_mismatch')],
+                ]);
+            }
+
+            if ($this->paymentLogRepo->existsByDonationAndReference(
+                $donation->id,
+                (string) $payload['gateway_reference'],
+                $payload['transaction_status']
+            )) {
+                return [
+                    'payment_log_id' => $this->paymentLogRepo->findLatestByDonationIdAndReference(
+                        $donation->id,
+                        (string) $payload['gateway_reference'],
+                        $payload['transaction_status']
+                    )?->id,
+                    'transaction_code' => $donation->transaction_code,
+                    'updated_payment_status' => $donation->payment_status,
+                ];
+            }
+
             $paymentLog = $this->paymentLogRepo->create([
                 'money_donation_id' => $donation->id,
                 'external_reference' => $payload['gateway_reference'],

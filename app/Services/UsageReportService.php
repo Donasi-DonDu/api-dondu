@@ -70,6 +70,12 @@ class UsageReportService
                     'withdrawal_id' => [trans('usage_report.invalid_withdrawal')],
                 ]);
             }
+
+            if ((float) $data['amount_used'] > (float) $withdrawal->amount) {
+                throw ValidationException::withMessages([
+                    'amount_used' => [trans('usage_report.amount_used_exceeds_withdrawal')],
+                ]);
+            }
         }
 
         $report = $this->usageReportRepo->create([

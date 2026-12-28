@@ -2,6 +2,7 @@
 
 namespace App\Repositories\Eloquents;
 
+use App\Enums\ItemDonationStatus;
 use App\Enums\MoneyDonationStatus;
 use App\Enums\WithdrawalStatus;
 use App\Models\Campaign;
@@ -68,7 +69,12 @@ class AdminMonitoringEloquent implements AdminMonitoringInterface
             ->where('status', WithdrawalStatus::Disbursed->value)
             ->sum('amount');
 
-        $totalReceivedItems = (int) ItemDonation::query()->sum('quantity');
+        $totalReceivedItems = (int) ItemDonation::query()
+            ->whereIn('status', [
+                ItemDonationStatus::Available->value,
+                ItemDonationStatus::Unavailable->value,
+            ])
+            ->sum('quantity');
 
         $totalUsageReports = (int) UsageReport::query()->count();
 

@@ -65,6 +65,7 @@ class CampaignEloquent implements CampaignInterface
                 'bookmarks as is_bookmarked' => fn ($bookmarkQuery) => $bookmarkQuery->where('user_id', $userId),
             ]))
             ->where('status', CampaignStatus::ACTIVE->value)
+            ->whereDate('end_date', '>=', now()->toDateString())
             ->find($id);
     }
 
@@ -98,6 +99,7 @@ class CampaignEloquent implements CampaignInterface
                 'bookmarks as is_bookmarked' => fn ($bookmarkQuery) => $bookmarkQuery->where('user_id', $userId),
             ]))
             ->where('status', CampaignStatus::ACTIVE->value)
+            ->whereDate('end_date', '>=', now()->toDateString())
             ->when($filters['category_id'] ?? null, fn ($q, $v) => $q->where('category_id', $v))
             ->when($filters['donation_type'] ?? null, fn ($q, $v) => $q->where('donation_type', $v))
             ->when($filters['exclude_id'] ?? null, fn ($q, $v) => $q->where('id', '!=', $v))
