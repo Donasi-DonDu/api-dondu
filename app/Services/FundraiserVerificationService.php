@@ -43,7 +43,7 @@ class FundraiserVerificationService implements FundraiserVerificationServiceInte
         $lock = $this->cacheManager->lock($lockKey, 30);
 
         if (! $lock->get()) {
-            throw ConflictHttpException(trans('fundraiser.kyc_already_in_progress'));
+            throw new ConflictHttpException(trans('fundraiser.kyc_already_in_progress'));
         }
 
         try {
