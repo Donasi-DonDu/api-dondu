@@ -1919,7 +1919,7 @@ collection:
                   created: 1795663183111
                   modified: 1795683142405
                   isPrivate: false
-                  description: ""
+                  description: "Menonaktifkan campaign aktif (admin_notes wajib, min. 5 maks. 1000 karakter)."
                   sortKey: -1795699996450
                 method: POST
                 body:
@@ -3685,7 +3685,7 @@ collection:
                           "purpose": "Menyalurkan paket sembako, air bersih, dan selimut ke pengungsian",
                           "beneficiaries": "250 kepala keluarga warga terdampak di Kecamatan Sumbermanjing Wetan",
                           "fund_usage_plan": "50% paket sembako dan air bersih, 30% obat-obatan dan perlengkapan bayi, 20% material hunian sementara",
-                          "donation_type": "both",
+                          "donation_type": "money",
                           "target_amount": 20000000,
                           "start_date": "2026-12-01",
                           "end_date": "2027-01-31"
@@ -3799,7 +3799,7 @@ collection:
                           "purpose": "Menyediakan kebutuhan pangan, pakaian layak pakai, dan perbaikan hunian sementara bagi korban banjir.",
                           "beneficiaries": "250 kepala keluarga di Kecamatan Sumbermanjing Wetan, Kabupaten Malang.",
                           "fund_usage_plan": "50% untuk paket sembako dan air bersih, 30% untuk obat-obatan dan perlengkapan bayi, 20% untuk material perbaikan rumah.",
-                          "donation_type": "both",
+                          "donation_type": "money",
                           "target_amount": 50000000,
                           "start_date": "2026-12-01",
                           "end_date": "2027-02-28"
@@ -6229,7 +6229,8 @@ collection:
                   isPrivate: false
                   description: >-
                     Unggah file (maksimal 5120 KB / 5 MB untuk seluruh tipe: poster,
-                    item_image, usage_report, transfer_proof, avatar).
+                    item_image, usage_report, transfer_proof, chat_image, avatar).
+                    transfer_proof dan chat_image disimpan privat di disk local.
                   sortKey: -1795699986300
                 method: POST
                 body:

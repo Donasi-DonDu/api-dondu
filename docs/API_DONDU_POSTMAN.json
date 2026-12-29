@@ -2732,7 +2732,7 @@
                                         }
                                     ]
                                 },
-                                "description": "Menonaktifkan campaign aktif (admin_notes wajib).",
+                                "description": "Menonaktifkan campaign aktif (admin_notes wajib, min. 5 maks. 1000 karakter).",
                                 "body": {
                                     "mode": "raw",
                                     "raw": "{\n  \"admin_notes\": \"Kampanye dinonaktifkan karena pelanggaran ketentuan platform.\"\n}",
@@ -5151,7 +5151,7 @@
                                         },
                                         "body": {
                                             "mode": "raw",
-                                            "raw": "{\n  \"category_id\": 1,\n  \"title\": \"Bantuan Korban Banjir Bandang Malang Selatan\",\n  \"description\": \"Penggalangan kebutuhan pokok dan perlengkapan darurat untuk warga terdampak banjir bandang di wilayah Malang Selatan.\",\n  \"poster_url\": null,\n  \"purpose\": \"Menyalurkan paket sembako, air bersih, dan selimut ke pengungsian\",\n  \"beneficiaries\": \"250 kepala keluarga warga terdampak di Kecamatan Sumbermanjing Wetan\",\n  \"fund_usage_plan\": \"50% paket sembako dan air bersih, 30% obat-obatan dan perlengkapan bayi, 20% material hunian sementara\",\n  \"donation_type\": \"both\",\n  \"target_amount\": 20000000,\n  \"start_date\": \"2026-12-01\",\n  \"end_date\": \"2027-01-31\"\n}",
+                                            "raw": "{\n  \"category_id\": 1,\n  \"title\": \"Bantuan Korban Banjir Bandang Malang Selatan\",\n  \"description\": \"Penggalangan kebutuhan pokok dan perlengkapan darurat untuk warga terdampak banjir bandang di wilayah Malang Selatan.\",\n  \"poster_url\": null,\n  \"purpose\": \"Menyalurkan paket sembako, air bersih, dan selimut ke pengungsian\",\n  \"beneficiaries\": \"250 kepala keluarga warga terdampak di Kecamatan Sumbermanjing Wetan\",\n  \"fund_usage_plan\": \"50% paket sembako dan air bersih, 30% obat-obatan dan perlengkapan bayi, 20% material hunian sementara\",\n  \"donation_type\": \"money\",\n  \"target_amount\": 20000000,\n  \"start_date\": \"2026-12-01\",\n  \"end_date\": \"2027-01-31\"\n}",
                                             "options": {
                                                 "raw": {
                                                     "language": "json"
@@ -5297,7 +5297,7 @@
                                         },
                                         "body": {
                                             "mode": "raw",
-                                            "raw": "{\n  \"category_id\": 1,\n  \"title\": \"Bantuan Bencana Banjir Bandang Malang Selatan\",\n  \"description\": \"Penggalangan dana darurat untuk membantu warga terdampak banjir bandang di wilayah Malang Selatan yang kehilangan tempat tinggal dan kebutuhan pokok.\",\n  \"poster_url\": null,\n  \"purpose\": \"Menyediakan kebutuhan pangan, pakaian layak pakai, dan perbaikan hunian sementara bagi korban banjir.\",\n  \"beneficiaries\": \"250 kepala keluarga di Kecamatan Sumbermanjing Wetan, Kabupaten Malang.\",\n  \"fund_usage_plan\": \"50% untuk paket sembako dan air bersih, 30% untuk obat-obatan dan perlengkapan bayi, 20% untuk material perbaikan rumah.\",\n  \"donation_type\": \"both\",\n  \"target_amount\": 50000000,\n  \"start_date\": \"2026-12-01\",\n  \"end_date\": \"2027-02-28\"\n}",
+                                            "raw": "{\n  \"category_id\": 1,\n  \"title\": \"Bantuan Bencana Banjir Bandang Malang Selatan\",\n  \"description\": \"Penggalangan dana darurat untuk membantu warga terdampak banjir bandang di wilayah Malang Selatan yang kehilangan tempat tinggal dan kebutuhan pokok.\",\n  \"poster_url\": null,\n  \"purpose\": \"Menyediakan kebutuhan pangan, pakaian layak pakai, dan perbaikan hunian sementara bagi korban banjir.\",\n  \"beneficiaries\": \"250 kepala keluarga di Kecamatan Sumbermanjing Wetan, Kabupaten Malang.\",\n  \"fund_usage_plan\": \"50% untuk paket sembako dan air bersih, 30% untuk obat-obatan dan perlengkapan bayi, 20% untuk material perbaikan rumah.\",\n  \"donation_type\": \"money\",\n  \"target_amount\": 50000000,\n  \"start_date\": \"2026-12-01\",\n  \"end_date\": \"2027-02-28\"\n}",
                                             "options": {
                                                 "raw": {
                                                     "language": "json"
@@ -8410,7 +8410,7 @@
                                         "uploads"
                                     ]
                                 },
-                                "description": "Unggah file (maksimal 5120 KB / 5 MB untuk seluruh tipe: poster, item_image, usage_report, transfer_proof, avatar).",
+                                "description": "Unggah file (maksimal 5120 KB / 5 MB untuk seluruh tipe: poster, item_image, usage_report, transfer_proof, chat_image, avatar). transfer_proof dan chat_image disimpan privat di disk local.",
                                 "auth": {
                                     "type": "bearer",
                                     "bearer": [

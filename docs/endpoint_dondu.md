@@ -120,6 +120,8 @@ Semua endpoint di bagian ini membutuhkan Auth dan status penggalang dana `approv
 | GET | `/my/campaigns/{id}/preview` | Preview campaign |
 | POST | `/my/campaigns/{id}/submit` | Ajukan campaign untuk review |
 
+> Catatan: Campaign saat ini hanya untuk donasi uang (`donation_type = money`). Endpoint kebutuhan barang (`/my/campaigns/{campaign}/item-requirements*`) dan lokasi penyerahan (`/my/campaigns/{campaign}/locations*`) tidak tersedia/deprecated.
+
 ---
 
 ## Donasi Uang (Mode Simulasi MVP & Midtrans Core API)
@@ -161,7 +163,7 @@ Semua endpoint di bagian ini membutuhkan Auth dan status penggalang dana `approv
 | GET | `/fundraiser/campaigns/{id}/donations` | Monitoring progress donasi uang masuk pada campaign |
 | GET | `/fundraiser/withdrawals` | Daftar pengajuan pencairan dana milik sendiri |
 | POST | `/fundraiser/withdrawals` | Ajukan pencairan dana dari saldo campaign (`available_balance`) |
-| GET | `/fundraiser/campaigns/{id}/usage-reports` | Daftar laporan penggunaan dana & barang pada campaign |
+| GET | `/fundraiser/campaigns/{id}/usage-reports` | Daftar laporan penggunaan dana pada campaign |
 | POST | `/fundraiser/campaigns/{id}/usage-reports` | Unggah laporan penggunaan dana (`money`) beserta bukti pendukung |
 
 ---
@@ -210,14 +212,14 @@ Semua endpoint di bagian ini membutuhkan Auth dengan role `admin`.
 | POST | `/admin/fundraiser-verifications/{id}/revision` | Kembalikan pengajuan untuk perbaikan |
 | GET | `/admin/campaigns` | Daftar campaign untuk review; query: `status`, `per_page` |
 | GET | `/admin/campaigns/{id}` | Detail campaign |
-| POST | `/admin/campaigns/{id}/approve` | Setujui campaign |
-| POST | `/admin/campaigns/{id}/reject` | Tolak campaign |
-| POST | `/admin/campaigns/{id}/revision` | Kembalikan untuk perbaikan |
-| POST | `/admin/campaigns/{id}/deactivate` | Nonaktifkan campaign aktif (wajib `admin_notes`) |
+| POST | `/admin/campaigns/{id}/approve` | Setujui campaign (`admin_notes` opsional, maks. 1000 karakter) |
+| POST | `/admin/campaigns/{id}/reject` | Tolak campaign (`admin_notes` wajib, min. 5 maks. 1000 karakter) |
+| POST | `/admin/campaigns/{id}/revision` | Kembalikan untuk perbaikan (`admin_notes` wajib, min. 5 maks. 1000 karakter) |
+| POST | `/admin/campaigns/{id}/deactivate` | Nonaktifkan campaign aktif (`admin_notes` wajib, string min. 5 maks. 1000 karakter) |
 | GET | `/admin/withdrawals` | Daftar pengajuan pencairan dana (filter `status`, `campaign_id`, `per_page`) |
-| PUT | `/admin/withdrawals/{id}/verify` | Verifikasi pencairan (`disbursed` dengan bukti transfer & referensi, atau `rejected` dengan `admin_notes`) |
+| PUT | `/admin/withdrawals/{id}/verify` | Verifikasi pencairan (`status`: `approved`, `processing`, `disbursed`, atau `rejected`; `transfer_reference` & `proof_transfer_url` wajib saat `disbursed`; `admin_notes` wajib min. 5 maks. 1000 karakter saat `rejected`) |
 
-Catatan: endpoint review admin menerima body opsional `{ "admin_notes": "Catatan review" }`. Endpoint reject automated juga menerima `{ "rejection_reason": "Alasan penolakan" }`.
+Catatan: endpoint reject/revision/deactivate campaign mewajibkan `admin_notes` (min. 5 karakter). Endpoint reject automated juga menerima `{ "rejection_reason": "Alasan penolakan" }`.
 
 ---
 
@@ -741,7 +743,7 @@ Response:
                 "title": "Bantu Korban Banjir",
                 "description": "Membantu korban banjir di Jakarta",
                 "category": { "id": 1, "name": "Bencana Alam", "slug": "bencana-alam", "icon": "🌊" },
-                "donation_type": "both",
+                "donation_type": "money",
                 "target_amount": 10000000,
                 "collected_amount": 2500000,
                 "progress_percentage": 25.0,
@@ -776,7 +778,7 @@ Response `data` menyertakan `purpose`, `beneficiaries`, `fund_usage_plan`, `comm
 
 #### `GET /disbursements?per_page=15`
 
-Response `data`: array laporan penggunaan dana & barang dari campaign `active`/`completed` (paginasi).
+Response `data`: array laporan penggunaan dana dari campaign `active`/`completed` (paginasi).
 
 ---
 
@@ -788,7 +790,7 @@ Request: `file` (binary), `type` (`poster`, `item_image`, `usage_report`, `trans
 
 Maksimal ukuran: `5120 KB` (5 MB) untuk seluruh tipe (`poster`, `item_image`, `usage_report`, `transfer_proof`, `chat_image`, `avatar`).
 
-Tipe `transfer_proof` dan `chat_image` disimpan di disk privat. Tipe lainnya disimpan publik. URL file privat hanya bisa diakses melalui rute yang memeriksa otorisasi.
+Tipe `transfer_proof` dan `chat_image` disimpan di disk privat `local` (`visibility: "private"`). Tipe lainnya disimpan di disk `public` (`visibility: "public"`). Untuk file privat, field `url` berupa temporary signed URL (berlaku 10 menit) dan akses permanen hanya melalui rute yang memeriksa otorisasi.
 
 Response `data` (contoh `type=poster`):
 ```json
@@ -1145,13 +1147,15 @@ Response `data`: array campaign milik user dengan relasi `category`, `user`.
 
 #### `POST /my/campaigns`
 
+> `donation_type` otomatis diisi `money` oleh backend (tidak perlu dikirim frontend; nilai selain `money` ditolak `422`).
+
 Request:
 ```json
 {
     "category_id": 1,
     "title": "Bantu Korban Bencana",
     "description": "Deskripsi campaign",
-    "donation_type": "both",
+    "donation_type": "money",
     "target_amount": 10000000,
     "start_date": "2026-12-01",
     "end_date": "2026-12-31",
@@ -1175,7 +1179,7 @@ Response:
         "purpose": "Bantuan darurat",
         "beneficiaries": "500 keluarga",
         "fund_usage_plan": "Beras, air, obat-obatan",
-        "donation_type": "both",
+        "donation_type": "money",
         "target_amount": 10000000,
         "collected_amount": 0,
         "donor_count": 0,
@@ -1439,7 +1443,7 @@ Request:
 
 #### `GET /fundraiser/campaigns/{id}/usage-reports`
 
-Daftar laporan penggunaan dana & barang pada campaign.
+Daftar laporan penggunaan dana pada campaign.
 
 #### `POST /fundraiser/campaigns/{id}/usage-reports`
 
@@ -1631,13 +1635,15 @@ Request:
 
 #### `GET /admin/campaigns/1` — detail campaign.
 
-#### `POST /admin/campaigns/1/approve` — setujui (opsional `admin_notes`).
+#### `POST /admin/campaigns/1/approve` — setujui (`admin_notes` opsional, maks. 1000 karakter).
 
-#### `POST /admin/campaigns/1/reject` — tolak (opsional `admin_notes`).
+#### `POST /admin/campaigns/1/reject` — tolak (`admin_notes` wajib, min. 5 maks. 1000 karakter).
 
-#### `POST /admin/campaigns/1/revision` — revisi (opsional `admin_notes`).
+#### `POST /admin/campaigns/1/revision` — revisi (`admin_notes` wajib, min. 5 maks. 1000 karakter).
 
 #### `POST /admin/campaigns/1/deactivate`
+
+Body: `admin_notes` wajib diisi, string minimal 5 karakter dan maksimal 1000 karakter.
 
 Request:
 ```json
@@ -1677,7 +1683,7 @@ Request (disbursed):
 {
     "status": "disbursed",
     "transfer_reference": "TRF-20261201-001",
-    "transfer_proof": [file bukti transfer]
+    "proof_transfer_url": "transfer-proofs/1/bukti-transfer.jpg"
 }
 ```
 
@@ -1688,6 +1694,8 @@ Request (rejected):
     "admin_notes": "Saldo tidak mencukupi"
 }
 ```
+
+> `status` yang diterima: `approved`, `processing`, `disbursed`, atau `rejected`. `transfer_reference` dan `proof_transfer_url` wajib saat `status = disbursed`. `admin_notes` wajib (min. 5, maks. 1000 karakter) saat `status = rejected`.
 
 ---
 
@@ -1752,13 +1760,13 @@ KYC_SERVICE_URL=https://kyc.dondu.co-id.id/
 | Account status | `active`, `inactive`, `under_review` |
 | Fundraiser status | `none`, `draft`, `pending`, `pending_verification`, `revision_needed`, `approved`, `rejected` |
 | Campaign status | `draft`, `pending_verification`, `revision_needed`, `active`, `completed`, `deactivated`, `rejected` |
-| Donation type | `money` |
+| Donation type | `money` (campaign hanya mendukung donasi uang) |
 | Item category type | `food`, `goods` |
 | Item condition | `new`, `good_used`, `sealed` |
 | Item availability | `single_item`, `in_stock` |
 | Money donation | `pending`, `paid`, `failed`, `expired` |
 | Item donation | `draft`, `pending_moderation`, `available`, `unavailable`, `rejected` |
-| Withdrawal | `pending`, `disbursed`, `rejected` |
+| Withdrawal | `pending`, `approved`, `processing`, `disbursed`, `rejected` |
 | Usage report type | `money` |
 
 ---

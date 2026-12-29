@@ -8,7 +8,7 @@ Spesifikasi ringkas REST API DonDu. API melayani donasi uang (mode simulasi MVP)
 |---|---|
 | Base URL acuan | `/api` |
 | Format | `application/json` |
-| Upload | `POST /api/uploads` (`multipart/form-data`) untuk `poster`, `item_image`, `usage_report`, `transfer_proof`, dan `avatar` |
+| Upload | `POST /api/uploads` (`multipart/form-data`) untuk `poster`, `item_image`, `usage_report`, `transfer_proof`, `chat_image`, dan `avatar` (maks. `5120 KB`) |
 | Authentication | Laravel Sanctum access token (`Bearer {token}`); refresh token hanya untuk `POST /auth/refresh` |
 | Role | `user`, `admin` |
 | Stack | Laravel 13 (`^13.17`), PHP 8.3, SQLite (default lokal di `.env.example`) / PostgreSQL (Supabase) / MySQL |
@@ -58,13 +58,13 @@ Response sukses maupun error mengikuti envelope `meta`, `data`, dan `success`.
 | Account status | `active`, `inactive`, `under_review` |
 | Fundraiser status | `none`, `draft`, `pending`, `pending_verification`, `revision_needed`, `approved`, `rejected` |
 | Campaign status | `draft`, `pending_verification`, `revision_needed`, `active`, `completed`, `deactivated`, `rejected` |
-| Donation type | `money` |
+| Donation type | `money` (campaign hanya memakai donasi uang; `donation_type` otomatis diisi `money`) |
 | Item category type | `food`, `goods` |
 | Item condition | `new`, `good_used`, `sealed` |
 | Item availability | `single_item`, `in_stock` |
 | Money donation | `pending`, `paid`, `failed`, `expired` |
 | Item donation | `draft`, `pending_moderation`, `available`, `unavailable`, `rejected` |
-| Withdrawal | `pending`, `disbursed`, `rejected` |
+| Withdrawal | `pending`, `approved`, `processing`, `disbursed`, `rejected` |
 | Usage report type | `money` |
 
 ## Modul API
@@ -95,8 +95,8 @@ Response sukses maupun error mengikuti envelope `meta`, `data`, dan `success`.
 - `GET/PUT /profile/notification-preferences` membaca atau memperbarui preferensi notifikasi (10 toggle: `fundraiser_status_changes`, `fundraiser_revision_requests`, `fundraiser_reminders`, `money_donation_status`, `item_donation_status`, `campaign_updates`, `saved_campaign_reminders`, `login_activity`, `account_data_changes`, `bank_account_changes`; default `true` untuk user baru, merge parsial pada update).
 - `GET /notifications`, `PUT /notifications/read-all`, `PUT /notifications/{id}/read` membaca notifikasi user (`unread_count`) dan menandai satu atau seluruh notifikasi telah dibaca.
 - `POST /uploads` mengunggah file dengan parameter `type` (`poster`, `item_image`, `usage_report`, `transfer_proof`, `chat_image`, `avatar`; maksimal `5120 KB` untuk seluruh tipe):
-  - `poster`, `item_image`, `usage_report`, `avatar` disimpan di disk publik `public`.
-  - `transfer_proof` dan `chat_image` disimpan di disk privat; URL aksesnya sementara dan hanya dikembalikan pada konteks yang terotorisasi.
+  - `poster`, `item_image`, `usage_report`, `avatar` disimpan di disk publik `public` (`visibility: "public"`).
+  - `transfer_proof` dan `chat_image` disimpan di disk privat `local` (`visibility: "private"`); field `url` berupa temporary signed URL (berlaku 10 menit) dan akses permanen hanya melalui rute yang memeriksa otorisasi.
 - `GET/POST /bookmarks`, `DELETE /bookmarks/{campaignId}` membaca daftar campaign aktif yang di-bookmark, menambah secara idempotent (`{ "campaign_id": 12 }`), atau menghapus bookmark secara idempotent.
 - `GET/POST /item-donations/bookmarks`, `DELETE /item-donations/bookmarks/{itemDonationId}` mengelola bookmark donasi barang secara idempotent (`{ "item_donation_id": 12 }`).
 - `GET/POST /campaigns/{id}/comments`, `DELETE /comments/{id}` membaca komentar berpaginasi, mengirim komentar/balasan (`parent_id` opsional, sanitasi HTML) dengan `is_fundraiser` (boolean), atau soft-delete komentar (pemilik atau admin).
@@ -128,7 +128,7 @@ Callback yang valid mencatat `payment_logs`, mengubah `payment_status` menjadi `
   - Step 3–4 (Automated KYC KTP & Wajah via `https://kyc.dondu.co-id.id`): `POST /fundraiser-verification/kyc` (`multipart/form-data`: `ktp_image`, `selfie_image`; menyimpan `FundraiserApplication` berstatus `draft` dan mengembalikan `extracted_nik` untuk auto-fill).
   - Step 5–6 (Data Diri, Rekening Bank & Submit Akhir): `POST /fundraiser-verification/submit` (`nik` wajib cocok dengan `extracted_nik` hasil KYC, mismatch `422`; mengubah status `draft` → `pending`, menghasilkan `application_number` `PG-000001`).
   - Step 7 & Tracking Status: `GET /fundraiser-verification/status` (status, `application_number`, ringkasan dengan NIK di-mask, hasil KYC, dan `checklist`).
-- `GET /my/campaigns` dan `POST /my/campaigns` membaca dan membuat campaign milik fundraiser terverifikasi (`approved`).
+- `GET /my/campaigns` dan `POST /my/campaigns` membaca dan membuat campaign milik fundraiser terverifikasi (`approved`); `donation_type` otomatis `money` dan endpoint lama `/my/campaigns/{campaign}/item-requirements*` serta `/my/campaigns/{campaign}/locations*` sudah tidak tersedia/deprecated.
 - `GET/PUT/DELETE /my/campaigns/{id}`, `GET /my/campaigns/{id}/preview`, `POST /my/campaigns/{id}/submit` mengelola, mem-preview, merevisi, dan mengajukan campaign.
 - `GET /fundraiser/campaigns/{id}/donations` memonitor progress donasi uang masuk.
 - `POST/GET /fundraiser/withdrawals` mengajukan dan membaca pencairan dana (validasi saldo tersedia atomik, anti pencairan ganda `pending`).
@@ -140,12 +140,12 @@ Callback yang valid mencatat `payment_logs`, mengubah `payment_status` menjadi `
 - `GET /admin/dashboard/chart` mengambil data grafik dashboard (query `period=day|month|year`, `donation_type=all|money|item`).
 - `GET /admin/users`, `GET /admin/users/{id}`, `PUT /admin/users/{id}/status` mengelola akun pengguna (pencabutan token saat `inactive` + pencatatan `audit_logs`).
 - `GET /admin/fundraiser-verifications`, `GET /admin/fundraiser-verifications/{id}`, `GET /admin/fundraiser-verifications/{id}/ktp`, `POST /admin/fundraiser-verifications/{id}/approve|reject|revision` meninjau antrean verifikasi fundraiser dan mengakses file KTP privat.
-- `GET /admin/campaigns`, `GET /admin/campaigns/{id}`, `POST /admin/campaigns/{id}/approve|reject|revision|deactivate` meninjau antrean persetujuan campaign dan menonaktifkan campaign aktif (`admin_notes` wajib).
+- `GET /admin/campaigns`, `GET /admin/campaigns/{id}`, `POST /admin/campaigns/{id}/approve|reject|revision|deactivate` meninjau antrean persetujuan campaign dan menonaktifkan campaign aktif (`approve`: `admin_notes` opsional maks. 1000; `reject`/`revision`/`deactivate`: `admin_notes` wajib, string min. 5 maks. 1000 karakter).
 - `GET/POST/PUT/DELETE /admin/campaign-categories[/{id}]` dan `GET/POST/PUT/DELETE /admin/item-categories[/{id}]` (termasuk `GET /admin/item-categories/{id}`) mengelola master data dengan proteksi relasi (`422` jika masih dipakai) serta pencatatan `audit_logs`.
 - `GET/POST/PUT/DELETE /admin/faqs[/{id}]` mengelola FAQ publik.
 - `GET /admin/money-donations` memonitor donasi uang berpaginasi.
 - `GET /admin/item-donations`, `GET /admin/item-donations/{id}`, `POST /admin/item-donations/{id}/approve|reject` mengelola moderasi donasi barang.
-- `GET /admin/withdrawals` dan `PUT /admin/withdrawals/{id}/verify` memproses pencairan (`disbursed` / `rejected`) serta mencatat `audit_logs`.
+- `GET /admin/withdrawals` dan `PUT /admin/withdrawals/{id}/verify` memproses pencairan (`approved`, `processing`, `disbursed`, atau `rejected`; `transfer_reference` & `proof_transfer_url` wajib saat `disbursed`, `admin_notes` wajib saat `rejected`) serta mencatat `audit_logs`.
 - `GET /admin/monitoring` dan `GET /admin/payment-logs` mengaudit transparansi platform dan log webhook pembayaran.
 - `GET/POST /admin/notifications` mengelola notifikasi (`notifications`).
 - `GET/PUT /admin/settings` membaca dan memperbarui konfigurasi platform (`settings`).

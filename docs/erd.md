@@ -26,7 +26,7 @@ Dokumen ini merangkum ERD konseptual dan struktur entitas implementasi aplikasi 
 | `bookmarks` | `id`, `user_id`, `campaign_id`, `deleted_at`, `created_at`, `updated_at` |
 | `campaign_comments` | `id`, `campaign_id`, `user_id`, `parent_id` (nullable), `content`, `deleted_at`, `created_at`, `updated_at` |
 
-Satu user dapat membuat banyak campaign. Setiap campaign berada pada satu kategori, sedangkan satu kategori dapat digunakan banyak campaign. Campaign tidak menggunakan kolom `slug`; identifikasi publik menggunakan `id`. Relasi user–campaign pada bookmark bersifat many-to-many melalui `bookmarks`. Komentar publik dan balasan disimpan pada `campaign_comments` (dengan `parent_id` opsional untuk balasan).
+Satu user dapat membuat banyak campaign. Setiap campaign berada pada satu kategori, sedangkan satu kategori dapat digunakan banyak campaign. Campaign tidak menggunakan kolom `slug`; identifikasi publik menggunakan `id`. Campaign saat ini hanya memakai donasi uang (`donation_type = money`). Tabel pivot `campaign_locations` (beserta `locations`) sudah dihapus dan tidak dipakai oleh alur pembuatan campaign donasi uang. Relasi user–campaign pada bookmark bersifat many-to-many melalui `bookmarks`. Komentar publik dan balasan disimpan pada `campaign_comments` (dengan `parent_id` opsional untuk balasan).
 
 ### Donasi barang (Marketplace Mode)
 
@@ -90,12 +90,12 @@ Campaign dapat memiliki banyak pengajuan pencairan dan laporan penggunaan dana (
 - **Account status (`AccountStatus`):** `active`, `inactive`, `under_review`.
 - **Fundraiser status (`FundraiserStatus`):** `none`, `draft`, `pending`, `pending_verification`, `revision_needed`, `approved`, `rejected`.
 - **Campaign status (`CampaignStatus`):** `draft`, `pending_verification`, `revision_needed`, `active`, `completed`, `deactivated`, `rejected`.
-- **Donation type (`DonationType`):** `money`.
+- **Donation type (`DonationType`):** `money` (campaign hanya memakai donasi uang).
 - **Item condition (`ItemCondition`):** `new`, `good_used`, `sealed`.
 - **Item availability (`ItemAvailabilityType`):** `single_item`, `in_stock`.
 - **Item donation status (`ItemDonationStatus`):** `draft`, `pending_moderation`, `available`, `unavailable`, `rejected`.
-- **Money donation (`PaymentStatus`):** `pending`, `paid`, `failed`, `expired`.
-- **Withdrawal (`WithdrawalStatus`):** `pending`, `disbursed`, `rejected`.
+- **Money donation (`MoneyDonationStatus`):** `pending`, `paid`, `failed`, `expired`.
+- **Withdrawal (`WithdrawalStatus`):** `pending`, `approved`, `processing`, `disbursed`, `rejected`.
 - **Usage report (`UsageReportType`):** `money`.
 
 ## Perubahan arsitektural
