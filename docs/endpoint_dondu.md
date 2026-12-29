@@ -25,7 +25,7 @@ Login dan Google exchange mengembalikan `token`, `token_type`, `expires_at`, `re
 | POST | `/auth/refresh` | Publik; body wajib `{ "refresh_token": "..." }`, merotasi refresh token dan mengembalikan pasangan token baru |
 | GET | `/auth/google/redirect` | Publik |
 | GET | `/auth/google/callback` | Publik/callback Google; redirect ke frontend dengan one-time `?code=...` atau `?error=...` |
-| POST | `/auth/google/exchange` | Publik; tukar one-time `code` dari callback Google. User lama: pasangan access dan refresh token beserta data user (`requires_registration: false`). User baru: `requires_registration: true`, `registration_token` (TTL 15 menit), `email`, `name` tanpa membuat baris `users` |
+| POST | `/auth/google/exchange` | Publik; tukar one-time `code` dari callback Google. User lama: pasangan access dan refresh token beserta data user (`requires_registration: false`). User baru: `requires_registration: true`, `registration_token` (TTL 15 menit), `email`, `name`, `avatar` tanpa membuat baris `users` |
 | POST | `/auth/google/complete-registration` | Publik; body `registration_token`, `name`, `phone`; membuat user baru dari payload Google dan mengembalikan `201` dengan pasangan token (`requires_registration: false`) |
 | POST | `/auth/logout` | Auth; body opsional `{ "refresh_token": "..." }` untuk mencabut refresh token pasangan sesi |
 | POST | `/auth/forgot-password` | Publik |
@@ -355,6 +355,7 @@ Response:
         "id": 1,
         "name": "Ahmad Coba",
         "email": "user@example.com",
+        "avatar": null,
         "role": "user",
         "fundraiser_status": "none",
         "is_fundraiser": false,
@@ -398,7 +399,8 @@ Response user baru `200` (`data`):
     "requires_registration": true,
     "registration_token": "64-character-random-token",
     "email": "user@example.com",
-    "name": "Nama dari Google"
+    "name": "Nama dari Google",
+    "avatar": "https://lh3.googleusercontent.com/..."
 }
 ```
 

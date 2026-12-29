@@ -62,6 +62,7 @@ class GoogleAuthController extends Controller
                     'registration_token' => $result['registration_token'],
                     'email' => $result['email'],
                     'name' => $result['name'],
+                    'avatar' => $result['avatar'] ?? null,
                 ], trans('auth.google_registration_required'));
             }
 

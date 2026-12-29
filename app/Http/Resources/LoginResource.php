@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Helpers\AvatarHelper;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -32,6 +33,7 @@ class LoginResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'email' => $this->email,
+            'avatar' => AvatarHelper::resolveUrl($this->avatar),
             'role' => $this->role,
             'fundraiser_status' => $this->fundraiser_status?->value ?? $this->fundraiser_status,
             'is_fundraiser' => $this->isFundraiser(),

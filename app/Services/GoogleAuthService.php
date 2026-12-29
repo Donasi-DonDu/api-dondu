@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Contracts\TransactionManagerInterface;
 use App\Enums\AccountStatus;
+use App\Helpers\AvatarHelper;
 use App\Repositories\Contracts\UserInterface;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
@@ -81,6 +82,7 @@ class GoogleAuthService
             $googleId = (string) $payload['google_id'];
             $email = strtolower((string) $payload['email']);
             $name = (string) ($payload['name'] ?? $email);
+            $avatar = $this->normalizeAvatar($payload['avatar'] ?? null);
 
             $userByGoogleId = $this->userRepo->findByGoogleId($googleId);
             $userByEmail = $this->userRepo->findByEmail($email);
@@ -100,6 +102,10 @@ class GoogleAuthService
                     $user = $this->userRepo->linkGoogleAccount($user, $googleId);
                 }
 
+                if (($user->avatar === null || trim((string) $user->avatar) === '') && $avatar !== null) {
+                    $user = $this->userRepo->updateProfile($user, ['avatar' => $avatar]);
+                }
+
                 return [
                     'requires_registration' => false,
                     'user' => $user,
@@ -115,6 +121,7 @@ class GoogleAuthService
                     'google_id' => $googleId,
                     'email' => $email,
                     'name' => $name,
+                    'avatar' => $avatar,
                 ],
                 now()->addMinutes(self::REGISTRATION_TOKEN_TTL_MINUTES)
             );
@@ -124,6 +131,7 @@ class GoogleAuthService
                 'registration_token' => $registrationToken,
                 'email' => $email,
                 'name' => $name,
+                'avatar' => AvatarHelper::resolveUrl($avatar),
             ];
         });
     }
@@ -142,6 +150,7 @@ class GoogleAuthService
         return $this->transactionManager->run(function () use ($data, $payload, $token): array {
             $email = strtolower((string) $payload['email']);
             $googleId = (string) $payload['google_id'];
+            $avatar = $this->normalizeAvatar($payload['avatar'] ?? null);
 
             if ($this->userRepo->findByEmail($email)) {
                 Cache::forget($this->registrationCacheKey($token));
@@ -159,7 +168,7 @@ class GoogleAuthService
                 'password' => Hash::make(Str::random(32)),
                 'role' => 'user',
                 'email_verified_at' => now(),
-                'avatar' => null,
+                'avatar' => $avatar,
             ]);
 
             Cache::forget($this->registrationCacheKey($token));
@@ -198,7 +207,19 @@ class GoogleAuthService
             'google_id' => $googleId,
             'email' => $email,
             'name' => (string) ($googleUser->getName() ?: $email),
+            'avatar' => $this->normalizeAvatar($googleUser->getAvatar()),
         ];
+    }
+
+    private function normalizeAvatar(mixed $avatar): ?string
+    {
+        if (! is_string($avatar)) {
+            return null;
+        }
+
+        $trimmed = trim($avatar);
+
+        return $trimmed !== '' ? $trimmed : null;
     }
 
     private function stateCacheKey(string $state): string

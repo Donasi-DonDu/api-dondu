@@ -2,7 +2,7 @@
 
 namespace App\Http\Resources;
 
-use App\Contracts\FileStorageInterface;
+use App\Helpers\AvatarHelper;
 use App\Models\FundraiserApplication;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -25,7 +25,7 @@ class ProfileResource extends JsonResource
             'email' => $this->email,
             'phone' => $this->phone,
             'address' => $this->address,
-            'avatar' => $this->avatarUrl(),
+            'avatar' => AvatarHelper::resolveUrl($this->avatar),
             'role' => $this->role,
             'fundraiser_status' => $this->fundraiser_status,
             'account_status' => $this->account_status,
@@ -72,14 +72,5 @@ class ProfileResource extends JsonResource
         }
 
         return substr($nik, 0, 4).'********'.substr($nik, -4);
-    }
-
-    private function avatarUrl(): ?string
-    {
-        if (empty($this->avatar) || preg_match('/^https?:\/\//i', $this->avatar) === 1) {
-            return $this->avatar;
-        }
-
-        return app(FileStorageInterface::class)->url($this->avatar, 'public');
     }
 }

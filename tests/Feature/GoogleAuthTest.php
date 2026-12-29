@@ -7,7 +7,12 @@ use App\Services\GoogleAuthService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Laravel\Socialite\Contracts\Factory as SocialiteFactory;
+use Laravel\Socialite\Contracts\Provider as SocialiteProvider;
+use Laravel\Socialite\Two\User as SocialiteUser;
+use Mockery;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
@@ -249,6 +254,117 @@ class GoogleAuthTest extends TestCase
         $this->postJson('/api/auth/google/exchange', ['code' => 'invalid-code'])
             ->assertStatus(422)
             ->assertJsonValidationErrors(['code'], 'meta.errors');
+    }
+
+    public function test_google_callback_and_registration_saves_and_returns_google_avatar(): void
+    {
+        $email = fake()->unique()->safeEmail();
+        $googleId = 'google-'.Str::random(10);
+        $googleAvatar = 'https://lh3.googleusercontent.com/a/google-avatar-123';
+        $state = Str::random(40);
+
+        Cache::put('google_oauth_state:'.hash('sha256', $state), true, now()->addMinutes(5));
+
+        $socialiteUser = (new SocialiteUser)->map([
+            'id' => $googleId,
+            'email' => $email,
+            'name' => 'Google User',
+            'avatar' => $googleAvatar,
+        ]);
+
+        $provider = Mockery::mock(SocialiteProvider::class);
+        $provider->shouldReceive('stateless')->once()->andReturnSelf();
+        $provider->shouldReceive('user')->once()->andReturn($socialiteUser);
+
+        $socialite = Mockery::mock(SocialiteFactory::class);
+        $socialite->shouldReceive('driver')->with('google')->once()->andReturn($provider);
+        $this->app->instance(SocialiteFactory::class, $socialite);
+
+        $callbackResponse = $this->withUnencryptedCookie(GoogleAuthService::STATE_COOKIE, $state)
+            ->get('/api/auth/google/callback?state='.$state);
+
+        $callbackResponse->assertStatus(302);
+        $location = (string) $callbackResponse->headers->get('Location');
+        parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
+        $this->assertNotEmpty($query['code'] ?? null);
+
+        $exchangeResponse = $this->postJson('/api/auth/google/exchange', [
+            'code' => $query['code'],
+        ]);
+
+        $exchangeResponse->assertStatus(200)
+            ->assertJsonPath('data.requires_registration', true)
+            ->assertJsonPath('data.avatar', $googleAvatar);
+
+        $completeResponse = $this->postJson('/api/auth/google/complete-registration', [
+            'registration_token' => (string) $exchangeResponse->json('data.registration_token'),
+            'name' => 'Google User',
+            'phone' => '081234567890',
+        ]);
+
+        $completeResponse->assertStatus(201)
+            ->assertJsonPath('data.requires_registration', false)
+            ->assertJsonPath('data.avatar', $googleAvatar);
+
+        $this->assertDatabaseHas('users', [
+            'email' => $email,
+            'google_id' => $googleId,
+            'avatar' => $googleAvatar,
+        ]);
+    }
+
+    public function test_existing_google_user_does_not_overwrite_custom_avatar_on_relogin(): void
+    {
+        Storage::fake('public');
+
+        $customAvatarPath = 'avatars/99/custom-avatar.jpg';
+        $user = User::factory()->create([
+            'google_id' => 'google-'.Str::random(10),
+            'avatar' => $customAvatarPath,
+        ]);
+
+        $code = $this->seedExchangeCode([
+            'google_id' => $user->google_id,
+            'email' => $user->email,
+            'name' => $user->name,
+            'avatar' => 'https://lh3.googleusercontent.com/a/new-google-avatar',
+        ]);
+
+        $this->postJson('/api/auth/google/exchange', ['code' => $code])
+            ->assertStatus(200)
+            ->assertJsonPath('data.id', $user->id)
+            ->assertJsonPath('data.avatar', Storage::disk('public')->url($customAvatarPath));
+
+        $this->assertDatabaseHas('users', [
+            'id' => $user->id,
+            'avatar' => $customAvatarPath,
+        ]);
+    }
+
+    public function test_existing_google_user_with_null_avatar_gets_google_avatar_on_relogin(): void
+    {
+        $googleAvatar = 'https://lh3.googleusercontent.com/a/filled-avatar';
+        $user = User::factory()->create([
+            'google_id' => 'google-'.Str::random(10),
+            'avatar' => null,
+        ]);
+
+        $code = $this->seedExchangeCode([
+            'google_id' => $user->google_id,
+            'email' => $user->email,
+            'name' => $user->name,
+            'avatar' => $googleAvatar,
+        ]);
+
+        $this->postJson('/api/auth/google/exchange', ['code' => $code])
+            ->assertStatus(200)
+            ->assertJsonPath('data.id', $user->id)
+            ->assertJsonPath('data.avatar', $googleAvatar);
+
+        $this->assertDatabaseHas('users', [
+            'id' => $user->id,
+            'avatar' => $googleAvatar,
+        ]);
     }
 
     private function seedExchangeCode(array $payload): string

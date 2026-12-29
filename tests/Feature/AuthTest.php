@@ -86,6 +86,7 @@ class AuthTest extends TestCase
         $this->assertDatabaseHas('users', [
             'email' => strtolower($email),
             'role' => 'user',
+            'avatar' => null,
         ]);
     }
 

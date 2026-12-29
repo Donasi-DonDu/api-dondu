@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Models\Withdrawal;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -281,6 +282,41 @@ class ProfileTest extends TestCase
             'id' => $userWithPendingWithdrawal->id,
             'deleted_at' => null,
         ]);
+    }
+
+    public function test_profile_normalizes_google_local_and_empty_avatars(): void
+    {
+        Storage::fake('public');
+
+        $googleAvatar = 'https://lh3.googleusercontent.com/a/profile-avatar';
+        $googleUser = User::factory()->create(['avatar' => $googleAvatar]);
+        Sanctum::actingAs($googleUser, ['access']);
+
+        $this->getJson('/api/profile')
+            ->assertStatus(200)
+            ->assertJsonPath('data.avatar', $googleAvatar);
+
+        $localPath = 'avatars/'.$googleUser->id.'/custom.jpg';
+        Storage::disk('public')->put($localPath, 'fake-image');
+
+        $this->putJson('/api/profile', ['avatar' => $localPath])
+            ->assertStatus(200)
+            ->assertJsonPath('data.avatar', Storage::disk('public')->url($localPath));
+
+        $this->getJson('/api/profile')
+            ->assertStatus(200)
+            ->assertJsonPath('data.avatar', Storage::disk('public')->url($localPath));
+
+        $this->putJson('/api/profile', ['avatar' => null])
+            ->assertStatus(200)
+            ->assertJsonPath('data.avatar', null);
+
+        $emptyAvatarUser = User::factory()->create(['avatar' => '']);
+        Sanctum::actingAs($emptyAvatarUser, ['access']);
+
+        $this->getJson('/api/profile')
+            ->assertStatus(200)
+            ->assertJsonPath('data.avatar', null);
     }
 
     private function createApprovedApplication(User $user, array $overrides = []): FundraiserApplication
