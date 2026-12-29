@@ -2,6 +2,7 @@
 
 namespace App\Repositories\Eloquents;
 
+use App\Enums\MoneyDonationStatus;
 use App\Models\Campaign;
 use App\Models\MoneyDonation;
 use App\Repositories\Contracts\MoneyDonationInterface;
@@ -100,5 +101,14 @@ class MoneyDonationEloquent implements MoneyDonationInterface
     {
         $campaign->increment('collected_amount', (float) $amount);
         $campaign->increment('donor_count');
+    }
+
+    public function expirePending(): int
+    {
+        return MoneyDonation::query()
+            ->where('payment_status', MoneyDonationStatus::Pending->value)
+            ->whereNotNull('expired_at')
+            ->where('expired_at', '<=', now())
+            ->update(['payment_status' => MoneyDonationStatus::Expired->value]);
     }
 }

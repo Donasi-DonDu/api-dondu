@@ -12,3 +12,5 @@ Artisan::command('inspire', function () {
 Schedule::call(function (): void {
     Http::timeout(65)->get(rtrim((string) config('services.kyc.url'), '/').'/health');
 })->everyTenMinutes();
+
+Schedule::command('donations:expire-pending')->everyFiveMinutes()->withoutOverlapping();

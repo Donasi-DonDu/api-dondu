@@ -28,4 +28,6 @@ interface MoneyDonationInterface
     public function lockCampaignForUpdate(int $campaignId): ?Campaign;
 
     public function incrementCampaignCollectedAndDonorCount(Campaign $campaign, float|string $amount): void;
+
+    public function expirePending(): int;
 }
