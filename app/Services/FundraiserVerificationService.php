@@ -40,7 +40,7 @@ class FundraiserVerificationService implements FundraiserVerificationServiceInte
 
         // M-4: Guard/lock to prevent concurrent duplicate KYC calls for the same user
         $lockKey = "kyc_verification:{$user->id}";
-        $lock = $this->cacheManager->lock($lockKey, 30);
+        $lock = $this->cacheManager->lock($lockKey, 150);
 
         if (! $lock->get()) {
             throw new ConflictHttpException(trans('fundraiser.kyc_already_in_progress'));

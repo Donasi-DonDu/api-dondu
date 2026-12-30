@@ -93,6 +93,7 @@ Route::prefix('campaigns')->group(function () {
     });
     Route::get('/{id}/comments', [CampaignCommentController::class, 'index'])->whereNumber('id');
 });
+Route::get('/comments/{id}/replies', [CampaignCommentController::class, 'replies'])->whereNumber('id');
 
 Route::prefix('item-donations')->controller(ItemDonationController::class)->group(function () {
     Route::get('/', 'index');

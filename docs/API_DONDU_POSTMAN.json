@@ -5552,6 +5552,36 @@
                     "name": "comments",
                     "item": [
                         {
+                            "name": "replies",
+                            "request": {
+                                "method": "GET",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{base_url}}/api/comments/{{comment_id}}/replies?per_page=10",
+                                    "host": [
+                                        "{{base_url}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "comments",
+                                        "{{comment_id}}",
+                                        "replies"
+                                    ],
+                                    "query": [
+                                        {
+                                            "key": "per_page",
+                                            "value": "10"
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        {
                             "name": "all",
                             "request": {
                                 "method": "GET",

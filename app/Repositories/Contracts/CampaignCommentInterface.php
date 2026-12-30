@@ -9,6 +9,8 @@ interface CampaignCommentInterface
 {
     public function getPublicByCampaignId(int $campaignId, int $perPage = 10): LengthAwarePaginator;
 
+    public function getPublicRepliesByCommentId(int $commentId, int $perPage = 10): LengthAwarePaginator;
+
     public function findById(int $id): ?CampaignComment;
 
     public function create(array $data): CampaignComment;

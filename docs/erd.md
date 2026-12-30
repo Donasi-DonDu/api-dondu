@@ -110,6 +110,7 @@ Penggunaan donasi barang telah diubah dari model **campaig-centric** ke model **
 - Barang tidak lagi dikaitkan ke campaign, melainkan langsung ke donor & donee
 
 Endpoint khusus:
+- `GET /campaigns/{id}/comments` — komentar utama berpaginasi; `GET /comments/{id}/replies` — balasan komentar utama berpaginasi
 - `GET /item-donations` — katalog publik; `POST /item-donations` — buat donasi barang (butuh `auth:sanctum`)
 - `GET /my/item-donations` — donasi milik user
 - `POST /item-donations/{id}/submit` — publikasi ke moderasi

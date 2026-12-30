@@ -11,6 +11,7 @@ use App\Models\MoneyDonation;
 use App\Models\User;
 use App\Repositories\Contracts\AdminDashboardInterface;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class AdminDashboardEloquent implements AdminDashboardInterface
 {
@@ -60,30 +61,34 @@ class AdminDashboardEloquent implements AdminDashboardInterface
         $itemsDonated = array_fill_keys($labels, 0);
 
         if (in_array($donationType, ['all', 'money'], true)) {
-            MoneyDonation::query()
+            $moneyRows = MoneyDonation::query()
                 ->where('payment_status', 'paid')
                 ->whereBetween('paid_at', [$from, $to])
-                ->get(['amount', 'paid_at'])
-                ->each(function (MoneyDonation $donation) use (&$moneyCollected, $bucket): void {
-                    $label = $this->bucketLabel(Carbon::parse($donation->paid_at), $bucket);
+                ->selectRaw($this->bucketExpression('paid_at', $bucket).' as bucket_label')
+                ->selectRaw('SUM(amount) as total')
+                ->groupBy('bucket_label')
+                ->pluck('total', 'bucket_label');
 
-                    if (isset($moneyCollected[$label])) {
-                        $moneyCollected[$label] += (float) $donation->amount;
-                    }
-                });
+            foreach ($moneyRows as $label => $total) {
+                if (isset($moneyCollected[$label])) {
+                    $moneyCollected[$label] = (float) $total;
+                }
+            }
         }
 
         if (in_array($donationType, ['all', 'item'], true)) {
-            ItemDonation::query()
+            $itemRows = ItemDonation::query()
                 ->whereBetween('created_at', [$from, $to])
-                ->get(['quantity', 'created_at'])
-                ->each(function (ItemDonation $donation) use (&$itemsDonated, $bucket): void {
-                    $label = $this->bucketLabel(Carbon::parse($donation->created_at), $bucket);
+                ->selectRaw($this->bucketExpression('created_at', $bucket).' as bucket_label')
+                ->selectRaw('SUM(quantity) as total')
+                ->groupBy('bucket_label')
+                ->pluck('total', 'bucket_label');
 
-                    if (isset($itemsDonated[$label])) {
-                        $itemsDonated[$label] += (int) $donation->quantity;
-                    }
-                });
+            foreach ($itemRows as $label => $total) {
+                if (isset($itemsDonated[$label])) {
+                    $itemsDonated[$label] = (int) $total;
+                }
+            }
         }
 
         $series = [];
@@ -131,6 +136,29 @@ class AdminDashboardEloquent implements AdminDashboardInterface
             'month' => $date->format('Y-m'),
             'hour' => $date->format('Y-m-d H:00'),
             default => $date->format('Y-m-d'),
+        };
+    }
+
+    private function bucketExpression(string $column, string $bucket): string
+    {
+        $driver = DB::connection()->getDriverName();
+
+        return match ($driver) {
+            'pgsql' => match ($bucket) {
+                'month' => "to_char(date_trunc('month', {$column}), 'YYYY-MM')",
+                'hour' => "to_char(date_trunc('hour', {$column}), 'YYYY-MM-DD HH24:00')",
+                default => "to_char(date_trunc('day', {$column}), 'YYYY-MM-DD')",
+            },
+            'mysql', 'mariadb' => match ($bucket) {
+                'month' => "DATE_FORMAT({$column}, '%Y-%m')",
+                'hour' => "DATE_FORMAT({$column}, '%Y-%m-%d %H:00')",
+                default => "DATE_FORMAT({$column}, '%Y-%m-%d')",
+            },
+            default => match ($bucket) {
+                'month' => "strftime('%Y-%m', {$column})",
+                'hour' => "strftime('%Y-%m-%d %H:00', {$column})",
+                default => "strftime('%Y-%m-%d', {$column})",
+            },
         };
     }
 }

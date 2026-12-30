@@ -43,7 +43,7 @@ Login dan Google exchange mengembalikan `token`, `token_type`, `expires_at`, `re
 | GET | `/item-categories` | Daftar kategori barang publik; query: `type`, `parent_id`, `only_roots`, `tree`, `search` |
 | GET | `/faqs` | Daftar FAQ publik |
 | GET | `/campaigns` | Daftar campaign aktif; query: `category_id`, `status`, `donation_type`, `search`, `per_page` |
-| GET | `/campaigns/{id}` | Detail campaign publik (menggunakan `id`, tanpa `slug`; menyertakan `comments_count`, maks. 10 `comments` terbaru beserta `replies`, `recent_donations`, `disbursements`, dan `usage_reports`) |
+| GET | `/campaigns/{id}` | Detail campaign publik (menggunakan `id`, tanpa `slug`; menyertakan `comments_count`, maks. 10 `comments` terbaru dengan maksimal 10 `replies` per komentar; gunakan endpoint replies untuk sisanya, serta `recent_donations`, `disbursements`, dan `usage_reports`) |
 | GET | `/disbursements` | Daftar laporan penyaluran / transparansi publik terbaru (campaign `active`/`completed`, paginasi) |
 
 > Catatan: Endpoint `GET /landing` telah dihapus.
@@ -74,6 +74,7 @@ Login dan Google exchange mengembalikan `token`, `token_type`, `expires_at`, `re
 | POST | `/item-donations/bookmarks` | Auth; simpan bookmark donasi barang (`{ "item_donation_id": 12 }`, idempotent) |
 | DELETE | `/item-donations/bookmarks/{itemDonationId}` | Auth; hapus bookmark donasi barang (idempotent) |
 | GET | `/campaigns/{id}/comments` | Publik; daftar komentar utama campaign berpaginasi (mendukung `is_fundraiser` & `replies`) |
+| GET | `/comments/{id}/replies` | Publik; daftar balasan untuk satu komentar utama secara berpaginasi (`per_page` 1–50, default 10) |
 | POST | `/campaigns/{id}/comments` | Auth; kirim komentar atau balasan (`parent_id` opsional) pada campaign aktif |
 | DELETE | `/comments/{id}` | Auth; soft-delete komentar milik sendiri (atau admin) |
 | GET | `/conversations` | Auth; daftar percakapan privat user; query: `filter` (`all`, `unread`, `favorite`), `per_page` (`1`–`50`, default `15`) |

@@ -40,6 +40,27 @@ class CampaignCommentController extends Controller
         }
     }
 
+    public function replies(IndexCampaignCommentRequest $request, int $id): JsonResponse
+    {
+        try {
+            $perPage = (int) ($request->validated()['per_page'] ?? 10);
+            $replies = $this->commentService->getPublicRepliesByCommentId($id, $perPage);
+
+            return ResponseHelper::success(
+                new CampaignCommentCollection($replies),
+                trans('comment.list_success')
+            );
+        } catch (ValidationException $e) {
+            return ResponseHelper::error(null, $e->getMessage(), 422, $e->errors());
+        } catch (HttpExceptionInterface $e) {
+            return ResponseHelper::error(null, $e->getMessage(), $e->getStatusCode());
+        } catch (Throwable $th) {
+            Log::error('Failed to list campaign comment replies.', ['comment_id' => $id, 'exception' => $th]);
+
+            return ResponseHelper::error(null, trans('comment.list_failed'), 500);
+        }
+    }
+
     public function store(StoreCampaignCommentRequest $request, int $id): JsonResponse
     {
         try {
