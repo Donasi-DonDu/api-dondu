@@ -290,6 +290,7 @@ class AdminMasterDataService
     private function invalidateMasterDataCache(): void
     {
         $this->cacheManager->forget(MasterDataService::CACHE_KEY);
+        $this->cacheManager->forget(ItemDonationService::FILTER_METADATA_CACHE_KEY);
         $this->cacheManager->invalidateNamespace(CampaignService::PUBLIC_CACHE_NAMESPACE);
     }
 }

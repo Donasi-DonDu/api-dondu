@@ -82,7 +82,7 @@ Response sukses maupun error mengikuti envelope `meta`, `data`, dan `success`.
 - `GET /item-categories` mengambil kategori barang publik (query: `type`, `parent_id`, `only_roots`, `tree`, `search`).
 - `GET /faqs` menampilkan daftar FAQ publik.
 - `GET /campaigns` menampilkan campaign `active` dengan pencarian, kategori, dan jenis donasi (`campaigns` menyimpan `donor_count`, tanpa `slug`).
-- `GET /campaigns/{id}` menampilkan detail campaign, transparansi (`disbursements`, `usage_reports`), `recent_donations`, `comments_count`, dan 10 komentar terbaru (`campaign_comments`). Detail publik tidak memuat telepon fundraiser atau rincian rekening, bukti transfer, dan catatan admin.
+- `GET /campaigns/{id}` menampilkan detail campaign, transparansi (`disbursements`, `usage_reports`), `recent_donations`, `comments_count`, dan 10 komentar terbaru (`campaign_comments`) dengan maksimal 10 balasan per komentar. Balasan berikutnya tersedia melalui `GET /comments/{id}/replies?per_page=...`. Detail publik tidak memuat telepon fundraiser atau rincian rekening, bukti transfer, dan catatan admin.
 - `GET /disbursements` menampilkan feed publik laporan penyaluran/penggunaan terbaru dari campaign `active`/`completed`.
 
 ### Akun, upload, bookmark, dan komentar campaign
@@ -100,6 +100,7 @@ Response sukses maupun error mengikuti envelope `meta`, `data`, dan `success`.
 - `GET/POST /bookmarks`, `DELETE /bookmarks/{campaignId}` membaca daftar campaign aktif yang di-bookmark, menambah secara idempotent (`{ "campaign_id": 12 }`), atau menghapus bookmark secara idempotent.
 - `GET/POST /item-donations/bookmarks`, `DELETE /item-donations/bookmarks/{itemDonationId}` mengelola bookmark donasi barang secara idempotent (`{ "item_donation_id": 12 }`).
 - `GET/POST /campaigns/{id}/comments`, `DELETE /comments/{id}` membaca komentar berpaginasi, mengirim komentar/balasan (`parent_id` opsional, sanitasi HTML) dengan `is_fundraiser` (boolean), atau soft-delete komentar (pemilik atau admin).
+- `GET /comments/{id}/replies` membaca seluruh balasan komentar utama secara berpaginasi.
 - `GET /conversations`, `POST /campaigns/{campaignId}/conversations`, `POST /item-donations/{itemDonationId}/conversations`, `GET/POST /conversations/{id}/messages`, `PUT /conversations/{id}/read`, `PUT /conversations/{id}/favorite`, `DELETE /conversations/{id}` mengelola percakapan privat antara donor dan fundraiser campaign maupun donatur barang (filter `all|unread|favorite`, paginasi pesan, tandai terbaca, favorit, dan arsip).
 
 ### Donasi uang (Mode Simulasi MVP & Midtrans Core API)

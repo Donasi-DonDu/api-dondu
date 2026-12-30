@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Contracts\CacheManagerInterface;
 use App\Contracts\TransactionManagerInterface;
 use App\Enums\FundraiserStatus;
 use App\Enums\ItemAvailabilityType;
@@ -20,11 +21,16 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class ItemDonationService
 {
+    public const FILTER_METADATA_CACHE_KEY = 'item_donations:filter_metadata';
+
+    private const FILTER_METADATA_CACHE_TTL_SECONDS = 60;
+
     private const KYC_REQUIRED_MESSAGE = 'Akun Anda harus terverifikasi KYC terlebih dahulu untuk memposting donasi barang.';
 
     public function __construct(
         private readonly ItemDonationInterface $itemDonationRepo,
         private readonly TransactionManagerInterface $transactionManager,
+        private readonly CacheManagerInterface $cacheManager,
         private readonly AuditLogService $auditLogService,
         private readonly NotificationInterface $notificationRepo,
     ) {}
@@ -36,7 +42,11 @@ class ItemDonationService
 
     public function getFilterOptions(): array
     {
-        $metadata = $this->itemDonationRepo->getFilterMetadata();
+        $metadata = $this->cacheManager->remember(
+            self::FILTER_METADATA_CACHE_KEY,
+            self::FILTER_METADATA_CACHE_TTL_SECONDS,
+            fn (): array => $this->itemDonationRepo->getFilterMetadata(),
+        );
 
         return [
             'categories' => $metadata['categories'],
@@ -122,6 +132,7 @@ class ItemDonationService
         $donation = $this->transactionManager->run(
             fn (): ItemDonation => $this->itemDonationRepo->create($payload, $imagePaths ?? [])
         );
+        $this->forgetFilterMetadataCache();
 
         return ['item_donation' => $donation];
     }
@@ -167,6 +178,7 @@ class ItemDonationService
         $updated = $this->transactionManager->run(
             fn (): ItemDonation => $this->itemDonationRepo->update($donation, $payload, $imagePaths)
         );
+        $this->forgetFilterMetadataCache();
 
         return ['item_donation' => $updated];
     }
@@ -198,6 +210,7 @@ class ItemDonationService
                 'reviewed_at' => null,
             ], null)
         );
+        $this->forgetFilterMetadataCache();
 
         return ['item_donation' => $updated];
     }
@@ -215,6 +228,7 @@ class ItemDonationService
         $updated = $this->transactionManager->run(
             fn (): ItemDonation => $this->itemDonationRepo->updateStatus($donation, $status)
         );
+        $this->forgetFilterMetadataCache();
 
         return ['item_donation' => $updated];
     }
@@ -239,7 +253,7 @@ class ItemDonationService
             ]);
         }
 
-        return $this->transactionManager->run(function () use ($id, $admin, $status, $isApproved, $trimmedReason): array {
+        $result = $this->transactionManager->run(function () use ($id, $admin, $status, $isApproved, $trimmedReason): array {
             $donation = $this->itemDonationRepo->findByIdForUpdate($id);
 
             if (! $donation) {
@@ -287,6 +301,10 @@ class ItemDonationService
 
             return ['item_donation' => $updated];
         });
+
+        $this->forgetFilterMetadataCache();
+
+        return $result;
     }
 
     public function delete(int $id, User $user): void
@@ -296,6 +314,7 @@ class ItemDonationService
         $this->transactionManager->run(
             fn (): bool => $this->itemDonationRepo->delete($donation)
         );
+        $this->forgetFilterMetadataCache();
     }
 
     private function ensureKycVerified(User $user): void
@@ -303,6 +322,11 @@ class ItemDonationService
         if ($user->fundraiser_status !== FundraiserStatus::APPROVED) {
             throw new AccessDeniedHttpException(self::KYC_REQUIRED_MESSAGE);
         }
+    }
+
+    private function forgetFilterMetadataCache(): void
+    {
+        $this->cacheManager->forget(self::FILTER_METADATA_CACHE_KEY);
     }
 
     private function findOwnedDonation(int $id, int $userId): ItemDonation

@@ -319,7 +319,16 @@ class ItemDonationEloquent implements ItemDonationInterface
         $latDelta = $radiusKm / 111.0;
         $lngDelta = $radiusKm / (111.0 * max(0.01, cos(deg2rad($lat))));
 
-        $candidates = $query
+        $candidateQuery = clone $query;
+        $candidates = $candidateQuery
+            ->without(['itemCategory', 'images', 'user'])
+            ->select([
+                'item_donations.id',
+                'item_donations.created_at',
+                'item_donations.quantity',
+                'item_donations.pickup_latitude',
+                'item_donations.pickup_longitude',
+            ])
             ->whereNotNull('pickup_latitude')
             ->whereNotNull('pickup_longitude')
             ->whereBetween('pickup_latitude', [$lat - $latDelta, $lat + $latDelta])
@@ -369,7 +378,27 @@ class ItemDonationEloquent implements ItemDonationInterface
         $sorted = $sorted->values();
 
         $total = $sorted->count();
-        $items = $sorted->forPage($page, $perPage)->values();
+        $pageCandidates = $sorted->forPage($page, $perPage)->values();
+        $pageIds = $pageCandidates->pluck('id')->all();
+        $pageItems = $query
+            ->whereIn('item_donations.id', $pageIds)
+            ->get()
+            ->keyBy('id');
+        $items = collect($pageIds)
+            ->map(function (int $id) use ($pageItems, $pageCandidates): ?ItemDonation {
+                $item = $pageItems->get($id);
+                $candidate = $pageCandidates->firstWhere('id', $id);
+
+                if ($item === null || $candidate === null) {
+                    return null;
+                }
+
+                $item->setAttribute('distance_km', $candidate->getAttribute('distance_km'));
+
+                return $item;
+            })
+            ->filter()
+            ->values();
 
         return new ConcretePaginator(
             $items,

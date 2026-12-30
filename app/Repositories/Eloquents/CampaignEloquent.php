@@ -28,19 +28,17 @@ class CampaignEloquent implements CampaignInterface
 
     public function findPublicById(int $id, ?int $userId = null): ?Campaign
     {
-        return Campaign::with([
+        $campaign = Campaign::with([
             'category',
             'user' => fn ($query) => $query
                 ->select(['users.id', 'users.name', 'users.role', 'users.fundraiser_status'])
                 ->withCount('campaigns'),
             'comments' => fn ($query) => $query
                 ->whereNull('parent_id')
+                ->withCount('replies')
                 ->with([
                     'user:id,name,avatar',
                     'campaign:id,user_id',
-                    'replies' => fn ($replyQuery) => $replyQuery
-                        ->with(['user:id,name,avatar', 'campaign:id,user_id'])
-                        ->orderBy('created_at', 'asc'),
                 ])
                 ->latest()
                 ->limit(10),
@@ -67,6 +65,19 @@ class CampaignEloquent implements CampaignInterface
             ->where('status', CampaignStatus::ACTIVE->value)
             ->whereDate('end_date', '>=', now()->toDateString())
             ->find($id);
+
+        if ($campaign !== null && $campaign->relationLoaded('comments')) {
+            $campaign->comments->each(function ($comment): void {
+                $comment->setRelation('replies', $comment->replies()
+                    ->with(['user:id,name,avatar', 'campaign:id,user_id'])
+                    ->orderBy('created_at', 'asc')
+                    ->orderBy('id', 'asc')
+                    ->limit(10)
+                    ->get());
+            });
+        }
+
+        return $campaign;
     }
 
     private const MAX_PER_PAGE = 50;

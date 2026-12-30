@@ -14,16 +14,33 @@ class CampaignCommentEloquent implements CampaignCommentInterface
     {
         $perPage = max(1, min($perPage, self::MAX_PER_PAGE));
 
-        return CampaignComment::with([
-            'user',
-            'campaign:id,user_id',
-            'replies' => fn ($query) => $query
-                ->with(['user', 'campaign:id,user_id'])
-                ->orderBy('created_at', 'asc'),
-        ])
+        $comments = CampaignComment::with(['user', 'campaign:id,user_id'])
+            ->withCount('replies')
             ->where('campaign_id', $campaignId)
             ->whereNull('parent_id')
             ->latest()
+            ->paginate($perPage);
+
+        $comments->getCollection()->each(function (CampaignComment $comment): void {
+            $comment->setRelation('replies', $comment->replies()
+                ->with(['user', 'campaign:id,user_id'])
+                ->orderBy('created_at', 'asc')
+                ->orderBy('id', 'asc')
+                ->limit(10)
+                ->get());
+        });
+
+        return $comments;
+    }
+
+    public function getPublicRepliesByCommentId(int $commentId, int $perPage = 10): LengthAwarePaginator
+    {
+        $perPage = max(1, min($perPage, self::MAX_PER_PAGE));
+
+        return CampaignComment::with(['user', 'campaign:id,user_id'])
+            ->where('parent_id', $commentId)
+            ->orderBy('created_at', 'asc')
+            ->orderBy('id', 'asc')
             ->paginate($perPage);
     }
 
@@ -37,13 +54,19 @@ class CampaignCommentEloquent implements CampaignCommentInterface
         $comment = CampaignComment::create($data);
 
         $relations = ['user', 'campaign:id,user_id'];
+        $comment->load($relations);
+
         if ($comment->parent_id === null) {
-            $relations['replies'] = fn ($query) => $query
+            $comment->setRelation('replies', $comment->replies()
                 ->with(['user', 'campaign:id,user_id'])
-                ->orderBy('created_at', 'asc');
+                ->orderBy('created_at', 'asc')
+                ->orderBy('id', 'asc')
+                ->limit(10)
+                ->get());
+            $comment->setAttribute('replies_count', $comment->replies()->count());
         }
 
-        return $comment->load($relations);
+        return $comment;
     }
 
     public function delete(CampaignComment $comment): bool

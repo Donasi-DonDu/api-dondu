@@ -19,6 +19,14 @@ class CampaignCommentResource extends JsonResource
             'is_fundraiser' => $this->campaign ? $this->user_id === $this->campaign->user_id : false,
             'parent_id' => $this->parent_id,
             'content' => $this->content,
+            'replies_count' => $this->when(
+                $this->parent_id === null && $this->relationLoaded('replies'),
+                fn (): int => (int) ($this->replies_count ?? $this->replies->count())
+            ),
+            'replies_endpoint' => $this->when(
+                $this->parent_id === null && $this->relationLoaded('replies') && (int) ($this->replies_count ?? 0) > $this->replies->count(),
+                fn (): string => url("/api/comments/{$this->id}/replies")
+            ),
             'replies' => $this->when(
                 $this->parent_id === null,
                 fn () => $this->whenLoaded('replies', fn () => self::collection($this->replies))

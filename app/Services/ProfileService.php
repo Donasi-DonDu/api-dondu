@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Contracts\CacheManagerInterface;
 use App\Contracts\TransactionManagerInterface;
 use App\Models\FundraiserApplication;
 use App\Models\User;
@@ -45,6 +46,7 @@ class ProfileService
         private readonly CampaignInterface $campaignRepo,
         private readonly ItemDonationInterface $itemDonationRepo,
         private readonly TransactionManagerInterface $transactionManager,
+        private readonly CacheManagerInterface $cacheManager,
     ) {}
 
     public function getProfile(User $user): User
@@ -114,6 +116,8 @@ class ProfileService
             $this->userRepo->revokeAllTokens($user);
             $this->userRepo->softDelete($user);
         });
+
+        $this->cacheManager->forget(ItemDonationService::FILTER_METADATA_CACHE_KEY);
     }
 
     /** @return array<int, array{id: int, device_name: string, created_at: ?string, last_used_at: ?string, is_current: bool, token_type: string}> */

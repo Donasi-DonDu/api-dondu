@@ -340,6 +340,12 @@ class CampaignTest extends TestCase
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $parentId);
 
+        $this->getJson("/api/comments/{$parentId}/replies?per_page=1")
+            ->assertOk()
+            ->assertJsonPath('meta.status', 'success')
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $replyId);
+
         Sanctum::actingAs($otherUser);
 
         $this->deleteJson("/api/comments/{$parentId}")

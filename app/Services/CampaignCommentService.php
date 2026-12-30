@@ -30,6 +30,23 @@ class CampaignCommentService
         return $this->commentRepo->getPublicByCampaignId($campaignId, $perPage);
     }
 
+    public function getPublicRepliesByCommentId(int $commentId, int $perPage = 10): LengthAwarePaginator
+    {
+        $comment = $this->commentRepo->findById($commentId);
+
+        if (! $comment || $comment->parent_id !== null) {
+            throw new NotFoundHttpException(trans('comment.not_found'));
+        }
+
+        $campaign = $this->campaignRepo->findPublicById($comment->campaign_id);
+
+        if (! $campaign) {
+            throw new NotFoundHttpException(trans('campaign.not_found'));
+        }
+
+        return $this->commentRepo->getPublicRepliesByCommentId($commentId, $perPage);
+    }
+
     public function create(int $campaignId, int $userId, array $data): array
     {
         $campaign = $this->campaignRepo->findPublicById($campaignId);
